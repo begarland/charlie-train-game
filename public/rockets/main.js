@@ -241,7 +241,7 @@ function spaceShop() {
   }
   return { mode: 'shop', label: `pay ${price}`, answer: String(price),
     ask: `${pic} costs <span class="big">${price}</span> Pay with space coins`, say: `The ${name} costs ${price} space coins. Pay ${price}.`,
-    cheer: `Thank you! ${word(price)}`, showTotal: level <= 4,
+    cheer: `Thank you for ${word(price)} space coin${price === 1 ? '' : 's'}!`, showTotal: level <= 4,
     submit: 'Pay ✓', wrongSay: v => `That is ${v}. The price is ${price}.`,
     stage: `<div class="shop"><div class="row"><span class="item">${pic}<b>${price}</b></span>
         <div class="tray"><div id="tally" aria-label="Coins paid"></div><span class="total" id="total"></span></div></div>
