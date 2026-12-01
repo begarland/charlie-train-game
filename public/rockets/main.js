@@ -219,44 +219,75 @@ function numberPattern() {
   return { mode: 'pattern', label: `${seq[0]} by ${step}`, answer: String(answer), choices, ask: 'What comes next?',
     say: `What comes next? ${seq.slice(0, 4).join(', ')}.`, cheer: `Yes! ${word(answer)}`, stage: patternTiles(seq.slice(0, 4)) };
 }
-// Space shop: pay the price with space coins, or work out the change. It has its own ladder of levels,
-// one new coin at a time (keep the order in step with SHOP_LEVELS in lib/rockets.js).
+// Space shop: pay the price with space money, or work out the change. It has its own ladder of levels
+// (keep the order in step with SHOP_LEVELS in lib/rockets.js). Money is counted in space coins, like cents:
+// a space penny is 1, a nickel 5, a dime 10, a quarter 25, and a space dollar is 100. Bills are $1, $5, $10 and $20.
 const SHOP_ITEMS = [['🍪', 'cookie'], ['🧃', 'juice'], ['🍎', 'apple'], ['🧸', 'teddy'], ['🎈', 'balloon'], ['🍕', 'pizza'], ['🪀', 'yo-yo'], ['🛸', 'toy spaceship']];
 const COIN_NAMES = { 1: 'penny', 5: 'nickel', 10: 'dime', 25: 'quarter' };
+const COINS = [1, 5, 10, 25];
+// min/max are prices in space coins. step is the smallest price step. dollars: show prices as $; cents: always show .00
 const SHOPS = [
-  { name: 'Penny shop', coin: 1, coins: [1], min: 1, max: 10, total: true },
-  { name: 'Nickel shop', coin: 5, coins: [1, 5], min: 5, max: 25, total: true },
-  { name: 'Dime shop', coin: 10, coins: [1, 5, 10], min: 10, max: 50 },
-  { name: 'Quarter shop', coin: 25, coins: [1, 5, 10, 25], min: 25, max: 100 },
-  { name: 'Change shop', coin: 25, coins: [1, 5, 10, 25], min: 5, max: 100, change: true },
+  { name: 'Penny shop', coin: 1, wallet: [1], min: 1, max: 10, total: true },
+  { name: 'Nickel shop', coin: 5, wallet: [1, 5], min: 5, max: 25, total: true },
+  { name: 'Dime shop', coin: 10, wallet: [1, 5, 10], min: 10, max: 50 },
+  { name: 'Quarter shop', coin: 25, wallet: COINS, min: 25, max: 100 },
+  { name: 'Change shop', icon: '💱', wallet: COINS, min: 5, max: 100, change: [25, 50, 75, 100],
+    intro: ['The change shop! Pay, or work out the change.', 'Welcome to the change shop. Sometimes you pay. Sometimes you work out the change.'] },
+  { name: 'Dollar shop', icon: '$1', wallet: [100, 500], min: 100, max: 2000, step: 100, dollars: true, total: true, show: [100],
+    intro: ['A space dollar is worth <span class="big">100</span> space coins', 'This is a space dollar. It is worth 100 space coins.'] },
+  { name: 'Big bill shop', icon: '$20', wallet: [100, 500, 1000, 2000], min: 500, max: 10000, step: 100, dollars: true, show: [500, 1000, 2000],
+    intro: ['Bigger space dollars: <span class="big">5, 10, 20</span>', 'Here are bigger space dollars. Five, ten, and twenty.'] },
+  { name: 'Dollars and coins shop', icon: '$¢', wallet: [100, 500, ...COINS], min: 105, max: 1000, step: 5, dollars: true, cents: true, show: [100, 25, 10],
+    intro: ['Space dollars and space coins together', 'Now use space dollars and space coins together.'] },
+  { name: 'Dollar change shop', icon: '💱$', wallet: [100, 500, 1000, ...COINS], min: 105, max: 2000, step: 5, dollars: true, cents: true, change: [500, 1000, 2000],
+    show: [500, 1000, 2000], intro: ['The dollar change shop! Pay, or work out the change.', 'Welcome to the dollar change shop. Sometimes you pay. Sometimes you work out the change.'] },
 ];
 let shopLevel = 0;                  // the level being played now
-const shopSeen = new Set();         // levels whose new coin has been introduced this visit
+const shopSeen = new Set();         // levels already introduced this visit
 const shopReached = () => G.trial ? SHOPS.length - 1 : Math.min(rockets.shopLevel || 0, SHOPS.length - 1);
-const coin = (value, attr) => `<button class="coin c${value}" ${attr}>${value}</button>`;
+// How an amount is written on a price tag, and how it is said aloud.
+const price$ = (n, shop = SHOPS[shopLevel]) => !shop.dollars ? String(n) : shop.cents || n % 100 ? '$' + (n / 100).toFixed(2) : '$' + n / 100;
+function sayMoney(n, shop = SHOPS[shopLevel]) {
+  if (!shop.dollars) return `${word(n)} space coin${n === 1 ? '' : 's'}`;
+  const d = Math.floor(n / 100), c = n % 100;
+  return [d ? `${d} space dollar${d === 1 ? '' : 's'}` : '', c ? `${c} space coin${c === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ') || 'nothing';
+}
+// One coin or bill as a button.
+const coin = (value, attr = '', extra = '') => value >= 100
+  ? `<button class="bill b${value / 100} ${extra}" ${attr}>$${value / 100}</button>`
+  : `<button class="coin c${value} ${extra}" ${attr}>${value}${SHOPS[shopLevel].dollars ? '¢' : ''}</button>`;
+const moneyName = v => v >= 100 ? `${v / 100} dollar bill` : `space ${COIN_NAMES[v]}`;
+function moneyChoices(answer, shop) {
+  const jumps = shop.dollars ? (shop.cents ? [100, -100, 25, -25, 10, -10, 5, -5] : [100, -100, 200, -200, 500]) : [10, -10, 1, -1];
+  const near = shuffle(jumps.map(j => answer + j).filter(n => n >= 0)).slice(0, 2);
+  return [answer, ...near].sort((x, y) => x - y).map(n => price$(n, shop));
+}
 function spaceShop() {
-  const shop = SHOPS[shopLevel];
+  const shop = SHOPS[shopLevel], step = shop.step || 1;
   const [pic, name] = pick(SHOP_ITEMS);
-  const price = rand(shop.min, shop.max);
-  // In the change shop, half the turns ask for the change from a handful of quarters.
-  if (shop.change && price < 100 && Math.random() < .5) {
-    const paid = pick([25, 50, 75, 100].filter(n => n > price).slice(0, 2));
-    const q = numeric('shop', `change ${paid}-${price}`, `<span class="big">${paid} − ${price}</span> How much change?`,
-      `The ${name} costs ${price}. The alien pays ${paid}. How much change?`, paid - price,
-      `<span class="item">${pic}<b>${price}</b></span><span class="op">←</span><div class="paid">${coin(25, 'disabled').repeat(paid / 25)}</div>`);
-    q.choices = bigChoices(paid - price);
-    return q;
+  const price = rand(shop.min / step, shop.max / step) * step;
+  const tag = price$(price);
+  // In a change shop, half the turns ask for the change.
+  const payWith = (shop.change || []).filter(n => n > price).slice(0, 2);
+  if (payWith.length && Math.random() < .5) {
+    const paid = pick(payWith), change = paid - price;
+    const handed = shop.dollars ? coin(paid, 'disabled') : coin(25, 'disabled').repeat(paid / 25);
+    return { mode: 'shop', label: `change ${paid}-${price}`, answer: price$(change), choices: moneyChoices(change, shop),
+      ask: `<span class="big">${price$(paid)} − ${tag}</span> Change?`,
+      say: `The ${name} costs ${sayMoney(price)}. The alien pays ${sayMoney(paid)}. How much change?`, cheer: `Yes! ${sayMoney(change)}`,
+      stage: `<span class="item">${pic}<b>${tag}</b></span><span class="op">←</span><div class="paid">${handed}</div>` };
   }
   return { mode: 'shop', label: `pay ${price}`, answer: String(price),
-    ask: `${pic} costs <span class="big">${price}</span> Pay with space coins`, say: `The ${name} costs ${price} space coins. Pay ${price}.`,
-    cheer: `Thank you for ${word(price)} space coin${price === 1 ? '' : 's'}!`, showTotal: !!shop.total,
-    submit: 'Pay ✓', wrongSay: v => `That is ${v}. The price is ${price}.`,
-    stage: `<div class="shop"><div class="row"><span class="item">${pic}<b>${price}</b></span>
-        <div class="tray"><div id="tally" aria-label="Coins paid"></div><span class="total" id="total"></span></div></div>
-      <div class="wallet">${shop.coins.map(c => coin(c, `data-add="${c}" aria-label="Add a space ${COIN_NAMES[c]}"`)).join('')}</div></div>`,
-    tallyHtml: items => items.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map(([v, i]) => coin(v, `data-take="${i}" aria-label="Take back a ${COIN_NAMES[v]}"`)).join('') };
+    ask: `${pic} costs <span class="big">${tag}</span>`,
+    say: `The ${name} costs ${sayMoney(price)}. Pay ${sayMoney(price)}.`,
+    cheer: `Thank you for ${sayMoney(price)}!`, showTotal: !!shop.total, cap: shop.max * 2,
+    submit: 'Pay ✓', wrongSay: v => `That is ${sayMoney(v)}. The price is ${sayMoney(price)}.`, totalText: price$,
+    stage: `<div class="shop"><div class="row"><span class="item">${pic}<b>${tag}</b></span>
+        <div class="tray"><div id="tally" aria-label="Money paid"></div><span class="total" id="total"></span></div></div>
+      <div class="wallet${shop.wallet.length > 5 ? ' many' : ''}">${shop.wallet.map(c => coin(c, `data-add="${c}" aria-label="Add a ${moneyName(c)}"`)).join('')}</div></div>`,
+    tallyHtml: items => items.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]).map(([v, i]) => coin(v, `data-take="${i}" aria-label="Take back a ${moneyName(v)}"`)).join('') };
 }
-// The row of shop levels at the top of the screen, and progress toward the next one.
+// The row of shop levels at the side of the screen, and progress toward the next one.
 function renderShopTabs() {
   const box = $('levelTabs');
   box.textContent = '';
@@ -266,7 +297,7 @@ function renderShopTabs() {
     b.className = 'level'; b.disabled = locked; b.dataset.shop = i;
     b.setAttribute('aria-pressed', i === shopLevel);
     b.setAttribute('aria-label', shop.name + (locked ? ', locked' : ''));
-    b.innerHTML = locked ? '🔒' : shop.change ? '💱' : `<i class="coin c${shop.coin}">${shop.coin}</i>`;
+    b.innerHTML = locked ? '🔒' : shop.icon ? `<i class="tag">${shop.icon}</i>` : `<i class="coin c${shop.coin}">${shop.coin}</i>`;
     b.addEventListener('click', () => { if (i !== shopLevel) { shopLevel = i; playGame('shop'); } });
     box.append(b);
   });
@@ -277,16 +308,20 @@ function renderShopTabs() {
   }
   box.hidden = false;
 }
-// The first time a level is opened, meet its new coin.
+// The first time a level is opened, meet its new coin or bill.
 async function introduceCoin(my) {
   const shop = SHOPS[shopLevel];
   if (shopSeen.has(shopLevel)) return;
   shopSeen.add(shopLevel);
   $('choices').hidden = true;
-  $('stage').innerHTML = shop.change ? `<div class="paid">${shop.coins.map(c => coin(c, 'disabled')).join('')}</div>` : `<button class="coin huge c${shop.coin}" disabled>${shop.coin}</button>`;
-  if (shop.change) setAsk('The change shop! Pay, or work out the change.', 'Welcome to the change shop. Sometimes you pay. Sometimes you work out the change.');
-  else setAsk(`A space ${COIN_NAMES[shop.coin]} is worth <span class="big">${shop.coin}</span>`, `This is a space ${COIN_NAMES[shop.coin]}. It is worth ${shop.coin}.`);
-  await wait(3600);
+  if (shop.intro) {
+    $('stage').innerHTML = `<div class="paid">${(shop.show || shop.wallet).map(c => coin(c, 'disabled', 'large')).join('')}</div>`;
+    setAsk(...shop.intro);
+  } else {
+    $('stage').innerHTML = coin(shop.coin, 'disabled', 'huge');
+    setAsk(`A space ${COIN_NAMES[shop.coin]} is worth <span class="big">${shop.coin}</span>`, `This is a space ${COIN_NAMES[shop.coin]}. It is worth ${shop.coin}.`);
+  }
+  await wait(3800);
 }
 
 // Number builder: make the number from bars of ten and single blocks.
@@ -469,7 +504,7 @@ let tally = [], tallyOf = null;
 const tallySum = () => tally.reduce((sum, v) => sum + v, 0);
 function renderTally() {
   $('tally').innerHTML = tallyOf.tallyHtml(tally);
-  $('total').textContent = '= ' + tallySum();
+  $('total').textContent = '= ' + (tallyOf.totalText ? tallyOf.totalText(tallySum()) : tallySum());
 }
 
 // Feeding: tap a snack on the tray to put it on the plate, tap it on the plate to take it back.
@@ -492,7 +527,7 @@ $('stage').addEventListener('click', e => {
   }
   if (pending?.what === 'submit') {
     const add = e.target.closest('[data-add]'), take = e.target.closest('[data-take]');
-    if (add && tally.length < 30 && tallySum() + Number(add.dataset.add) <= 150) { tally.push(Number(add.dataset.add)); sfx.tick(tally.length * 2); renderTally(); }
+    if (add && tally.length < 30 && tallySum() + Number(add.dataset.add) <= (tallyOf.cap || 150)) { tally.push(Number(add.dataset.add)); sfx.tick(tally.length * 2); renderTally(); }
     else if (take) { tally.splice(Number(take.dataset.take), 1); sfx.tick(); renderTally(); }
     return;
   }
