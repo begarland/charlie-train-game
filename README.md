@@ -1,8 +1,8 @@
-# Word Train and Math Rockets
+# Word Trains and Math Rockets
 
 Two touch-screen learning games that share one set of family accounts.
 
-- **Word Train** (`/train/`): a train's cars spell a word; the child swaps, builds, finds and traces letters, words and sentences.
+- **Word Trains** (`/train/`): a train's cars spell a word; the child swaps, builds, finds and traces letters, words and sentences.
 - **Math Rockets** (`/rockets/`): count aliens, feed them snacks, add and take away. Every right answer adds rocket fuel;
   five answers and the rocket blasts off. Each planet is a harder skill.
 
@@ -25,7 +25,7 @@ public/
     trace.js         the letter-tracing board
     letters.js       letter shapes as pen strokes, capitals and small letters
     base.css         page basics, buttons, tracing board, answer buttons
-  train/             Word Train: index.html, main.js, train.css
+  train/             Word Trains: index.html, main.js, train.css
   rockets/           Math Rockets: index.html, main.js, rockets.css
   sounds/            letter-sound clips (a.mp3 … z.mp3, sh, ch, th)
   sw.js              offline support for the installed app

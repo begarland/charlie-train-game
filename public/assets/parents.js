@@ -136,7 +136,7 @@ async function showStats(id) {
       <tr><th>Planet</th><th>Skill</th><th class="num">Answers</th><th class="num">Right first try</th></tr>
       ${r.planets.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.skill)}</td><td class="num">${p.answered}</td><td class="num">${p.first_try}</td></tr>`).join('')}
     </table></div>`);
-  $('stats').innerHTML = (!s.totals.words ? `<h3>🚂 Word Train</h3><p class="muted">${esc(s.kid.name)} has not made any words yet.</p>` : `<h3>🚂 Word Train</h3>
+  $('stats').innerHTML = (!s.totals.words ? `<h3>🚂 Word Trains</h3><p class="muted">${esc(s.kid.name)} has not made any words yet.</p>` : `<h3>🚂 Word Trains</h3>
     <div class="tiles">
       <div class="tile"><b>${s.totals.words}</b><span>Words made</span></div>
       <div class="tile"><b>${s.totals.trains}</b><span>Trains finished</span></div>

@@ -1,4 +1,4 @@
-// Word Train game. One scene, several ways to play:
+// Word Trains game. One scene, several ways to play:
 //   swap    - change one car to turn a word (or sentence) into the next
 //   build   - put shuffled cars in order
 //   missing - choose and trace the missing car
@@ -696,7 +696,7 @@ function applyLivery(id) {
 }
 const bar = (have, need) => `<span class="bar"><i style="width:${Math.min(100, Math.round(100 * have / need))}%"></i></span>`;
 function renderHome() {
-  $('title').textContent = document.title = G.kid.name + "'s Word Train";
+  $('title').textContent = document.title = G.kid.name + "'s Word Trains";
   $('homeStars').textContent = stars ? `⭐ ${stars}` : '';
   $('homeEngine').innerHTML = engineSvg();
   // Progress toward the next engine he has not earned yet.

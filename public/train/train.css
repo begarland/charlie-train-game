@@ -1,4 +1,4 @@
-/* Word Train: the railway scene, the train, the depot and the home screen. */
+/* Word Trains: the railway scene, the train, the depot and the home screen. */
 
 #app { --n: 3; --u: min(calc(82vw / (var(--n) + 1.9)), 25vh);
   position: relative; height: 100%; overflow: hidden;

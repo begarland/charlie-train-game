@@ -17,4 +17,4 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' });
     res.end(data);
   } catch { res.writeHead(404).end('Not found'); }
-}).listen(port, () => console.log(`Word Train on http://localhost:${port}`));
+}).listen(port, () => console.log(`Word Trains on http://localhost:${port}`));

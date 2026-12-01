@@ -1,7 +1,7 @@
 {
-  "name": "Word Train",
-  "short_name": "Word Train",
-  "description": "Word Train and Math Rockets: games for learning letters, words and numbers.",
+  "name": "Word Trains",
+  "short_name": "Word Trains",
+  "description": "Word Trains and Math Rockets: games for learning letters, words and numbers.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
