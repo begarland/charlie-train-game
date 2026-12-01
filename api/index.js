@@ -20,6 +20,7 @@ const ROUTES = [
   ['DELETE', 'kids/:id', family.removeKid],
   ['POST', 'kids/:id/ticket', family.newTicket],
   ['GET', 'kids/:id/stats', family.kidStats],
+  ['DELETE', 'kids/:id/progress', family.clearProgress],
   ['POST', 'trains', family.addTrain],
   ['DELETE', 'trains/:id', family.removeTrain],
   ['GET', 'game', game.playlist],

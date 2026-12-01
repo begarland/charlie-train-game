@@ -76,6 +76,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .corner { position: absolute; top: max(3%, 10px); display: flex; gap: 10px; align-items: center; }
 .corner.left { left: max(16px, env(safe-area-inset-left, 0px)); font-size: calc(var(--u) * .2); }
 .corner.right { right: max(16px, env(safe-area-inset-right, 0px)); }
+#trialTag { font-size: 15px; background: var(--gold); }
 .chip { min-width: 48px; height: 48px; padding: 0 12px; border-radius: 99px; background: var(--paper);
   border: 3px solid var(--ink); font-size: 22px; display: grid; place-items: center; }
 
@@ -160,6 +161,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 
   <div class="corner left" id="stars" aria-label="Trains finished"></div>
   <div class="corner right">
+    <span class="chip" id="trialTag" hidden>Trial: not saved</span>
     <a class="chip" id="exit" href="/parents.html" aria-label="Back to the parent page" hidden>👪</a>
     <button class="chip" id="skip" aria-label="Next train">⏭</button>
   </div>
@@ -275,6 +277,7 @@ function say(text) {
 // ---------- game state ----------
 let trainIdx = 0, stars = 0;
 let kidId = null;
+let trial = false;   // a parent trying the game: nothing is saved
 let wrongTaps = 0, hinted = false; // for the parents' progress page
 let step = 0;          // index of the word currently on the train
 let busy = true;       // ignore taps during animations
@@ -423,6 +426,7 @@ async function depart() {
 
 // Saves one finished word for the progress page. Play carries on even if the network drops.
 function report(swap) {
+  if (trial) return;
   fetch('/api/progress', {
     method: 'POST', credentials: 'same-origin', keepalive: true,
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kid: kidId, ...swap }),
@@ -624,6 +628,10 @@ async function boot() {
   trainIdx = Math.max(0, TRAINS.findIndex(t => t.key === data.kid.nextTrain));
   $('title').textContent = document.title = data.kid.name + "'s Word Train";
   $('exit').hidden = !data.canExit;
+  // Only a signed-in parent can use trial mode; a kid's device always saves.
+  trial = data.canExit && new URLSearchParams(location.search).has('trial');
+  $('trialTag').hidden = !trial;
+  if (trial) { stars = 0; trainIdx = 0; }
   renderStars();
   // A parked train behind the start screen so the scene is never empty.
   buildTrain();

@@ -36,7 +36,9 @@ function renderKids() {
       <div class="row">
         <button class="primary small" data-act="stats">See progress</button>
         <a class="btn small" href="/?kid=${encodeURIComponent(k.id)}">Play on this device</a>
+        <a class="btn small" href="/?kid=${encodeURIComponent(k.id)}&trial=1">Try it (not saved)</a>
         <button class="small" data-act="ticket">${k.has_ticket ? 'New login link' : 'Get login link'}</button>
+        <button class="small danger" data-act="clear">Clear progress</button>
         <button class="small danger" data-act="remove">Remove</button>
       </div>
       <div class="slot"></div>
@@ -48,6 +50,10 @@ $('kids').addEventListener('click', async e => {
   const box = e.target.closest('[data-kid]'), id = box.dataset.kid;
   const kid = state.kids.find(k => k.id === id);
   if (act === 'stats') return showStats(id);
+  if (act === 'clear') {
+    if (!confirm(`Clear all of ${kid.name}'s progress? Their words, stars and stats go back to zero. This cannot be undone.`)) return;
+    await del(`kids/${id}/progress`); $('statsCard').hidden = true; return load();
+  }
   if (act === 'remove') {
     if (!confirm(`Remove ${kid.name} and all of their progress? This cannot be undone.`)) return;
     await del('kids/' + id); $('statsCard').hidden = true; return load();
