@@ -20,9 +20,9 @@ const carsOf = (text, kind) => kind === 'sentence' ? text.split(' ') : text.matc
 const SETTINGS = [
   ['letterCase', 'letter_case', 'Letters', { upper: 'CAPITALS', lower: 'small letters', both: 'a mix of both' }],
   ['speak', 'speak', 'Voice says', { names: 'letter names', sounds: 'letter sounds', both: 'names and sounds' }],
-  ['traceLevel', 'trace_level', 'Tracing', { easy: 'easy', medium: 'medium', strict: 'strict', auto: 'gets stricter over time' }],
+  ['traceLevel', 'trace_level', 'Tracing', { easy: 'easy', medium: 'medium', strict: 'strict', auto: 'auto: gets stricter' }],
   ['math', 'math', 'Math breaks', { off: 'off', some: 'every 3rd word', lots: 'every 2nd word' }],
-  ['hints', 'hints', 'Hints', { adaptive: 'slower if overused', quick: 'always quick' }],
+  ['hints', 'hints', 'Hints', { adaptive: 'slow if overused', quick: 'always quick' }],
 ];
 
 async function load() {
@@ -46,42 +46,70 @@ function unlockEditor(k, field, title, items, tiers, unit) {
       <button class="small" data-act="tiers-default">Use the usual numbers</button><span class="msg"></span></div>
   </details>`;
 }
+const pickList = (k, field, column, label, options, cls = '') => `<label class="${cls}">${label}
+  <select data-setting="${field}" aria-label="${label} for ${esc(k.name)}">${Object.entries(options).map(([v, text]) =>
+    `<option value="${v}"${String(k[column]) === v ? ' selected' : ''}>${text}</option>`).join('')}</select></label>`;
+const setting = (k, field) => pickList(k, ...SETTINGS.find(s => s[0] === field));
+const openTab = {};   // which game's tab is showing for each kid, kept across re-renders
+
+// One card per kid: what both games share on top, then a tab for each game with its own progress and settings.
 function renderKids() {
-  $('kids').innerHTML = state.kids.length ? state.kids.map(k => `
+  $('kids').innerHTML = state.kids.length ? state.kids.map(k => {
+    const tab = openTab[k.id] || 'train';
+    const planet = state.planets[Math.min(k.rocket_level, state.planets.length - 1)];
+    return `
     <div class="kid" data-kid="${esc(k.id)}">
       <div class="row">
         <span class="avatar">${esc(k.avatar)}</span>
         <div class="grow"><div class="who">${esc(k.name)}</div>
-          <div class="muted">${k.words} words made · ${k.stars} trains finished · last played ${when(k.last_played)}</div></div>
+          <div class="muted">Last played ${when(k.last_played)}</div></div>
       </div>
       <div class="row">
-        <button class="primary small" data-act="stats">See progress</button>
-        <a class="btn small" href="/?kid=${encodeURIComponent(k.id)}">Play on this device</a>
+        <a class="btn small primary" href="/?kid=${encodeURIComponent(k.id)}">Play on this device</a>
         <a class="btn small" href="/?kid=${encodeURIComponent(k.id)}&trial=1">Try it (not saved)</a>
         <button class="small" data-act="ticket">${k.has_ticket ? 'New login link' : 'Get login link'}</button>
-        <button class="small danger" data-act="clear">Clear progress</button>
-        <button class="small danger" data-act="remove">Remove</button>
       </div>
-      <div class="settings">
-        ${SETTINGS.map(([field, column, label, options]) => `<label>${label}
-          <select data-setting="${field}" aria-label="${label} for ${esc(k.name)}">${Object.entries(options).map(([v, text]) =>
-            `<option value="${v}"${k[column] === v ? ' selected' : ''}>${text}</option>`).join('')}</select></label>`).join('')}
-        <label>Rocket planet
-          <select data-setting="rocketLevel" aria-label="Rocket planet for ${esc(k.name)}">${state.planets.map((p, i) =>
-            `<option value="${i}"${k.rocket_level === i ? ' selected' : ''}>${esc(p.name)}: ${esc(p.skill)}</option>`).join('')}</select></label>
-        <label class="check"><input type="checkbox" data-setting="smartPractice"${k.smart_practice ? ' checked' : ''}> Bring back tricky trains</label>
-      </div>
-      ${unlockEditor(k, 'unlockTiers', 'Engine unlocks', state.engines, k.unlock_tiers || state.defaultTiers, 'Word Trains words')}
-      ${unlockEditor(k, 'rocketTiers', 'Rocket unlocks', state.ships, k.rocket_tiers || state.defaultShipTiers, 'Math Rockets answers')}
+      <div class="settings">${setting(k, 'letterCase')}${setting(k, 'traceLevel')}</div>
       <div class="slot"></div>
-    </div>`).join('') : '<p class="muted">No kids yet. Add one below to start playing.</p>';
+
+      <div class="tabs" role="tablist" aria-label="Game">
+        <button type="button" role="tab" data-tab="train" aria-selected="${tab === 'train'}">🚂 Word Trains</button>
+        <button type="button" role="tab" data-tab="rockets" aria-selected="${tab === 'rockets'}">🚀 Math Rockets</button>
+      </div>
+      <div class="panel" data-panel="train"${tab === 'train' ? '' : ' hidden'}>
+        <div class="row"><span class="grow muted">${k.words} words made · ${k.stars} trains finished</span>
+          <button class="primary small" data-act="stats" data-game="train">See progress</button></div>
+        <div class="settings">${setting(k, 'speak')}${setting(k, 'math')}${setting(k, 'hints')}
+          <label class="check"><input type="checkbox" data-setting="smartPractice"${k.smart_practice ? ' checked' : ''}> Bring back tricky trains</label></div>
+        ${unlockEditor(k, 'unlockTiers', 'Engine unlocks', state.engines, k.unlock_tiers || state.defaultTiers, 'Word Trains words')}
+      </div>
+      <div class="panel" data-panel="rockets"${tab === 'rockets' ? '' : ' hidden'}>
+        <div class="row"><span class="grow muted">${k.rocket_answers} answers · ${k.rocket_flights} rocket flights · on ${esc(planet.name)}</span>
+          <button class="primary small" data-act="stats" data-game="rockets">See progress</button></div>
+        <div class="settings">${pickList(k, 'rocketLevel', 'rocket_level', 'Rocket planet',
+          Object.fromEntries(state.planets.map((p, i) => [i, `${p.name}: ${p.skill}`])), 'wide')}</div>
+        ${unlockEditor(k, 'rocketTiers', 'Rocket unlocks', state.ships, k.rocket_tiers || state.defaultShipTiers, 'Math Rockets answers')}
+      </div>
+
+      <div class="row danger-row">
+        <button class="small danger" data-act="clear">Clear progress</button>
+        <button class="small danger" data-act="remove">Remove ${esc(k.name)}</button>
+      </div>
+    </div>`; }).join('') : '<p class="muted">No kids yet. Add one below to start playing.</p>';
 }
+$('kids').addEventListener('click', e => {
+  const tab = e.target.dataset?.tab; if (!tab) return;
+  const box = e.target.closest('[data-kid]');
+  openTab[box.dataset.kid] = tab;
+  box.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  box.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== tab; });
+});
 
 $('kids').addEventListener('click', async e => {
   const act = e.target.dataset?.act; if (!act) return;
   const box = e.target.closest('[data-kid]'), id = box.dataset.kid;
   const kid = state.kids.find(k => k.id === id);
-  if (act === 'stats') return showStats(id);
+  if (act === 'stats') return showStats(id, e.target.dataset.game);
   if (act === 'tiers' || act === 'tiers-default') {
     const editor = e.target.closest('.unlocks'), field = editor.dataset.field;
     const msg = editor.querySelector('.msg');
@@ -127,12 +155,12 @@ document.addEventListener('click', async e => {
   catch { e.target.closest('.ticket').querySelector('input').select(); }
 });
 
-async function showStats(id) {
+async function showStats(id, game = 'train') {
   const s = await api(`kids/${id}/stats?tz=${encodeURIComponent(tz)}`);
   const secs = ms => ms == null ? '–' : (ms / 1000).toFixed(1) + ' s';
-  $('statsH').textContent = `${s.kid.avatar} ${s.kid.name}'s progress`;
+  $('statsH').textContent = `${s.kid.avatar} ${s.kid.name}: ${game === 'rockets' ? '🚀 Math Rockets' : '🚂 Word Trains'} progress`;
   const r = s.rockets;
-  const rocketHtml = `<h3>🚀 Math Rockets</h3>` + (!r.answered ? `<p class="muted">No Math Rockets answers yet.</p>` : `
+  const rocketHtml = (!r.answered ? `<p class="muted">No Math Rockets answers yet.</p>` : `
     <div class="tiles">
       <div class="tile"><b>${r.answered}</b><span>Answers</span></div>
       <div class="tile"><b>${r.first_try} of ${r.answered}</b><span>Right first try</span></div>
@@ -143,7 +171,7 @@ async function showStats(id) {
       <tr><th>Planet</th><th>Skill</th><th class="num">Answers</th><th class="num">Right first try</th></tr>
       ${r.planets.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.skill)}</td><td class="num">${p.answered}</td><td class="num">${p.first_try}</td></tr>`).join('')}
     </table></div>`);
-  $('stats').innerHTML = (!s.totals.words ? `<h3>🚂 Word Trains</h3><p class="muted">${esc(s.kid.name)} has not made any words yet.</p>` : `<h3>🚂 Word Trains</h3>
+  const trainHtml = (!s.totals.words ? `<p class="muted">${esc(s.kid.name)} has not made any words yet.</p>` : `
     <div class="tiles">
       <div class="tile"><b>${s.totals.words}</b><span>Words made</span></div>
       <div class="tile"><b>${s.totals.trains}</b><span>Trains finished</span></div>
@@ -168,7 +196,8 @@ async function showStats(id) {
         <tr><th>Letter</th><th class="num">Times</th><th class="num">Average time</th></tr>
         ${s.letters.map(l => `<tr><td>${esc(l.letter)}</td><td class="num">${l.times}</td><td class="num">${secs(l.avg_ms)}</td></tr>`).join('')}
       </table></div></div>
-    </div>`) + rocketHtml;
+    </div>`);
+  $('stats').innerHTML = game === 'rockets' ? rocketHtml : trainHtml;
   $('statsCard').hidden = false;
   $('statsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
