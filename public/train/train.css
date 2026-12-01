@@ -163,3 +163,8 @@
   #train, #train.off-right { transition-duration: .01s; }
 }
 #sendOff { background: var(--gold); animation: hop 1s ease-in-out infinite; }
+#abcGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; overflow-y: auto; touch-action: pan-y; }
+#abcGrid .choice.on { background: var(--gold); }
+#abcTabs { display: flex; gap: 8px; justify-content: center; }
+#abcTabs button { padding: 4px 16px; border-radius: 99px; background: var(--paper); border: 3px solid var(--ink); font-size: clamp(14px, 2.6vh, 20px); }
+#abcTabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }

@@ -82,6 +82,7 @@
         <button data-play="missing"><span>❓</span>Missing car</button>
         <button data-play="depot"><span>🚉</span>Train depot</button>
         <button data-play="yard"><span>🎨</span>Train yard</button>
+        <button class="extra" id="openAbc"><span>🔤</span>Letters</button>
         <button class="extra" id="openDepot"><span>🚂</span>My engines</button>
         <button class="extra" id="openRailway"><span>🗺️</span>My railway</button>
       </div>
@@ -95,6 +96,16 @@
     <div class="board">
       <div class="hd"><span>My engines</span><button class="chip" data-close="depot" aria-label="Close">✕</button></div>
       <div id="liveries"></div>
+    </div>
+  </div>
+
+  <div id="abc" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span>Tap a letter</span><button class="chip" data-close="abc" aria-label="Close">✕</button></div>
+      <div id="abcTabs" role="group" aria-label="What to hear">
+        <button data-abc="names">Names</button><button data-abc="sounds">Sounds</button><button data-abc="both">Both</button>
+      </div>
+      <div id="abcGrid"></div>
     </div>
   </div>
 

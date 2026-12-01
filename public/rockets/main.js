@@ -219,7 +219,58 @@ function numberPattern() {
   return { mode: 'pattern', label: `${seq[0]} by ${step}`, answer: String(answer), choices, ask: 'What comes next?',
     say: `What comes next? ${seq.slice(0, 4).join(', ')}.`, cheer: `Yes! ${word(answer)}`, stage: patternTiles(seq.slice(0, 4)) };
 }
+// Space shop: pay the price with space coins, or work out the change.
+const SHOP_ITEMS = [['🍪', 'cookie'], ['🧃', 'juice'], ['🍎', 'apple'], ['🧸', 'teddy'], ['🎈', 'balloon'], ['🍕', 'pizza'], ['🪀', 'yo-yo'], ['🛸', 'toy spaceship']];
+// For each planet: the highest price, and which coins are in the wallet.
+const SHOP_LEVELS = [[5, [1]], [10, [1]], [10, [1, 5]], [10, [1, 5]], [10, [1, 5]], [20, [1, 5, 10]], [100, [10, 50]], [50, [1, 5, 10]], [100, [1, 5, 10, 50]]];
+const coin = (value, attr) => `<button class="coin c${value}" ${attr}>${value}</button>`;
+function spaceShop() {
+  const level = Math.min(rockets.level, SHOP_LEVELS.length - 1);
+  const [max, coins] = SHOP_LEVELS[level];
+  const step = coins[0], [pic, name] = pick(SHOP_ITEMS);
+  const price = rand(1, max / step) * step;
+  // From Saturn on, some turns ask for the change instead.
+  if (level >= 5 && price < max && Math.random() < .35) {
+    const nice = [10, 20, 50, 100].filter(n => n > price && n <= max);
+    const paid = pick(nice.slice(0, 2));
+    const q = numeric('shop', `change ${paid}-${price}`, `<span class="big">${paid} − ${price}</span> How much change?`,
+      `The ${name} costs ${price}. The alien pays ${paid}. How much change?`, paid - price,
+      `<div class="shelf"><span class="item">${pic}<b>${price}</b></span></div><span class="op">←</span>${coin(paid, 'disabled')}`);
+    q.choices = bigChoices(paid - price);
+    return q;
+  }
+  return { mode: 'shop', label: `pay ${price}`, answer: String(price),
+    ask: `${pic} costs <span class="big">${price}</span> Pay with space coins`, say: `The ${name} costs ${price} space coins. Pay ${price}.`,
+    cheer: `Thank you! ${word(price)}`, showTotal: level <= 4,
+    submit: 'Pay ✓', wrongSay: v => `That is ${v}. The price is ${price}.`,
+    stage: `<div class="shop"><div class="row"><span class="item">${pic}<b>${price}</b></span>
+        <div class="tray"><div id="tally" aria-label="Coins paid"></div><span class="total" id="total"></span></div></div>
+      <div class="wallet">${coins.map(c => coin(c, `data-add="${c}" aria-label="Add a ${c} coin"`)).join('')}</div></div>`,
+    tallyHtml: items => items.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map(([v, i]) => coin(v, `data-take="${i}" aria-label="Take back a ${v} coin"`)).join('') };
+}
+
+// Number builder: make the number from bars of ten and single blocks.
+function numberBuilder() {
+  const max = skillMax(), step = tensOnly() ? 10 : 1;
+  const target = rand(max > 10 ? 2 : 1, max / step) * step;
+  const tens = max > 10;
+  return { mode: 'build', label: `build ${target}`, answer: String(target),
+    ask: `Build <span class="big">${target}</span>`, say: tens ? `Build ${target} with tens and ones.` : `Build ${target} with blocks.`,
+    cheer: `Yes! ${word(target)}`, showTotal: true,
+    submit: 'Done ✓', wrongSay: v => `That is ${v}. Build ${target}.`,
+    stage: `<div class="builder"><div class="row"><div class="blocks big" id="tally" style="--b:#7be08f" aria-label="Your blocks"></div><span class="total" id="total"></span></div>
+      <div class="wallet">${tens ? '<button class="adder" data-add="10" aria-label="Add a ten"><i class="ten"></i>+10</button>' : ''}
+        ${step === 1 ? '<button class="adder" data-add="1" aria-label="Add a one"><i class="one"></i>+1</button>' : ''}</div></div>`,
+    tallyHtml: items => {
+      const at = v => items.map((x, i) => [x, i]).filter(([x]) => x === v);
+      return at(10).map(([, i]) => `<button class="ten" data-take="${i}" aria-label="Take away a ten"></button>`).join('')
+        + `<span class="ones">${at(1).map(([, i]) => `<button class="one" data-take="${i}" aria-label="Take away a one"></button>`).join('')}</span>`;
+    } };
+}
+
 const GAMES = {
+  shop: { name: 'Space shop', make: spaceShop },
+  build: { name: 'Number builder', make: numberBuilder },
   find: { name: 'Number hunt', make: numberHunt },
   line: { name: 'Space hops', make: spaceHops },
   pattern: { name: 'Patterns', make: () => rockets.level <= 1 || (rockets.level <= 4 && Math.random() < .3) ? picturePattern() : numberPattern() },
@@ -322,7 +373,20 @@ async function askQuestion(my, q) {
   $('stage').innerHTML = q.feed ? feedStage(q.feed) : q.stage;
   setAsk(q.ask, q.say);
   let wrong = 0;
-  if (q.feed) {
+  $('stage').classList.toggle('show-total', !!q.showTotal);
+  if (q.submit) {   // put coins or blocks down, then press the button to check
+    tally = []; tallyOf = q; renderTally();
+    $('choices').innerHTML = `<button class="choice yum" data-submit="1">${q.submit}</button>`;
+    $('choices').hidden = false;
+    for (;;) {
+      const total = await waitFor('submit', { expect: q.answer });
+      if (!alive(my) || total === null) return null;
+      if (String(total) === q.answer) break;
+      wrong++; sfx.boop(); wiggle($('tally'));
+      say(q.wrongSay(total));
+      if (wrong >= 2) $('stage').classList.add('show-total');   // after two misses, show the running total
+    }
+  } else if (q.feed) {
     showYum();
     for (;;) {
       const fed = await waitFor('feed', { expect: q.feed.n });
@@ -357,6 +421,14 @@ async function askQuestion(my, q) {
   return wrong;
 }
 
+// Coins or blocks put down so far in the shop and the builder.
+let tally = [], tallyOf = null;
+const tallySum = () => tally.reduce((sum, v) => sum + v, 0);
+function renderTally() {
+  $('tally').innerHTML = tallyOf.tallyHtml(tally);
+  $('total').textContent = '= ' + tallySum();
+}
+
 // Feeding: tap a snack on the tray to put it on the plate, tap it on the plate to take it back.
 function feedStage({ snack, tray }) {
   return `<div class="feed"><div class="row">${alien(2, 0)}<div class="plate" id="plate" aria-label="Plate"></div></div>
@@ -375,6 +447,12 @@ $('stage').addEventListener('click', e => {
     sfx.tick($('plate').children.length * 3);
     return;
   }
+  if (pending?.what === 'submit') {
+    const add = e.target.closest('[data-add]'), take = e.target.closest('[data-take]');
+    if (add && tally.length < 30 && tallySum() + Number(add.dataset.add) <= 150) { tally.push(Number(add.dataset.add)); sfx.tick(tally.length * 2); renderTally(); }
+    else if (take) { tally.splice(Number(take.dataset.take), 1); sfx.tick(); renderTally(); }
+    return;
+  }
   const el = e.target.closest('[data-pick]');
   if (el && pending?.what === 'pick') pending.resolve(el);
 });
@@ -384,6 +462,7 @@ $('choices').addEventListener('click', e => {
   if (!el || !pending) return;
   if (pending.what === 'choice') pending.resolve(el);
   else if (pending.what === 'feed' && el.dataset.yum) pending.resolve($('plate').children.length);
+  else if (pending.what === 'submit' && el.dataset.submit) pending.resolve(tallySum());
 });
 $('ask').addEventListener('click', () => { audio(); if (askText) say(askText); });
 

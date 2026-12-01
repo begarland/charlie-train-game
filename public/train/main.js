@@ -40,14 +40,11 @@ const carsOf = (text, kind) => kind === 'sentence' ? text.split(' ') : text.matc
 
 // ---------- sound ----------
 // Says what is on a car, following the kid's setting: letter names, letter sounds, or both.
-// Letter names are spelled out as sounds ("en", not "N"), because some voices read a lone capital
-// as "capital N" and a lone small "a" as "uh".
-const LETTER_NAMES = { a: 'ay', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'eff', g: 'jee', h: 'aitch', i: 'eye', j: 'jay', k: 'kay', l: 'el', m: 'em',
-  n: 'en', o: 'oh', p: 'pee', q: 'cue', r: 'are', s: 'ess', t: 'tee', u: 'you', v: 'vee', w: 'double you', x: 'ex', y: 'why', z: 'zee' };
-const letterName = ch => LETTER_NAMES[ch.toLowerCase()] || ch.toLowerCase();
-async function speakCar(label) {
-  const hasSound = label.length <= 2 && G.kid.speak !== 'names';
-  if (!hasSound || G.kid.speak === 'both') {
+// A lone letter is always sent to the voice in lowercase: some voices read "N" as "capital N".
+const letterName = ch => ch.toLowerCase();
+async function speakCar(label, how = G.kid.speak) {
+  const hasSound = label.length <= 2 && how !== 'names';
+  if (!hasSound || how === 'both') {
     say(label.length <= 2 ? [...label].map(letterName).join(', ') : label.toLowerCase());
     if (hasSound) await wait(900);
   }
@@ -649,7 +646,7 @@ function begin(newMode) {
   if (pending) pending.resolve(null);
   mode = newMode;
   closeTrace();
-  for (const id of ['choices', 'picker', 'depot', 'railway', 'start', 'sidings']) $(id).hidden = true;
+  for (const id of ['choices', 'picker', 'depot', 'railway', 'abc', 'start', 'sidings']) $(id).hidden = true;
   app.classList.toggle('depot-mode', mode === 'depot');
   $('addCar').hidden = mode !== 'yard';
   $('sendOff').hidden = true;
@@ -787,6 +784,30 @@ function openRailway() {
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { $(b.dataset.close).hidden = true; }));
 $('openDepot').addEventListener('click', () => { audio(); openDepot(); });
 $('openRailway').addEventListener('click', () => { audio(); openRailway(); });
+
+// The letter board: tap any letter to hear its name, its sound, or both.
+let abcHow = 'both';
+function openAbc() {
+  const grid = $('abcGrid');
+  grid.textContent = '';
+  for (const label of [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'SH', 'CH', 'TH']) {
+    const b = document.createElement('button');
+    b.className = 'choice small'; b.dataset.label = label;
+    b.textContent = G.kid.letterCase === 'both' && label.length === 1 ? label + label.toLowerCase() : G.kid.letterCase === 'lower' ? label.toLowerCase() : label;
+    grid.append(b);
+  }
+  document.querySelectorAll('[data-abc]').forEach(t => t.setAttribute('aria-pressed', t.dataset.abc === abcHow));
+  $('abc').hidden = false;
+}
+$('openAbc').addEventListener('click', () => { audio(); abcHow = G.kid.speak; openAbc(); });
+$('abcGrid').addEventListener('click', e => {
+  const b = e.target.closest('.choice'); if (!b) return;
+  audio();
+  $('abcGrid').querySelector('.on')?.classList.remove('on');
+  b.classList.add('on');
+  speakCar(b.dataset.label, abcHow);
+});
+document.querySelectorAll('[data-abc]').forEach(t => t.addEventListener('click', () => { abcHow = t.dataset.abc; openAbc(); }));
 document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => {
   audio(); say(' ');
   PLAY[b.dataset.play]();
