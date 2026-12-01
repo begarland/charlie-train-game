@@ -31,7 +31,12 @@
   radial-gradient(circle at 85% 55%, #fff 0 2px, transparent 3px), radial-gradient(circle at 35% 70%, #fff 0 1.5px, transparent 2.5px),
   linear-gradient(#0d1033, #4a2a7a); }
 #hub footer { display: flex; gap: 20px; justify-content: center; font-size: 15px; font-weight: 500; }
-#hub footer a { color: var(--ink); }
+#hub footer a, #hub footer button { color: var(--ink); font-weight: 500; font-size: 15px; text-decoration: underline; }
+#hub { position: relative; }
+#voice .board { width: min(92vw, 460px); display: grid; gap: 12px; text-align: left; font-weight: 500; font-size: 16px; }
+#voice select { font: inherit; font-size: 16px; padding: 10px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; width: 100%; }
+#voice #testVoice { justify-self: start; padding: 8px 18px; border: 3px solid var(--ink); border-radius: 99px; background: var(--gold); font-weight: 700; }
+#voice p { margin: 0; font-size: 14px; }
 @media (max-aspect-ratio: 3/4) { #doors { grid-template-columns: 1fr; } }
 </style>
 
@@ -45,12 +50,36 @@
   <footer>
     <a id="exit" href="/parents.html" hidden>← Back to the parent page</a>
     <a id="parentsLink" href="/parents.html">Parents</a>
+    <button id="openVoice">🔊 Voice</button>
   </footer>
+  <div id="voice" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span>Voice on this device</span><button class="chip" id="closeVoice" aria-label="Close">✕</button></div>
+      <label for="voiceList">Choose the voice that reads the games aloud</label>
+      <select id="voiceList"></select>
+      <button id="testVoice">▶ Hear it</button>
+      <p>Want a more natural one? On an iPad or iPhone open Settings, Accessibility, Spoken Content (Read &amp; Speak on newer versions), Voices, English, and download an Enhanced or Premium voice. Then come back and pick it here.</p>
+    </div>
+  </div>
 </div>
 
 <script type="module">
 import { $ } from '/shared/core.js';
 import { loadKid, withQuery } from '/shared/session.js';
+import { englishVoices, chosenVoice, setVoice, say } from '/shared/audio.js';
+
+// Parents can pick which of the device's voices reads the games aloud. The choice is kept on this device.
+function fillVoices() {
+  const current = chosenVoice();
+  $('voiceList').innerHTML = '';
+  for (const v of englishVoices()) $('voiceList').add(new Option(`${v.name} (${v.lang})`, v.voiceURI, false, v === current));
+  if (!$('voiceList').length) $('voiceList').add(new Option('This device has no voices to choose from', ''));
+}
+$('openVoice').onclick = () => { fillVoices(); $('voice').hidden = false; };
+$('closeVoice').onclick = () => { $('voice').hidden = true; };
+$('voiceList').onchange = () => { setVoice($('voiceList').value); say('All aboard! Can you find the cat?'); };
+$('testVoice').onclick = () => say('All aboard! Can you find the cat? Three plus four. How many in all?');
+if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', () => { if (!$('voice').hidden) fillVoices(); });
 
 try {
   const data = await loadKid();

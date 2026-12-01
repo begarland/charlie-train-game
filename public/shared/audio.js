@@ -1,5 +1,5 @@
 // Sound effects, speech and recorded letter sounds.
-import { wait } from './core.js';
+import { wait, store } from './core.js';
 
 let ac = null;
 const clips = {};
@@ -28,12 +28,30 @@ export const sfx = {
   launch() { tone(90, 1.6, { type: 'sawtooth', gain: .16, slide: 500 }); tone(60, 1.6, { type: 'square', gain: .06, slide: 300 }); },
   zap() { tone(1200, .25, { type: 'sawtooth', gain: .08, slide: -900 }); },
 };
+// ----- speech -----
+// The voice comes from the device. Devices ship several, and the default is often the most robotic,
+// so we pick the most natural one we can find; a parent can also choose one on the "which game?" screen.
+const VOICE_KEY = 'wt.voice';
+const NATURAL = [/premium/i, /enhanced/i, /natural/i, /neural/i, /siri/i, /^Google US English/i, /\b(Ava|Zoe|Allison|Evan|Nathan|Joelle|Noelle|Samantha|Karen|Daniel|Moira)\b/i];
+const NOVELTY = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
+export function englishVoices() {
+  if (!('speechSynthesis' in window)) return [];
+  const score = v => (NATURAL.findIndex(r => r.test(v.name)) + 1 || NATURAL.length + 1) + (NOVELTY.test(v.name) ? 50 : 0) + (/^en[-_]US/i.test(v.lang) ? 0 : .5);
+  return speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang)).sort((a, b) => score(a) - score(b));
+}
+export const chosenVoice = () => { const all = englishVoices(); return all.find(v => v.voiceURI === store.get(VOICE_KEY, null)) || all[0] || null; };
+export const setVoice = uri => store.set(VOICE_KEY, uri);
+if ('speechSynthesis' in window) speechSynthesis.getVoices(); // some browsers only load the list after it is first asked for
+
 export function say(text) {
   if (!('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.rate = .8; u.pitch = 1.1; u.lang = 'en-US';
+    const voice = chosenVoice();
+    u.lang = 'en-US';
+    try { if (voice) { u.voice = voice; u.lang = voice.lang; } } catch {} // if a voice cannot be used, speak with the default one
+    u.rate = .9; u.pitch = 1;
     speechSynthesis.speak(u);
   } catch {}
 }
