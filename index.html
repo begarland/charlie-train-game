@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Charlie's Word Train</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<style>
+/* Layout: one full-screen railway scene. Station sign on top, the word train on the track, tracing board as an overlay. */
+:root {
+  --sky-top: #8fd3f4;
+  --sky-low: #dff4fb;
+  --grass: #7cc36a;
+  --grass-dark: #5aa852;
+  --ink: #2b2d42;
+  --paper: #fffaf0;
+  --rail: #5b4636;
+  --tie: #a9825a;
+  --engine: #e2483d;
+  --engine-dark: #b5322a;
+  --gold: #ffc94a;
+  --go: #2fb573;
+  --trace: #3d7bea;
+  --guide: #e6dcc8;
+  --font: "Fredoka", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  --n: 3;
+  --u: min(calc(84vw / (var(--n) + 1.7)), 25vh);
+  color-scheme: light;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; overflow: hidden; background: var(--sky-low); color: var(--ink);
+  font-family: var(--font); font-weight: 700;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; touch-action: none; overscroll-behavior: none;
+}
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+
+#app { position: relative; height: 100%; overflow: hidden;
+  background: linear-gradient(var(--sky-top), var(--sky-low) 70%); }
+
+/* --- scenery --- */
+.sun { position: absolute; top: 5%; right: 7%; width: calc(var(--u) * .6); aspect-ratio: 1; border-radius: 50%;
+  background: var(--gold); box-shadow: 0 0 0 calc(var(--u) * .08) rgba(255, 201, 74, .35); }
+.cloud { position: absolute; width: calc(var(--u) * 1.1); height: calc(var(--u) * .32); border-radius: 99px;
+  background: #fff; opacity: .9; animation: drift 60s linear infinite; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+.cloud::before { width: 45%; aspect-ratio: 1; left: 14%; bottom: 30%; }
+.cloud::after { width: 34%; aspect-ratio: 1; right: 16%; bottom: 35%; }
+.cloud.c1 { top: 9%; left: 6%; }
+.cloud.c2 { top: 30%; left: 62%; animation-duration: 85s; scale: .7; }
+@keyframes drift { from { translate: -30vw 0; } to { translate: 110vw 0; } }
+.hill { position: absolute; border-radius: 50%; background: var(--grass-dark); }
+.hill.h1 { width: 70%; height: 34%; left: -15%; bottom: 8%; }
+.hill.h2 { width: 80%; height: 30%; right: -22%; bottom: 9%; background: #6bb65d; }
+.ground { position: absolute; left: 0; right: 0; bottom: 0; height: 21%; background: var(--grass); }
+.track { position: absolute; left: 0; right: 0; bottom: calc(20% - var(--u) * .11); height: calc(var(--u) * .11);
+  background: repeating-linear-gradient(90deg, var(--tie) 0 calc(var(--u) * .09), transparent 0 calc(var(--u) * .26));
+  border-top: calc(var(--u) * .035) solid var(--rail); box-sizing: border-box; }
+
+/* --- station sign --- */
+#sign { position: absolute; top: max(3%, 10px); left: 50%; translate: -50% 0; display: flex; align-items: center;
+  gap: calc(var(--u) * .16); padding: calc(var(--u) * .08) calc(var(--u) * .26);
+  background: var(--paper); border: calc(var(--u) * .04) solid var(--ink); border-radius: calc(var(--u) * .2);
+  box-shadow: 0 calc(var(--u) * .05) 0 var(--ink); white-space: nowrap; }
+#sign .pic { font-size: calc(var(--u) * .62); line-height: 1.1; }
+#sign .word { font-size: calc(var(--u) * .5); letter-spacing: .08em; }
+#sign .word span.new { color: var(--engine); }
+#sign.pop { animation: pop .45s; }
+#sign.done { background: #dff7e8; }
+@keyframes pop { 40% { scale: 1.12; } }
+
+/* --- top corner buttons --- */
+.corner { position: absolute; top: max(3%, 10px); display: flex; gap: 10px; align-items: center; }
+.corner.left { left: max(16px, env(safe-area-inset-left, 0px)); font-size: calc(var(--u) * .2); }
+.corner.right { right: max(16px, env(safe-area-inset-right, 0px)); }
+.chip { min-width: 48px; height: 48px; padding: 0 12px; border-radius: 99px; background: var(--paper);
+  border: 3px solid var(--ink); font-size: 22px; display: grid; place-items: center; }
+
+/* --- train --- */
+#train { position: absolute; left: 0; right: 0; bottom: 20%; display: flex; justify-content: center;
+  align-items: flex-end; gap: calc(var(--u) * .07); transition: transform 1.7s cubic-bezier(.2, .7, .3, 1); }
+#train.off-left { transform: translateX(-130vw); transition: none; }
+#train.off-right { transform: translateX(130vw); transition: transform 1.8s cubic-bezier(.6, 0, .9, .5); }
+.car { position: relative; width: var(--u); height: calc(var(--u) * .78); margin-bottom: calc(var(--u) * .13);
+  border-radius: calc(var(--u) * .14); background: var(--c, #ffd166); border: calc(var(--u) * .04) solid var(--ink);
+  box-sizing: border-box; display: grid; place-items: center; font-size: calc(var(--u) * .6); line-height: 1; }
+.car::before { content: ""; position: absolute; right: 100%; bottom: 12%; width: calc(var(--u) * .12);
+  height: calc(var(--u) * .05); background: var(--ink); }
+.car::after { content: ""; position: absolute; inset: 8% 8% auto; height: 10%; border-radius: 99px; background: rgba(255,255,255,.45); }
+.car:first-child::before { display: none; }
+.car .letter { position: relative; z-index: 1; }
+.wheel { position: absolute; bottom: calc(var(--u) * -.2); width: calc(var(--u) * .26); aspect-ratio: 1; border-radius: 50%;
+  background: conic-gradient(var(--ink) 0 25%, #6b6f8a 0 50%, var(--ink) 0 75%, #6b6f8a 0); border: calc(var(--u) * .03) solid var(--ink); box-sizing: border-box; }
+.wheel.a { left: 12%; } .wheel.b { right: 12%; }
+#train.moving .wheel, #train.moving .ewheel { animation: spin .6s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+.car.wiggle { animation: wiggle .4s; }
+@keyframes wiggle { 20% { rotate: -5deg; } 50% { rotate: 5deg; } 80% { rotate: -3deg; } }
+.car.hint { animation: hop 1s ease-in-out infinite; box-shadow: 0 0 0 calc(var(--u) * .05) var(--gold); }
+@keyframes hop { 50% { translate: 0 calc(var(--u) * -.1); } }
+.car.swap .letter { animation: drop .6s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes drop { from { translate: 0 calc(var(--u) * -1.2); scale: 1.6; opacity: 0; } }
+.engine { position: relative; width: calc(var(--u) * 1.45); height: calc(var(--u) * 1.16); flex: none; }
+.engine svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ewheel { transform-box: fill-box; transform-origin: center; }
+.puff { position: absolute; left: 68%; top: 2%; width: calc(var(--u) * .16); aspect-ratio: 1; border-radius: 50%;
+  background: #fff; opacity: 0; animation: puff 2.4s ease-out infinite; }
+.puff:nth-child(2) { animation-delay: .8s; } .puff:nth-child(3) { animation-delay: 1.6s; }
+@keyframes puff { 0% { opacity: .9; scale: .5; translate: 0 0; } 100% { opacity: 0; scale: 2; translate: calc(var(--u) * -.5) calc(var(--u) * -.7); } }
+
+/* --- tracing board --- */
+#trace { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
+  background: rgba(43, 45, 66, .55); padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.board { position: relative; background: var(--paper); border: 5px solid var(--ink); border-radius: 28px;
+  box-shadow: 0 8px 0 var(--ink); padding: 10px; animation: rise .3s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes rise { from { scale: .7; opacity: 0; } }
+.board .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: clamp(18px, 3.4vh, 30px); padding: 0 4px; }
+#pad { display: block; width: min(84vw, 66vh); aspect-ratio: 130 / 140; touch-action: none; }
+#pad .guide { fill: none; stroke: var(--guide); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+#pad .ties { fill: none; stroke: #fff; stroke-width: 9; stroke-dasharray: 1.5 5; opacity: .9; }
+#pad .fill { fill: none; stroke: var(--trace); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+#pad .ink { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
+#pad .startdot { fill: var(--go); stroke: #fff; stroke-width: 2; }
+#pad .num { font: 700 8px var(--font); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+#pad .ghost { fill: #fff; stroke: var(--go); stroke-width: 2; }
+#pad .cursor { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
+#pad.done .fill { stroke: var(--go); transition: stroke .2s; }
+
+/* --- start screen --- */
+#start { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 3vh;
+  background: linear-gradient(var(--sky-top), var(--sky-low)); text-align: center; padding-block: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#start h1 { margin: 0; font-size: clamp(34px, 9vw, 92px); line-height: 1; text-wrap: balance; }
+#start .big { font-size: clamp(64px, 18vh, 150px); line-height: 1; }
+#go { font-size: clamp(26px, 5vw, 44px); padding: .45em 1.3em; border-radius: 99px; background: var(--go); color: #fff;
+  border: 5px solid var(--ink); box-shadow: 0 7px 0 var(--ink); }
+#go:active { translate: 0 5px; box-shadow: 0 2px 0 var(--ink); }
+#start p { margin: 0; font-weight: 500; font-size: 16px; max-width: 34ch; }
+
+.confetti { position: absolute; top: -8%; z-index: 4; font-size: calc(var(--u) * .3); pointer-events: none; animation: fall 2.2s ease-in forwards; }
+@keyframes fall { to { translate: 0 120vh; rotate: 540deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .cloud, .puff, .car.hint, .confetti { animation: none; }
+  #train, #train.off-right { transition-duration: .01s; }
+}
+</style>
+
+<div id="app">
+  <div class="sun"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div>
+  <div class="hill h1"></div><div class="hill h2"></div>
+  <div class="ground"></div>
+  <div class="track"></div>
+
+  <div class="corner left" id="stars" aria-label="Trains finished"></div>
+  <div class="corner right">
+    <button class="chip" id="skip" aria-label="Next train">⏭</button>
+  </div>
+
+  <button id="sign" aria-label="Hear the word">
+    <span class="pic"></span><span class="word"></span>
+  </button>
+
+  <div id="train" class="off-left"></div>
+
+  <div id="trace" hidden>
+    <div class="board">
+      <div class="hd">
+        <button class="chip" id="hear" aria-label="Hear the letter">🔊</button>
+        <span id="traceTitle"></span>
+        <button class="chip" id="closeTrace" aria-label="Close">✕</button>
+      </div>
+      <svg id="pad" viewBox="-15 -10 130 140" aria-label="Trace the letter"></svg>
+    </div>
+  </div>
+
+  <div id="start">
+    <div class="big">🚂</div>
+    <h1>Charlie's Word Train</h1>
+    <button id="go">▶ All aboard!</button>
+    <p>Tap the train car that needs a new letter, then trace the letter to load it.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------- content ----------
+// Each train is a chain of words; every stop changes exactly one letter.
+const TRAINS = [
+  [['CAT','🐱'],['HAT','🎩'],['BAT','🦇'],['BAG','🎒'],['BUG','🐛'],['BUS','🚌']],
+  [['PIG','🐷'],['PIN','📌'],['PAN','🍳'],['VAN','🚐'],['CAN','🥫'],['CAP','🧢'],['CUP','🥤']],
+  [['DOG','🐕'],['LOG','🪵'],['HOG','🐗'],['HUG','🤗'],['MUG','☕'],['JUG','🏺']],
+  [['SUN','☀️'],['FUN','🎉'],['FIN','🦈'],['PIN','📌'],['PEN','🖊️'],['HEN','🐔'],['TEN','🔟']],
+  [['BOX','📦'],['FOX','🦊'],['FIX','🔧'],['SIX','6️⃣'],['MIX','🥣']],
+  [['JET','✈️'],['NET','🥅'],['NUT','🥜'],['HUT','🛖'],['CUT','✂️'],['CAT','🐱']],
+];
+const CAR_COLORS = ['#ffd166', '#7fd1ff', '#b7e36b', '#ffa66b', '#d9a7ff'];
+
+// Uppercase letters as strokes in a 100 x 120 box, in handwriting order.
+const LETTERS = {
+  A: ['M50 10 L15 110', 'M50 10 L85 110', 'M28 76 L72 76'],
+  B: ['M20 10 L20 110', 'M20 10 L52 10 A25 25 0 0 1 52 60 L20 60', 'M20 60 L56 60 A25 25 0 0 1 56 110 L20 110'],
+  C: ['M82 30 A40 50 0 1 0 82 90'],
+  D: ['M20 10 L20 110', 'M20 10 L38 10 A50 50 0 0 1 38 110 L20 110'],
+  E: ['M20 10 L20 110', 'M20 10 L78 10', 'M20 60 L68 60', 'M20 110 L78 110'],
+  F: ['M20 10 L20 110', 'M20 10 L78 10', 'M20 60 L68 60'],
+  G: ['M82 30 A40 50 0 1 0 88 66 L56 66'],
+  H: ['M20 10 L20 110', 'M80 10 L80 110', 'M20 60 L80 60'],
+  I: ['M50 10 L50 110', 'M30 10 L70 10', 'M30 110 L70 110'],
+  J: ['M68 10 L68 82 A26 28 0 0 1 16 84'],
+  K: ['M20 10 L20 110', 'M78 10 L20 66', 'M40 48 L80 110'],
+  L: ['M22 10 L22 110 L78 110'],
+  M: ['M12 110 L12 10 L50 80 L88 10 L88 110'],
+  N: ['M18 110 L18 10 L82 110 L82 10'],
+  O: ['M50 10 A40 50 0 0 0 50 110 A40 50 0 0 0 50 10'],
+  P: ['M20 10 L20 110', 'M20 10 L52 10 A26 26 0 0 1 52 62 L20 62'],
+  Q: ['M50 10 A40 50 0 0 0 50 110 A40 50 0 0 0 50 10', 'M60 84 L90 116'],
+  R: ['M20 10 L20 110', 'M20 10 L52 10 A26 26 0 0 1 52 62 L20 62', 'M46 62 L80 110'],
+  S: ['M80 30 C70 5 22 5 22 35 C22 58 78 58 78 86 C78 116 28 116 18 90'],
+  T: ['M15 10 L85 10', 'M50 10 L50 110'],
+  U: ['M20 10 L20 76 A30 34 0 0 0 80 76 L80 10'],
+  V: ['M15 10 L50 110 L85 10'],
+  W: ['M8 10 L30 110 L50 40 L70 110 L92 10'],
+  X: ['M18 10 L82 110', 'M82 10 L18 110'],
+  Y: ['M15 10 L50 60', 'M85 10 L50 60 L50 110'],
+  Z: ['M18 10 L82 10 L18 110 L82 110'],
+};
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const SVGNS = 'http://www.w3.org/2000/svg';
+const svgEl = (name, attrs = {}) => {
+  const e = document.createElementNS(SVGNS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// ---------- sound ----------
+let ac = null;
+function audio() {
+  if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
+  if (ac && ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function tone(freq, dur, { type = 'sine', gain = .18, at = 0, slide = 0 } = {}) {
+  const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.linearRampToValueAtTime(freq + slide, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .02);
+  g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+}
+const sfx = {
+  toot() { [0, .32].forEach(at => { tone(466, .28, { type: 'triangle', at }); tone(587, .28, { type: 'triangle', at }); }); },
+  boop() { tone(220, .18, { type: 'triangle', slide: -60 }); },
+  tick(i) { tone(520 + i * 6, .05, { gain: .05 }); },
+  stroke() { tone(660, .12); tone(880, .15, { at: .09 }); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, { at: i * .1, type: 'triangle' })); },
+};
+function say(text) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = .8; u.pitch = 1.1; u.lang = 'en-US';
+    speechSynthesis.speak(u);
+  } catch {}
+}
+
+// ---------- game state ----------
+let trainIdx = store.get('wt.train', 0) % TRAINS.length;
+let stars = store.get('wt.stars', 0);
+let step = 0;          // index of the word currently on the train
+let busy = true;       // ignore taps during animations
+let misses = 0, hintTimer = 0;
+const trainEl = $('train'), signEl = $('sign');
+
+const chain = () => TRAINS[trainIdx];
+const current = () => chain()[step][0];
+const target = () => chain()[step + 1];
+const diffIndex = () => [...current()].findIndex((ch, i) => ch !== target()[0][i]);
+
+function renderStars() { $('stars').textContent = stars ? '⭐'.repeat(Math.min(stars, 8)) + (stars > 8 ? ' ' + stars : '') : ''; }
+
+const ENGINE_SVG = `
+<svg viewBox="0 0 150 120" aria-hidden="true">
+  <rect x="96" y="12" width="26" height="10" rx="3" fill="#2b2d42"/>
+  <rect x="101" y="20" width="16" height="28" fill="#2b2d42"/>
+  <rect x="55" y="44" width="72" height="46" rx="12" fill="#e2483d" stroke="#2b2d42" stroke-width="4"/>
+  <circle cx="80" cy="44" r="9" fill="#ffc94a" stroke="#2b2d42" stroke-width="4"/>
+  <rect x="10" y="20" width="52" height="70" rx="7" fill="#e2483d" stroke="#2b2d42" stroke-width="4"/>
+  <rect x="4" y="11" width="64" height="13" rx="6" fill="#2b2d42"/>
+  <rect x="20" y="32" width="32" height="24" rx="5" fill="#dff4fb" stroke="#2b2d42" stroke-width="4"/>
+  <circle cx="128" cy="60" r="7" fill="#ffc94a" stroke="#2b2d42" stroke-width="3"/>
+  <rect x="6" y="86" width="128" height="10" rx="4" fill="#2b2d42"/>
+  <polygon points="130,84 149,108 130,108" fill="#b5322a" stroke="#2b2d42" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="0" y="92" width="8" height="5" fill="#2b2d42"/>
+  ${[[32, 100, 18], [74, 106, 12], [106, 106, 12]].map(([x, y, r]) => `
+  <g class="ewheel"><circle cx="${x}" cy="${y}" r="${r}" fill="#6b6f8a" stroke="#2b2d42" stroke-width="4"/>
+  <path d="M${x - r + 3} ${y} H${x + r - 3} M${x} ${y - r + 3} V${y + r - 3}" stroke="#2b2d42" stroke-width="3"/></g>`).join('')}
+</svg>
+<div class="puff"></div><div class="puff"></div><div class="puff"></div>`;
+
+function buildTrain() {
+  trainEl.textContent = '';
+  $('app').style.setProperty('--n', current().length);
+  [...current()].forEach((ch, i) => {
+    const car = document.createElement('button');
+    car.className = 'car';
+    car.style.setProperty('--c', CAR_COLORS[(i + trainIdx) % CAR_COLORS.length]);
+    car.innerHTML = `<span class="letter">${ch}</span><i class="wheel a"></i><i class="wheel b"></i>`;
+    car.setAttribute('aria-label', 'Train car ' + ch);
+    car.addEventListener('click', () => tapCar(i));
+    trainEl.append(car);
+  });
+  const eng = document.createElement('div');
+  eng.className = 'engine';
+  eng.innerHTML = ENGINE_SVG;
+  trainEl.append(eng);
+}
+const carAt = i => trainEl.children[i];
+
+function showTarget(done) {
+  const [word, pic] = done ? chain()[step] : target();
+  const d = done ? -1 : diffIndex();
+  signEl.querySelector('.pic').textContent = pic;
+  signEl.querySelector('.word').innerHTML = [...word].map((ch, i) => `<span${i === d && misses ? ' class="new"' : ''}>${ch}</span>`).join('');
+  signEl.classList.toggle('done', !!done);
+  signEl.classList.remove('pop'); void signEl.offsetWidth; signEl.classList.add('pop');
+}
+
+function armHint() {
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(showHint, 9000);
+}
+function showHint() {
+  if (busy || step >= chain().length - 1) return;
+  misses = Math.max(misses, 1);
+  carAt(diffIndex()).classList.add('hint');
+  showTarget();
+}
+function clearHint() {
+  clearTimeout(hintTimer);
+  trainEl.querySelectorAll('.hint').forEach(c => c.classList.remove('hint'));
+}
+
+async function arrive() {
+  busy = true; step = 0; misses = 0;
+  buildTrain();
+  signEl.querySelector('.pic').textContent = chain()[0][1];
+  signEl.querySelector('.word').textContent = current();
+  trainEl.className = 'off-left'; void trainEl.offsetWidth;
+  trainEl.className = 'moving';
+  sfx.toot();
+  await wait(1700);
+  trainEl.className = '';
+  say(current());
+  await wait(1100);
+  nextStop();
+}
+
+function nextStop() {
+  misses = 0;
+  showTarget();
+  say('Make ' + target()[0].toLowerCase());
+  busy = false;
+  armHint();
+}
+
+function tapCar(i) {
+  if (busy) return;
+  audio();
+  if (i !== diffIndex()) {
+    const car = carAt(i);
+    car.classList.remove('wiggle'); void car.offsetWidth; car.classList.add('wiggle');
+    sfx.boop();
+    misses++;
+    showHint();
+    return;
+  }
+  clearHint();
+  openTrace(target()[0][i], i);
+}
+
+async function letterLoaded(i) {
+  busy = true;
+  const [word] = target();
+  const car = carAt(i);
+  car.querySelector('.letter').textContent = word[i];
+  car.setAttribute('aria-label', 'Train car ' + word[i]);
+  car.classList.remove('swap'); void car.offsetWidth; car.classList.add('swap');
+  step++;
+  showTarget(true);
+  sfx.win();
+  await wait(500);
+  say(word.toLowerCase());
+  await wait(1700);
+  if (step < chain().length - 1) return nextStop();
+  // Whole train finished: celebrate and send it off.
+  stars++; store.set('wt.stars', stars); renderStars();
+  confetti(); sfx.toot(); say('All aboard!');
+  await wait(900);
+  depart();
+}
+
+async function depart() {
+  busy = true; clearHint();
+  trainEl.className = 'moving off-right';
+  await wait(1900);
+  trainIdx = (trainIdx + 1) % TRAINS.length;
+  store.set('wt.train', trainIdx);
+  arrive();
+}
+
+function confetti() {
+  const bits = ['⭐', '🎉', '🚂', '💛', '🎈'];
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = bits[i % bits.length];
+    s.style.left = Math.random() * 96 + '%';
+    s.style.animationDelay = Math.random() * .6 + 's';
+    $('app').append(s);
+    setTimeout(() => s.remove(), 3200);
+  }
+}
+
+// ---------- tracing ----------
+const pad = $('pad');
+const TOL = 15;        // how close (in letter units) the finger must be to the track
+const STEP = 3;        // spacing of checkpoints along each stroke
+let tr = null;         // active tracing session
+
+function openTrace(letter, carIndex) {
+  busy = true;
+  pad.textContent = ''; pad.classList.remove('done');
+  $('traceTitle').textContent = 'Trace ' + letter;
+  const strokes = LETTERS[letter].map(d => {
+    const guide = svgEl('path', { d, class: 'guide' });
+    pad.append(guide);
+    return { d, guide };
+  });
+  strokes.forEach(s => pad.append(svgEl('path', { d: s.d, class: 'ties' })));
+  strokes.forEach((s, n) => {
+    const len = s.guide.getTotalLength();
+    const count = Math.max(2, Math.ceil(len / STEP));
+    s.len = len;
+    s.pts = Array.from({ length: count + 1 }, (_, i) => s.guide.getPointAtLength(len * i / count));
+    s.k = 0;
+    s.fill = svgEl('path', { d: s.d, class: 'fill', 'stroke-dasharray': `${len} ${len + 40}`, 'stroke-dashoffset': len });
+    s.fill.style.visibility = 'hidden';
+    pad.append(s.fill);
+  });
+  const ink = svgEl('g');
+  const ghost = svgEl('circle', { r: 3.2, class: 'ghost' });
+  const dot = svgEl('circle', { r: 7.5, class: 'startdot' });
+  const num = svgEl('text', { class: 'num' });
+  const cursor = svgEl('circle', { r: 5, class: 'cursor' });
+  cursor.style.display = 'none';
+  pad.append(ink, ghost, dot, num, cursor);
+  tr = { letter, carIndex, strokes, si: 0, ink, ghost, dot, num, cursor, line: null, last: null, down: false, t0: performance.now(), raf: 0 };
+  placeMarkers();
+  $('trace').hidden = false;
+  say(letter);
+  tr.raf = requestAnimationFrame(animateGhost);
+}
+
+function placeMarkers() {
+  const s = tr.strokes[tr.si];
+  if (!s) { tr.dot.style.display = tr.num.style.display = tr.ghost.style.display = tr.cursor.style.display = 'none'; return; }
+  const started = s.k > 0;
+  const p = s.pts[0];
+  tr.dot.setAttribute('cx', p.x); tr.dot.setAttribute('cy', p.y);
+  tr.num.setAttribute('x', p.x); tr.num.setAttribute('y', p.y); tr.num.textContent = tr.si + 1;
+  tr.dot.style.display = tr.num.style.display = started ? 'none' : '';
+  const c = s.pts[Math.min(s.k, s.pts.length - 1)];
+  tr.cursor.setAttribute('cx', c.x); tr.cursor.setAttribute('cy', c.y);
+  tr.cursor.style.display = started ? '' : 'none';
+}
+
+// A little white dot runs ahead along the track to show which way to go.
+function animateGhost(now) {
+  if (!tr) return;
+  const s = tr.strokes[tr.si];
+  if (s && !tr.down) {
+    const base = s.len * Math.max(0, s.k - 1) / (s.pts.length - 1);
+    const run = Math.min(45, s.len - base);
+    const p = s.guide.getPointAtLength(base + run * (((now - tr.t0) % 1300) / 1300));
+    tr.ghost.setAttribute('cx', p.x); tr.ghost.setAttribute('cy', p.y);
+    tr.ghost.style.display = '';
+  } else tr.ghost.style.display = 'none';
+  tr.raf = requestAnimationFrame(animateGhost);
+}
+
+function padPoint(e) {
+  const m = pad.getScreenCTM();
+  return new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+}
+
+function advance(p) {
+  let s = tr.strokes[tr.si];
+  let moved = false;
+  while (s && Math.hypot(p.x - s.pts[s.k].x, p.y - s.pts[s.k].y) < TOL) {
+    s.k++; moved = true;
+    if (s.k >= s.pts.length) {
+      s.fill.setAttribute('stroke-dashoffset', 0); s.fill.style.visibility = '';
+      tr.si++; s = tr.strokes[tr.si];
+      if (s) sfx.stroke();
+      break; // lift or keep going: the next stroke starts on the next move
+    }
+  }
+  if (!moved) return;
+  const cur = tr.strokes[tr.si];
+  if (cur && cur.k > 0) {
+    cur.fill.style.visibility = '';
+    cur.fill.setAttribute('stroke-dashoffset', cur.len * (1 - (cur.k - 1) / (cur.pts.length - 1)));
+    if (cur.k % 4 === 0) sfx.tick(cur.k);
+  }
+  placeMarkers();
+  if (tr.si >= tr.strokes.length) finishTrace();
+}
+
+function moveTo(p) {
+  // Walk from the last point in small steps so fast swipes do not skip checkpoints.
+  const a = tr.last || p;
+  const n = Math.max(1, Math.ceil(Math.hypot(p.x - a.x, p.y - a.y) / 3));
+  for (let i = 1; i <= n && tr && tr.si < tr.strokes.length; i++) {
+    advance({ x: a.x + (p.x - a.x) * i / n, y: a.y + (p.y - a.y) * i / n });
+  }
+  if (tr) tr.last = p;
+}
+
+pad.addEventListener('pointerdown', e => {
+  if (!tr || tr.finished) return;
+  e.preventDefault(); audio();
+  try { pad.setPointerCapture(e.pointerId); } catch {}
+  tr.down = true;
+  const p = padPoint(e);
+  tr.last = null;
+  tr.line = svgEl('polyline', { class: 'ink', points: `${p.x.toFixed(1)},${p.y.toFixed(1)}` });
+  tr.ink.append(tr.line);
+  moveTo(p);
+});
+pad.addEventListener('pointermove', e => {
+  if (!tr || !tr.down || tr.finished) return;
+  e.preventDefault();
+  const p = padPoint(e);
+  tr.line.setAttribute('points', tr.line.getAttribute('points') + ` ${p.x.toFixed(1)},${p.y.toFixed(1)}`);
+  moveTo(p);
+});
+const lift = () => { if (tr) { tr.down = false; tr.last = null; } };
+pad.addEventListener('pointerup', lift);
+pad.addEventListener('pointercancel', lift);
+
+async function finishTrace() {
+  tr.finished = true;
+  pad.classList.add('done');
+  sfx.stroke();
+  const i = tr.carIndex;
+  await wait(650);
+  closeTrace();
+  letterLoaded(i);
+}
+function closeTrace() {
+  if (tr) cancelAnimationFrame(tr.raf);
+  tr = null;
+  $('trace').hidden = true;
+}
+$('closeTrace').addEventListener('click', () => {
+  if (!tr || tr.finished) return;
+  closeTrace(); busy = false; armHint();
+});
+$('hear').addEventListener('click', () => tr && say(tr.letter));
+
+// ---------- controls ----------
+signEl.addEventListener('click', () => {
+  audio();
+  const word = signEl.querySelector('.word').textContent;
+  if (word) say(word.toLowerCase());
+});
+$('skip').addEventListener('click', () => { if (!busy) depart(); });
+$('go').addEventListener('click', () => {
+  audio(); say(' ');
+  $('start').hidden = true;
+  arrive();
+});
+// Stop iPad Safari from zooming or scrolling the page during play.
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+renderStars();
+// A parked train behind the start screen so the scene is never empty.
+buildTrain();
+trainEl.className = '';
+signEl.querySelector('.pic').textContent = chain()[0][1];
+signEl.querySelector('.word').textContent = current();
+
+// Test hook: lets an automated check read letter checkpoints.
+window.__wordTrain = { get trace() { return tr; }, get state() { return { trainIdx, step, busy, word: current() }; } };
+})();
+</script>
