@@ -1,0 +1,59 @@
+/* Shared look for the sign-in and parent pages: paper cards on a pale sky. */
+:root {
+  --sky: #dff4fb; --sky-top: #8fd3f4; --ink: #2b2d42; --muted: #5d6079; --paper: #fffaf0; --line: #e6dcc8;
+  --engine: #e2483d; --go: #1f9d61; --gold: #ffc94a; --trace: #3d7bea;
+  --font: "Fredoka", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: linear-gradient(var(--sky-top), var(--sky) 320px) var(--sky) no-repeat;
+  color: var(--ink); font: 500 17px/1.45 var(--font); }
+main { max-width: 860px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-left, 0px)) 64px; display: grid; gap: 20px; }
+main.narrow { max-width: 440px; padding-top: 6vh; }
+h1, h2, h3 { margin: 0; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(28px, 6vw, 40px); } h2 { font-size: 22px; } h3 { font-size: 17px; }
+p { margin: 0; } .muted { color: var(--muted); font-size: 15px; }
+a { color: var(--trace); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.card { background: var(--paper); border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 5px 0 var(--ink);
+  padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row > .grow { flex: 1 1 160px; min-width: 0; }
+.stack { display: grid; gap: 10px; align-content: start; }
+label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+input, select { font: inherit; color: inherit; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px;
+  background: #fff; width: 100%; min-width: 0; }
+input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--trace); outline-offset: 2px; }
+button, .btn { font: inherit; font-weight: 700; color: var(--ink); padding: 9px 16px; border: 2px solid var(--ink);
+  border-radius: 99px; background: #fff; cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
+button.primary, .btn.primary { background: var(--go); color: #fff; }
+button.danger { color: var(--engine); border-color: var(--engine); }
+button.small, .btn.small { padding: 5px 12px; font-size: 14px; }
+button:disabled { opacity: .5; cursor: default; }
+.msg { font-weight: 700; color: var(--engine); min-height: 1.4em; }
+.msg.ok { color: var(--go); }
+.tabs { display: flex; gap: 8px; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+.kid { border: 2px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 10px; background: #fff; }
+.kid .who { font-size: 20px; font-weight: 700; }
+.avatar { font-size: 34px; line-height: 1; }
+.avatars { display: flex; gap: 6px; flex-wrap: wrap; }
+.avatars button { font-size: 24px; padding: 4px 8px; border-color: var(--line); }
+.avatars button[aria-pressed="true"] { border-color: var(--ink); background: var(--gold); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.tile { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.tile b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+td.num, th.num { text-align: right; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.train { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.train .cars { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 200px; }
+.wordcar { background: var(--gold); border: 2px solid var(--ink); border-radius: 10px; padding: 2px 10px; font-weight: 700; letter-spacing: .06em; }
+.wordrow { display: grid; grid-template-columns: 1fr 76px; gap: 8px; align-items: center; }
+.wordrow input.emoji { text-align: center; font-size: 20px; padding: 6px; }
+.ticket { background: #fff; border: 2px dashed var(--ink); border-radius: 14px; padding: 12px; display: grid; gap: 8px; }

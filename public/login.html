@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Train for parents</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<main class="narrow">
+  <h1>🚂 Word Train</h1>
+  <p>Parents sign in here to see progress and add words. Kids get on with their ticket link.</p>
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabIn" aria-selected="true">Sign in</button>
+      <button type="button" role="tab" id="tabUp" aria-selected="false">Create a family</button>
+    </div>
+    <form id="signin" class="stack">
+      <label>Email <input id="inEmail" name="email" type="email" autocomplete="username" required></label>
+      <label>Password <input id="inPassword" name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="primary">Sign in</button>
+      <p class="msg" id="inMsg"></p>
+    </form>
+    <form id="signup" class="stack" hidden>
+      <label>Your name <input id="upName" name="name" autocomplete="name" required maxlength="60"></label>
+      <label>Family name <input id="upFamily" name="familyName" placeholder="The Garlands" maxlength="60"></label>
+      <label>Email <input id="upEmail" name="email" type="email" autocomplete="username" required></label>
+      <label>Password <input id="upPassword" name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+      <p class="muted">At least 8 characters. You can add another parent and your kids on the next page.</p>
+      <button type="submit" class="primary">Create family</button>
+      <p class="msg" id="upMsg"></p>
+    </form>
+  </div>
+</main>
+<script src="/assets/site.js"></script>
+<script>
+const show = up => {
+  $('signin').hidden = up; $('signup').hidden = !up;
+  $('tabIn').setAttribute('aria-selected', !up); $('tabUp').setAttribute('aria-selected', up);
+};
+$('tabIn').onclick = () => show(false);
+$('tabUp').onclick = () => show(true);
+const done = () => location.replace('/parents.html');
+onSubmit($('signin'), $('inMsg'), body => api('auth/login', { method: 'POST', body }).then(done));
+onSubmit($('signup'), $('upMsg'), body => api('auth/signup', { method: 'POST', body }).then(done));
+api('me').then(me => { if (me.kind === 'parent') done(); }).catch(() => {});
+</script>

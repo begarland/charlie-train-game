@@ -2,8 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Charlie's Word Train</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<title>Word Train</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
 <style>
@@ -140,6 +139,8 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 #go { font-size: clamp(26px, 5vw, 44px); padding: .45em 1.3em; border-radius: 99px; background: var(--go); color: #fff;
   border: 5px solid var(--ink); box-shadow: 0 7px 0 var(--ink); }
 #go:active { translate: 0 5px; box-shadow: 0 2px 0 var(--ink); }
+#parentsLink { color: var(--ink); font-weight: 500; font-size: 15px; }
+.chip { text-decoration: none; box-sizing: border-box; }
 #start p { margin: 0; font-weight: 500; font-size: 16px; max-width: 34ch; }
 
 .confetti { position: absolute; top: -8%; z-index: 4; font-size: calc(var(--u) * .3); pointer-events: none; animation: fall 2.2s ease-in forwards; }
@@ -159,6 +160,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 
   <div class="corner left" id="stars" aria-label="Trains finished"></div>
   <div class="corner right">
+    <a class="chip" id="exit" href="/parents.html" aria-label="Back to the parent page" hidden>👪</a>
     <button class="chip" id="skip" aria-label="Next train">⏭</button>
   </div>
 
@@ -181,9 +183,10 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 
   <div id="start">
     <div class="big">🚂</div>
-    <h1>Charlie's Word Train</h1>
-    <button id="go">▶ All aboard!</button>
-    <p>Tap the train car that needs a new letter, then trace the letter to load it.</p>
+    <h1 id="title">Word Train</h1>
+    <button id="go" hidden>▶ All aboard!</button>
+    <p id="startMsg">Getting the train ready…</p>
+    <a id="parentsLink" href="/parents.html">Parents</a>
   </div>
 </div>
 
@@ -192,15 +195,8 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 'use strict';
 
 // ---------- content ----------
-// Each train is a chain of words; every stop changes exactly one letter.
-const TRAINS = [
-  [['CAT','🐱'],['HAT','🎩'],['BAT','🦇'],['BAG','🎒'],['BUG','🐛'],['BUS','🚌']],
-  [['PIG','🐷'],['PIN','📌'],['PAN','🍳'],['VAN','🚐'],['CAN','🥫'],['CAP','🧢'],['CUP','🥤']],
-  [['DOG','🐕'],['LOG','🪵'],['HOG','🐗'],['HUG','🤗'],['MUG','☕'],['JUG','🏺']],
-  [['SUN','☀️'],['FUN','🎉'],['FIN','🦈'],['PIN','📌'],['PEN','🖊️'],['HEN','🐔'],['TEN','🔟']],
-  [['BOX','📦'],['FOX','🦊'],['FIX','🔧'],['SIX','6️⃣'],['MIX','🥣']],
-  [['JET','✈️'],['NET','🥅'],['NUT','🥜'],['HUT','🛖'],['CUT','✂️'],['CAT','🐱']],
-];
+// Trains come from the server: [{ key, words: [[WORD, emoji], ...] }]. Every stop changes exactly one letter.
+let TRAINS = [];
 const CAR_COLORS = ['#ffd166', '#7fd1ff', '#b7e36b', '#ffa66b', '#d9a7ff'];
 
 // Uppercase letters as strokes in a 100 x 120 box, in handwriting order.
@@ -242,10 +238,6 @@ const svgEl = (name, attrs = {}) => {
   for (const k in attrs) e.setAttribute(k, attrs[k]);
   return e;
 };
-const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-};
 
 // ---------- sound ----------
 let ac = null;
@@ -281,14 +273,15 @@ function say(text) {
 }
 
 // ---------- game state ----------
-let trainIdx = store.get('wt.train', 0) % TRAINS.length;
-let stars = store.get('wt.stars', 0);
+let trainIdx = 0, stars = 0;
+let kidId = null;
+let wrongTaps = 0, hinted = false; // for the parents' progress page
 let step = 0;          // index of the word currently on the train
 let busy = true;       // ignore taps during animations
 let misses = 0, hintTimer = 0;
 const trainEl = $('train'), signEl = $('sign');
 
-const chain = () => TRAINS[trainIdx];
+const chain = () => TRAINS[trainIdx].words;
 const current = () => chain()[step][0];
 const target = () => chain()[step + 1];
 const diffIndex = () => [...current()].findIndex((ch, i) => ch !== target()[0][i]);
@@ -348,7 +341,7 @@ function armHint() {
 }
 function showHint() {
   if (busy || step >= chain().length - 1) return;
-  misses = Math.max(misses, 1);
+  misses = Math.max(misses, 1); hinted = true;
   carAt(diffIndex()).classList.add('hint');
   showTarget();
 }
@@ -373,7 +366,7 @@ async function arrive() {
 }
 
 function nextStop() {
-  misses = 0;
+  misses = 0; wrongTaps = 0; hinted = false;
   showTarget();
   say('Make ' + target()[0].toLowerCase());
   busy = false;
@@ -387,7 +380,7 @@ function tapCar(i) {
     const car = carAt(i);
     car.classList.remove('wiggle'); void car.offsetWidth; car.classList.add('wiggle');
     sfx.boop();
-    misses++;
+    misses++; wrongTaps++;
     showHint();
     return;
   }
@@ -395,22 +388,26 @@ function tapCar(i) {
   openTrace(target()[0][i], i);
 }
 
-async function letterLoaded(i) {
+async function letterLoaded(i, traceMs) {
   busy = true;
+  const from = current();
   const [word] = target();
   const car = carAt(i);
   car.querySelector('.letter').textContent = word[i];
   car.setAttribute('aria-label', 'Train car ' + word[i]);
   car.classList.remove('swap'); void car.offsetWidth; car.classList.add('swap');
   step++;
+  const trainDone = step >= chain().length - 1;
+  report({ trainKey: TRAINS[trainIdx].key, from, to: word, letter: word[i], wrongTaps, hinted, traceMs,
+    trainDone, nextTrain: TRAINS[(trainIdx + 1) % TRAINS.length].key });
   showTarget(true);
   sfx.win();
   await wait(500);
   say(word.toLowerCase());
   await wait(1700);
-  if (step < chain().length - 1) return nextStop();
+  if (!trainDone) return nextStop();
   // Whole train finished: celebrate and send it off.
-  stars++; store.set('wt.stars', stars); renderStars();
+  stars++; renderStars();
   confetti(); sfx.toot(); say('All aboard!');
   await wait(900);
   depart();
@@ -421,8 +418,15 @@ async function depart() {
   trainEl.className = 'moving off-right';
   await wait(1900);
   trainIdx = (trainIdx + 1) % TRAINS.length;
-  store.set('wt.train', trainIdx);
   arrive();
+}
+
+// Saves one finished word for the progress page. Play carries on even if the network drops.
+function report(swap) {
+  fetch('/api/progress', {
+    method: 'POST', credentials: 'same-origin', keepalive: true,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kid: kidId, ...swap }),
+  }).catch(() => {});
 }
 
 function confetti() {
@@ -470,7 +474,7 @@ function openTrace(letter, carIndex) {
   const cursor = svgEl('circle', { r: 5, class: 'cursor' });
   cursor.style.display = 'none';
   pad.append(ink, ghost, dot, num, cursor);
-  tr = { letter, carIndex, strokes, si: 0, ink, ghost, dot, num, cursor, line: null, last: null, down: false, t0: performance.now(), raf: 0 };
+  tr = { letter, carIndex, strokes, si: 0, ink, ghost, dot, num, cursor, line: null, last: null, down: false, t0: performance.now(), opened: performance.now(), raf: 0 };
   placeMarkers();
   $('trace').hidden = false;
   say(letter);
@@ -568,10 +572,10 @@ async function finishTrace() {
   tr.finished = true;
   pad.classList.add('done');
   sfx.stroke();
-  const i = tr.carIndex;
+  const i = tr.carIndex, ms = performance.now() - tr.opened;
   await wait(650);
   closeTrace();
-  letterLoaded(i);
+  letterLoaded(i, ms);
 }
 function closeTrace() {
   if (tr) cancelAnimationFrame(tr.raf);
@@ -601,12 +605,35 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 document.addEventListener('contextmenu', e => e.preventDefault());
 
-renderStars();
-// A parked train behind the start screen so the scene is never empty.
-buildTrain();
-trainEl.className = '';
-signEl.querySelector('.pic').textContent = chain()[0][1];
-signEl.querySelector('.word').textContent = current();
+// ---------- start-up: who is playing, and which trains ----------
+async function boot() {
+  const asKid = new URLSearchParams(location.search).get('kid');
+  let data;
+  try {
+    const res = await fetch('/api/game' + (asKid ? '?kid=' + encodeURIComponent(asKid) : ''), { credentials: 'same-origin' });
+    if (res.status === 401) return location.replace('/login.html');
+    if (!res.ok) return location.replace('/parents.html');
+    data = await res.json();
+  } catch {
+    $('startMsg').textContent = 'The train cannot reach the station. Check the internet, then reload.';
+    return;
+  }
+  TRAINS = data.trains;
+  kidId = data.kid.id;
+  stars = data.kid.stars;
+  trainIdx = Math.max(0, TRAINS.findIndex(t => t.key === data.kid.nextTrain));
+  $('title').textContent = document.title = data.kid.name + "'s Word Train";
+  $('exit').hidden = !data.canExit;
+  renderStars();
+  // A parked train behind the start screen so the scene is never empty.
+  buildTrain();
+  trainEl.className = '';
+  signEl.querySelector('.pic').textContent = chain()[0][1];
+  signEl.querySelector('.word').textContent = current();
+  $('startMsg').textContent = 'Tap the train car that needs a new letter, then trace the letter to load it.';
+  $('go').hidden = false;
+}
+boot();
 
 // Test hook: lets an automated check read letter checkpoints.
 window.__wordTrain = { get trace() { return tr; }, get state() { return { trainIdx, step, busy, word: current() }; } };

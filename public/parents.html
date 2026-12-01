@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Train family page</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<main>
+  <div class="top">
+    <div><h1 id="familyName">🚂 Word Train</h1><p class="muted" id="signedIn"></p></div>
+    <button id="signOut" class="small">Sign out</button>
+  </div>
+
+  <section class="card" aria-labelledby="kidsH">
+    <h2 id="kidsH">Kids</h2>
+    <div id="kids" class="stack"><p class="muted">Loading…</p></div>
+    <form id="addKid" class="stack">
+      <h3>Add a kid</h3>
+      <div class="row">
+        <label class="grow">Name <input id="kidName" name="name" required maxlength="30"></label>
+      </div>
+      <div class="avatars" id="avatars" role="group" aria-label="Picture"></div>
+      <div class="row"><button type="submit" class="primary">Add kid</button><p class="msg" id="kidMsg"></p></div>
+    </form>
+  </section>
+
+  <section class="card" id="statsCard" aria-labelledby="statsH" hidden>
+    <div class="top"><h2 id="statsH">Progress</h2><button id="closeStats" class="small">Close</button></div>
+    <div id="stats" class="stack"></div>
+  </section>
+
+  <section class="card" aria-labelledby="trainsH">
+    <h2 id="trainsH">Word trains</h2>
+    <p class="muted">A train is a list of words where each word changes one letter from the one before, like CAT → COT → DOT → DOG.</p>
+    <div id="trains"></div>
+    <form id="addTrain" class="stack">
+      <h3>Add a train</h3>
+      <label>Words, in order <input id="trainWords" placeholder="cat cot dot dog" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <div id="wordRows" class="stack"></div>
+      <div class="row"><button type="submit" class="primary">Add train</button><p class="msg" id="trainMsg"></p></div>
+    </form>
+    <label class="row" style="font-weight:500; font-size:16px"><input type="checkbox" id="useBuiltin" style="width:auto"> Include the starter trains</label>
+    <details><summary>See the starter trains</summary><div id="builtin"></div></details>
+  </section>
+
+  <section class="card" aria-labelledby="parentsH">
+    <h2 id="parentsH">Parents</h2>
+    <div id="parents" class="stack"></div>
+    <div class="cols">
+      <form id="addParent" class="stack">
+        <h3>Add a parent</h3>
+        <label>Name <input id="pName" name="name" required maxlength="60"></label>
+        <label>Email <input id="pEmail" name="email" type="email" required autocomplete="off"></label>
+        <label>Starter password <input id="pPassword" name="password" type="text" required minlength="8" autocomplete="off"></label>
+        <p class="muted">Tell them this password yourself. They can change it after signing in.</p>
+        <div class="row"><button type="submit" class="primary">Add parent</button><p class="msg" id="pMsg"></p></div>
+      </form>
+      <form id="changePw" class="stack">
+        <h3>Change my password</h3>
+        <label>Current password <input id="cur" name="current" type="password" required autocomplete="current-password"></label>
+        <label>New password <input id="next" name="next" type="password" required minlength="8" autocomplete="new-password"></label>
+        <div class="row"><button type="submit">Change password</button><p class="msg" id="pwMsg"></p></div>
+      </form>
+    </div>
+  </section>
+</main>
+<script src="/assets/site.js"></script>
+<script src="/assets/parents.js"></script>

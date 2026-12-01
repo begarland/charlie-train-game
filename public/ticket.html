@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Train ticket</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<main class="narrow" style="text-align:center; justify-items:center">
+  <div style="font-size:96px; line-height:1">🎟️</div>
+  <h1>Your train ticket</h1>
+  <button id="board" class="primary" style="font-size:26px; padding:14px 32px">All aboard!</button>
+  <p class="msg" id="msg"></p>
+</main>
+<script src="/assets/site.js"></script>
+<script>
+// The ticket rides in the part of the link after "#", which browsers never send to servers on their own.
+const token = location.hash.slice(1);
+if (!token) $('msg').textContent = 'This link is missing its ticket. Ask a parent for a new one.';
+$('board').onclick = async () => {
+  $('board').disabled = true;
+  try { await api('auth/ticket', { method: 'POST', body: { token } }); location.replace('/'); }
+  catch (err) { $('msg').textContent = err.message; $('board').disabled = false; }
+};
+</script>
