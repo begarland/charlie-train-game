@@ -29,7 +29,7 @@ function alienSvg(eyes, color) {
     <ellipse cx="50" cy="62" rx="40" ry="41" fill="${color}" stroke="#2b2d42" stroke-width="4"/>
     ${dots}<path d="M38 ${eyes > 3 ? 86 : 78} q12 9 24 0" fill="none" stroke="#2b2d42" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 }
-const alien = (eyes, i = 0, cls = '') => `<button class="alien ${cls}" data-alien="${i}">${alienSvg(eyes, ALIEN_COLORS[(i + colorShift) % ALIEN_COLORS.length])}</button>`;
+const alien = (eyes, i = 0, cls = '') => `<button class="alien ${cls}" data-alien="${i}" data-pick="${i}">${alienSvg(eyes, ALIEN_COLORS[(i + colorShift) % ALIEN_COLORS.length])}</button>`;
 const pile = (n, snack, gone = 0) => `<div class="pile">${Array.from({ length: n }, (_, i) => `<span class="${i >= n - gone ? 'gone' : ''}">${snack}</span>`).join('')}</div>`;
 // Rocket ships, in unlock order (keep the ids in step with lib/rockets.js). The first is free; each of
 // the rest unlocks at a number of answers. body/trim/glass/flame are fills; deco rides beside the rocket.
@@ -83,7 +83,7 @@ function compare() {
   const more = Math.random() < .6;
   return { mode: 'compare', label: `${a} ${more ? '>' : '<'} ${b}`, ask: `Which alien has ${more ? 'more' : 'fewer'} eyes?`,
     say: `Which alien has ${more ? 'more' : 'fewer'} eyes? Tap it.`, answer: String((a > b) === more ? 0 : 1),
-    stage: alien(a, 0, 'pickable') + alien(b, 1, 'pickable'), tapAlien: true };
+    stage: alien(a, 0, 'pickable') + alien(b, 1, 'pickable'), pick: true, cheer: 'Yes!' };
 }
 function addEyes(max) {
   const a = rand(1, Math.min(6, max - 1)), b = rand(1, Math.min(6, max - a));
@@ -151,6 +151,80 @@ const PLANETS = [
   { name: 'Pluto', color: '#b69ad6', make: () => pick([tensSum, () => onesSum(100), fullSum, fullSum])() },
 ];
 
+// ---------- side games ----------
+// How big the numbers get in the side games follows the kid's planet.
+const SKILL_MAX = [5, 10, 10, 10, 10, 20, 100, 50, 100];
+const skillMax = () => SKILL_MAX[Math.min(rockets.level, SKILL_MAX.length - 1)];
+const tensOnly = () => rockets.level === 6;
+const word = n => NUMBER_WORDS[n] || String(n);
+
+// Number hunt: six aliens hold number cards. Listen for the number, then find it. Look-alikes share the screen.
+function numberHunt() {
+  const max = skillMax(), step = tensOnly() ? 10 : 1;
+  const target = rand(1, max / step) * step;
+  const swapped = target > 9 ? Number(String(target).split('').reverse().join('')) : -1;
+  const lookalikes = [swapped, target - step, target + step, target + 10, target - 10, target + 2 * step, target - 2 * step];
+  const others = [...new Set([...lookalikes, ...Array.from({ length: 12 }, () => rand(0, max / step) * step)])]
+    .filter(n => n >= 0 && n <= Math.max(max, 10) && n !== target).slice(0, 5);
+  const cards = shuffle([target, ...others]);
+  return { mode: 'find', label: `find ${target}`, answer: String(target), pick: true,
+    ask: 'Find the number you hear', say: `Find ${word(target)}.`, cheer: `Yes! ${word(target)}`,
+    reveal: `Find <span class="big">${target}</span>`,
+    stage: `<div class="cards">${cards.map((n, i) => `<button class="card" data-pick="${n}">${alienSvg(rand(1, 3), ALIEN_COLORS[i % ALIEN_COLORS.length])}<span>${n}</span></button>`).join('')}</div>` };
+}
+
+// Space hops: the rocket sits on a number line. Hop forward (or back) and tap where it lands.
+function spaceHops() {
+  const max = skillMax(), tens = max > 20;
+  const step = tens ? 10 : 1, top = tens ? 100 : max <= 10 ? 10 : 20;
+  const back = rockets.level >= 4 && Math.random() < .4;
+  const hops = rand(1, tens ? 3 : top === 10 ? 3 : 5);
+  const start = (back ? rand(hops, top / step) : rand(0, top / step - hops)) * step;
+  const land = start + (back ? -1 : 1) * hops * step;
+  const unit = tens ? (hops === 1 ? 'ten' : 'tens') : '';
+  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
+  return { mode: 'line', label: `${start}${back ? '-' : '+'}${hops * step}`, answer: String(land), pick: true,
+    ask: `Start at <span class="big">${start}</span> Hop <span class="big">${hops}</span> ${unit} ${back ? 'back' : 'more'}`,
+    say: `Start at ${start}. Hop ${hops} ${unit} ${back ? 'back' : 'more'}. Where do you land?`, cheer: `Yes! ${word(land)}`,
+    stage: `<div class="line" style="--ticks:${ticks.length}">${ticks.map(n => `<button class="tick${n === start ? ' start' : ''}" data-pick="${n}"><i></i><span>${n}</span></button>`).join('')}
+      <span class="hopper" style="--at:${ticks.indexOf(start)}">🚀</span></div>`,
+    // After the right answer the rocket flies along the line to where it lands.
+    after: async () => { $('stage').querySelector('.hopper')?.style.setProperty('--at', ticks.indexOf(land)); sfx.zap(); await wait(900); } };
+}
+
+// Patterns: what comes next? Pictures on the early planets, then counting on, back, and in twos, fives and tens.
+const PATTERN_PICS = [['🌕', '🪐'], ['⭐', '🚀'], ['👽', '🛸'], ['☄️', '🌍', '⭐'], ['🚀', '🪐', '👽']];
+function patternTiles(shown) {
+  return `<div class="pattern${shown.length > 4 ? ' long' : ''}">${shown.map(x => `<span class="tile">${x}</span>`).join('')}<span class="tile ask">?</span></div>`;
+}
+function picturePattern() {
+  const pics = pick(PATTERN_PICS), unit = pics.length === 2 ? pick([[0, 1], [0, 0, 1], [0, 1, 1]]) : [0, 1, 2];
+  const seq = Array.from({ length: 6 }, (_, i) => pics[unit[i % unit.length]]);
+  const choices = shuffle([...new Set([...pics, pick(['🌙', '☀️'])])]);
+  return { mode: 'pattern', label: `pics ${unit.join('')}`, answer: seq[5], choices, ask: 'What comes next?', say: 'What comes next in the pattern?',
+    cheer: 'Yes!', stage: patternTiles(seq.slice(0, 5)) };
+}
+function numberPattern() {
+  const max = skillMax(), level = rockets.level;
+  const steps = level >= 6 ? [10, 5, 2, -10, -5] : level === 5 ? [1, 2, 2, -1, -2] : level >= 3 ? [1, 1, -1] : [1];
+  const step = pick(steps), size = Math.abs(step);
+  const lowest = rand(0, Math.max(0, Math.floor((max - 4 * size) / size))) * (size > 1 ? size : 1);
+  const up = Array.from({ length: 5 }, (_, i) => lowest + i * size);
+  const seq = step > 0 ? up : [...up].reverse();
+  const answer = seq[4];
+  // Tempting wrong answers first, then plain neighbours so there are always three buttons.
+  const near = [...shuffle([answer + 1, answer - 1, answer + size, answer - size, answer + 2 * size]), answer + 2, answer + 3, answer + 4]
+    .filter(n => n >= 0 && n !== answer && n !== seq[3]);
+  const choices = [...new Set([answer, ...near])].slice(0, 3).sort((a, b) => a - b).map(String);
+  return { mode: 'pattern', label: `${seq[0]} by ${step}`, answer: String(answer), choices, ask: 'What comes next?',
+    say: `What comes next? ${seq.slice(0, 4).join(', ')}.`, cheer: `Yes! ${word(answer)}`, stage: patternTiles(seq.slice(0, 4)) };
+}
+const GAMES = {
+  find: { name: 'Number hunt', make: numberHunt },
+  line: { name: 'Space hops', make: spaceHops },
+  pattern: { name: 'Patterns', make: () => rockets.level <= 1 || (rockets.level <= 4 && Math.random() < .3) ? picturePattern() : numberPattern() },
+};
+
 // ---------- state ----------
 const G = { kid: null, trial: false, canExit: false };
 let rockets = { level: 0, flights: [], flightsToUnlock: 2, answers: 0, shipTiers: [5, 10, 15, 20, 25, 35, 50], ship: 'classic' };
@@ -165,10 +239,10 @@ const lastReached = () => G.trial ? PLANETS.length - 1 : Math.min(rockets.level,
 function waitFor(what, extra = {}) {
   return new Promise(resolve => { pending = { what, ...extra, resolve(v) { pending = null; resolve(v); } }; });
 }
-function report(q, wrongTaps, launched) {
+function report(q, wrongTaps, launched, activity) {
   if (G.trial) return Promise.resolve(null);
   answered();
-  return reporter.send({ kid: G.kid.id, game: 'rockets', planet, mode: q.mode, from: q.label, to: q.answer, wrongTaps, launched });
+  return reporter.send({ kid: G.kid.id, game: 'rockets', planet, activity, mode: q.mode, from: q.label, to: q.answer, wrongTaps, launched });
 }
 const tracer = createTracer({ tolerance: () => ({ easy: 15, medium: 11, strict: 8 }[G.kid.traceLevel] || 15), onHear: word => say(word.toLowerCase()) });
 
@@ -257,13 +331,14 @@ async function askQuestion(my, q) {
       wrong++; sfx.boop(); wiggle($('stage').querySelector('.alien'));
       say(`That is ${fed}. I want ${q.feed.n}.`);
     }
-  } else if (q.tapAlien) {
+  } else if (q.pick) {   // tap the right thing on the stage: an alien, a number card, a spot on the number line
     for (;;) {
-      const el = await waitFor('alien', { expect: q.answer });
+      const el = await waitFor('pick', { expect: q.answer });
       if (!alive(my) || el === null) return null;
-      if (el.dataset.alien === q.answer) break;
+      if (el.dataset.pick === q.answer) break;
       wrong++; sfx.boop(); wiggle(el);
-      if (wrong >= 2) $('stage').querySelector(`[data-alien="${q.answer}"]`).classList.add('right');
+      if (wrong === 1 && q.reveal) $('ask').innerHTML = q.reveal;
+      if (wrong >= 2) $('stage').querySelector(`[data-pick="${q.answer}"]`).classList.add('right');
     }
   } else {
     showChoices(q.choices);
@@ -277,7 +352,8 @@ async function askQuestion(my, q) {
   }
   $('choices').hidden = true;
   sfx.win();
-  say(q.tapAlien ? 'Yes!' : `Yes! ${NUMBER_WORDS[q.answer] || q.answer}`);
+  say(q.cheer || `Yes! ${NUMBER_WORDS[q.answer] || q.answer}`);
+  if (q.after) await q.after();
   return wrong;
 }
 
@@ -299,8 +375,8 @@ $('stage').addEventListener('click', e => {
     sfx.tick($('plate').children.length * 3);
     return;
   }
-  const el = e.target.closest('.alien');
-  if (el && pending?.what === 'alien') pending.resolve(el);
+  const el = e.target.closest('[data-pick]');
+  if (el && pending?.what === 'pick') pending.resolve(el);
 });
 $('choices').addEventListener('click', e => {
   audio();
@@ -362,6 +438,29 @@ async function play(startPlanet) {
     if (launched) { await launch(my, saved); if (!alive(my)) return; }
   }
 }
+// A side game: same fuel and blast-off, questions from that game, no planet to unlock.
+async function playGame(kind) {
+  const my = ++run;
+  if (pending) pending.resolve(null);
+  playing = true;
+  for (const id of ['start', 'planets', 'ships', 'choices']) $(id).hidden = true;
+  $('home').hidden = false;
+  setPlanet(Math.min(rockets.level, PLANETS.length - 1));
+  $('planetName').textContent = GAMES[kind].name;
+  fuel = 0; renderFuel();
+  $('rocket').classList.remove('liftoff', 'landing');
+  while (alive(my)) {
+    const q = GAMES[kind].make();
+    const wrong = await askQuestion(my, q);
+    if (wrong === null) return;
+    fuel++;
+    report(q, wrong, false, kind);
+    renderFuel(); sfx.fuel(fuel);
+    await wait(1300);
+    if (!alive(my)) return;
+    if (fuel >= FUEL_TO_LAUNCH) { await launch(my, null); if (!alive(my)) return; $('planetName').textContent = GAMES[kind].name; }
+  }
+}
 async function launch(my, saved) {
   $('stage').textContent = '';
   setAsk('<span class="big">🚀 Blast off!</span>', 'Five, four, three, two, one. Blast off!');
@@ -374,7 +473,7 @@ async function launch(my, saved) {
   const result = await saved;
   const before = rockets.level;
   if (result?.rockets) rockets = { ...result.rockets, answers: Math.max(result.rockets.answers, rockets.answers) };
-  else if (!G.trial) rockets.flights[planet] = (rockets.flights[planet] || 0) + 1;
+  else if (!G.trial && saved) rockets.flights[planet] = (rockets.flights[planet] || 0) + 1;   // side games pass no save: no flight to count
   // A newly opened planet becomes the next stop.
   if (rockets.level > before) { setPlanet(rockets.level); toast(`🎉 New planet: ${PLANETS[rockets.level].name}!`); say(`New planet! ${PLANETS[rockets.level].name}.`); }
   fuel = 0; renderFuel();
@@ -420,6 +519,7 @@ function openPlanets() {
 }
 $('go').addEventListener('click', () => { audio(); say(' '); play(lastReached()); });
 $('openPlanets').addEventListener('click', () => { audio(); openPlanets(); });
+document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { audio(); say(' '); playGame(b.dataset.game); }));
 $('closePlanets').addEventListener('click', () => { $('planets').hidden = true; });
 $('openShips').addEventListener('click', () => { audio(); openShips(); });
 $('closeShips').addEventListener('click', () => { $('ships').hidden = true; });

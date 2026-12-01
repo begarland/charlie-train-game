@@ -88,7 +88,8 @@ body { background: #0d1033; }
 #start a { color: #fff; font-weight: 500; font-size: 15px; }
 #startMsg { margin: 0; font-weight: 500; }
 .sheet .board { color: var(--ink); width: min(92vw, 640px); max-height: 92%; display: grid; gap: 10px; overflow: hidden; box-sizing: border-box; }
-#menu .row { display: flex; gap: 12px; }
+#menu .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.menu-btn.extra { background: #fff3c9; }
 #rocket { position: relative; }
 #rocket .deco { position: absolute; right: -38%; top: 4%; font-size: calc(var(--u) * .34); line-height: 1; }
 #rocket.sparkle svg { animation: twinkle 1.6s ease-in-out infinite; }
@@ -110,3 +111,28 @@ body { background: #0d1033; }
 @media (prefers-reduced-motion: reduce) { .alien svg, .confetti { animation: none; } #rocket { transition-duration: .01s; } }
 #homeRocket { position: relative; }
 #homeRocket .deco { position: absolute; left: 105%; top: 0; font-size: clamp(20px, 5vh, 44px); line-height: 1; }
+
+/* side games: number cards, the number line, pattern tiles */
+.cards { display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u) * .14) calc(var(--u) * .22); }
+.card { display: grid; justify-items: center; gap: 2px; padding: 6px 10px; border-radius: 18px; }
+.card svg { width: calc(var(--u) * .6); height: auto; display: block; overflow: visible; }
+.card span { min-width: 2.2em; padding: 0 .3em; font-size: min(calc(var(--u) * .36), 8vh); line-height: 1.25; text-align: center;
+  background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--ink); }
+.card.wiggle { animation: wiggle .4s; }
+.card.right span { box-shadow: 0 0 0 6px var(--gold); }
+.line { position: relative; width: 100%; display: flex; align-items: flex-end; padding-top: calc(var(--u) * .7); }
+.tick { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 4px; padding: calc(var(--u) * .1) 0; color: #fff;
+  font-size: min(calc(var(--u) * 2.6 / var(--ticks)), calc(var(--u) * .3)); border-top: 5px solid #fff; }
+.tick i { width: 4px; height: calc(var(--u) * .16); background: #fff; margin-top: calc(var(--u) * -.1); }
+.tick.start span { color: var(--gold); }
+.tick.right span { background: var(--gold); color: var(--ink); border-radius: 8px; padding: 0 .2em; }
+.tick.wiggle { animation: wiggle .4s; }
+.hopper { position: absolute; top: 0; left: calc((var(--at) + .5) * 100% / var(--ticks)); translate: -50% 0; font-size: calc(var(--u) * .5);
+  line-height: 1; transition: left .8s cubic-bezier(.4, 1.4, .6, 1); pointer-events: none; }
+.pattern { display: flex; gap: calc(var(--u) * .12); flex-wrap: wrap; justify-content: center; }
+.tile { min-width: calc(var(--u) * .78); height: calc(var(--u) * .78); padding: 0 .15em; display: grid; place-items: center; box-sizing: border-box;
+  font-size: calc(var(--u) * .44); background: rgba(255, 255, 255, .92); color: var(--ink); border: 4px solid var(--ink); border-radius: 16px; }
+.tile.ask { background: var(--gold); border-style: dashed; }
+.pattern.long { gap: calc(var(--u) * .08); flex-wrap: nowrap; }
+.pattern.long .tile { min-width: calc(var(--u) * .62); height: calc(var(--u) * .62); font-size: calc(var(--u) * .36); }
+.tick { padding-bottom: calc(var(--u) * .35); }

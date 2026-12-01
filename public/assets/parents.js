@@ -170,6 +170,7 @@ async function showStats(id, game = 'train') {
     <div class="scroll"><table>
       <tr><th>Planet</th><th>Skill</th><th class="num">Answers</th><th class="num">Right first try</th></tr>
       ${r.planets.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.skill)}</td><td class="num">${p.answered}</td><td class="num">${p.first_try}</td></tr>`).join('')}
+      ${r.games.map(g => `<tr><td>${esc(g.name)}</td><td>Side game</td><td class="num">${g.answered}</td><td class="num">${g.first_try}</td></tr>`).join('')}
     </table></div>`);
   const trainHtml = (!s.totals.words ? `<p class="muted">${esc(s.kid.name)} has not made any words yet.</p>` : `
     <div class="tiles">
