@@ -51,6 +51,9 @@ Optional settings (Vercel environment variables):
 
 - `RESEND_API_KEY`, `EMAIL_FROM`: turn on password-reset and weekly-summary emails (sent through Resend).
 - `CRON_SECRET`: lets Vercel Cron call the weekly job.
+- `POLLY_ACCESS_KEY_ID`, `POLLY_SECRET_ACCESS_KEY`: turn on natural speech from Amazon Polly. Each phrase is generated once and
+  saved in the database; without these the games use the device's own voice. Optional: `POLLY_VOICE` (default `Ivy`),
+  `POLLY_ENGINE` (default `neural`), `POLLY_REGION` (default `us-east-1`).
 
 Locally, with any Postgres:
 

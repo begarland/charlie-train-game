@@ -1,6 +1,6 @@
 // Keeps the game opening and playable on a patchy connection: pages, scripts and sounds are
 // fetched fresh when online and served from the saved copy when not. API calls are never cached here.
-const CACHE = 'word-train-v11';
+const CACHE = 'word-train-v12';
 const SOUNDS = [...'abcdefghijklmnopqrstuvwxyz', 'sh', 'ch', 'th'].map(s => `/sounds/${s}.mp3`);
 const SHARED = ['core.js', 'audio.js', 'session.js', 'trace.js', 'letters.js', 'base.css'].map(f => '/shared/' + f);
 const CORE = ['/', '/train/', '/train/main.js', '/train/train.css', '/rockets/', '/rockets/main.js', '/rockets/rockets.css',
@@ -17,7 +17,16 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  // Spoken phrases never change, so keep each one on the device after its first use.
+  if (url.pathname === '/api/speech') {
+    event.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(cache => cache.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
+  if (url.pathname.startsWith('/api/')) return;
   event.respondWith(
     fetch(req).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(cache => cache.put(req, copy)); }

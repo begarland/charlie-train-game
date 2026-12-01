@@ -6,7 +6,10 @@
     "dev": "node scripts/dev-server.js"
   },
   "dependencies": {
+    "@aws-sdk/client-polly": "^3.1183.0",
     "pg": "^8.13.1"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

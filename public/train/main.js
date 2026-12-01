@@ -5,7 +5,7 @@
 //   yard    - free play: trace any letter onto any car
 //   depot   - a yard full of word trains: listen, then find the right one
 import { $, wait, shuffle, pick, store, wiggle, confetti as throwConfetti, lockGestures } from '/shared/core.js';
-import { audio, sfx, say, hush, playSound } from '/shared/audio.js';
+import { audio, sfx, say, hush, useCloudVoice, playSound } from '/shared/audio.js';
 import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
 
@@ -772,6 +772,7 @@ async function boot() {
   if (!data) return;
   Object.assign(G, { kid: data.kid, trains: data.trains, canExit: data.canExit });
   G.trial = data.trial;
+  useCloudVoice(data.cloudVoice);
   stars = G.trial ? 0 : data.kid.stars;
   trainIdx = G.trial ? 0 : Math.max(0, G.trains.findIndex(t => t.key === data.kid.nextTrain));
   words = G.trial ? 0 : data.kid.words || 0;

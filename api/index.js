@@ -4,6 +4,7 @@ import * as auth from '../lib/routes/auth.js';
 import * as family from '../lib/routes/family.js';
 import * as game from '../lib/routes/game.js';
 import * as cron from '../lib/routes/cron.js';
+import * as speech from '../lib/routes/speech.js';
 
 // method, path pattern (":id" is a parameter), handler
 const ROUTES = [
@@ -36,6 +37,7 @@ const ROUTES = [
   ['POST', 'progress', game.progress],
   ['POST', 'style', game.style],
   ['GET', 'cron/weekly', cron.weekly],
+  ['GET', 'speech', speech.speak],
 ];
 
 function match(method, path) {
@@ -57,7 +59,14 @@ export default async function handler(req, res) {
     const route = match(req.method, path);
     if (!route) throw new HttpError(404, 'Not found');
     const [session, body] = await Promise.all([getSession(req), readJson(req)]);
-    send(res, 200, await route.handler({ req, res, session, body, params: route.params, query: url.searchParams }));
+    const result = await route.handler({ req, res, session, body, params: route.params, query: url.searchParams });
+    if (result?.raw) {   // a file (such as a sound clip) instead of JSON
+      res.statusCode = 200;
+      res.setHeader('Content-Type', result.type);
+      res.setHeader('Cache-Control', result.cache);
+      return res.end(result.raw);
+    }
+    send(res, 200, result);
   } catch (err) {
     if (err instanceof HttpError) return send(res, err.status, { error: err.message, code: err.code });
     console.error(err);

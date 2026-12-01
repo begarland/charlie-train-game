@@ -2,7 +2,7 @@
 // Each planet is one skill. The questions (what is asked) are kept apart from the scene (how it is drawn):
 // a question is a plain object { mode, label, ask, say, answer, choices, stage }.
 import { $, wait, shuffle, pick, rand, wiggle, confetti, lockGestures } from '/shared/core.js';
-import { audio, sfx, say, hush } from '/shared/audio.js';
+import { audio, sfx, say, hush, useCloudVoice } from '/shared/audio.js';
 import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
 
@@ -432,6 +432,7 @@ async function boot() {
   catch { $('startMsg').textContent = 'The rocket cannot reach mission control. Check the internet, then reload.'; return; }
   if (!data) return;
   Object.assign(G, { kid: data.kid, trial: data.trial, canExit: data.canExit });
+  useCloudVoice(data.cloudVoice);
   if (data.rockets) rockets = { ...rockets, ...data.rockets };
   if (G.trial) rockets.answers = 0;
   $('trialTag').hidden = !G.trial;

@@ -43,7 +43,7 @@ export const chosenVoice = () => { const all = englishVoices(); return all.find(
 export const setVoice = uri => store.set(VOICE_KEY, uri);
 if ('speechSynthesis' in window) speechSynthesis.getVoices(); // some browsers only load the list after it is first asked for
 
-export function say(text) {
+function deviceSay(text) {
   if (!('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();
@@ -55,7 +55,39 @@ export function say(text) {
     speechSynthesis.speak(u);
   } catch {}
 }
-export function hush() { try { speechSynthesis.cancel(); } catch {} }
+
+// When the server has a natural voice set up, phrases are fetched as recordings and played;
+// anything that fails (offline, not set up, an odd phrase) is spoken by the device instead.
+let cloudVoice = false, speaking = null, turn = 0;
+const phraseClips = new Map();
+export function useCloudVoice(on) { cloudVoice = !!on; }
+function stopSpeaking() {
+  turn++;
+  try { speaking?.stop(); } catch {}
+  speaking = null;
+  try { speechSynthesis.cancel(); } catch {}
+}
+export async function say(text) {
+  stopSpeaking();
+  const phrase = String(text).trim();
+  if (!phrase) return deviceSay(' ');   // a silent first utterance from a tap is what lets the device voice speak later
+  const a = cloudVoice && audio();
+  if (!a) return deviceSay(phrase);
+  const mine = turn;
+  try {
+    if (!phraseClips.has(phrase)) phraseClips.set(phrase,
+      fetch('/api/speech?t=' + encodeURIComponent(phrase), { credentials: 'same-origin' })
+        .then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('no clip'))).then(buf => a.decodeAudioData(buf)));
+    const buffer = await phraseClips.get(phrase);
+    if (mine !== turn) return;            // something newer was said while this loaded
+    const src = a.createBufferSource(); src.buffer = buffer; src.connect(a.destination); src.start();
+    speaking = src;
+  } catch {
+    phraseClips.delete(phrase);
+    if (mine === turn) deviceSay(phrase);
+  }
+}
+export function hush() { stopSpeaking(); }
 // Plays a recorded letter sound ("sss", "sh"); resolves when it ends, or at once if there is none.
 export async function playSound(name) {
   const a = audio(); if (!a) return;
