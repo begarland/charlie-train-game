@@ -3,28 +3,39 @@ import { getSession } from '../lib/auth.js';
 import * as auth from '../lib/routes/auth.js';
 import * as family from '../lib/routes/family.js';
 import * as game from '../lib/routes/game.js';
+import * as cron from '../lib/routes/cron.js';
 
 // method, path pattern (":id" is a parameter), handler
 const ROUTES = [
   ['GET', 'me', auth.me],
+  ['PATCH', 'me', auth.updateMe],
   ['POST', 'auth/signup', auth.signup],
   ['POST', 'auth/login', auth.login],
   ['POST', 'auth/logout', auth.logout],
   ['POST', 'auth/ticket', auth.ticket],
   ['POST', 'auth/password', auth.changePassword],
+  ['POST', 'auth/forgot', auth.forgot],
+  ['POST', 'auth/reset', auth.reset],
   ['GET', 'family', family.overview],
   ['PATCH', 'family', family.updateFamily],
   ['POST', 'parents', family.addParent],
   ['DELETE', 'parents/:id', family.removeParent],
+  ['POST', 'invites', family.addInvite],
   ['POST', 'kids', family.addKid],
+  ['PATCH', 'kids/:id', family.updateKid],
   ['DELETE', 'kids/:id', family.removeKid],
   ['POST', 'kids/:id/ticket', family.newTicket],
   ['GET', 'kids/:id/stats', family.kidStats],
   ['DELETE', 'kids/:id/progress', family.clearProgress],
   ['POST', 'trains', family.addTrain],
+  ['GET', 'trains/shared', family.sharedTrains],
+  ['PATCH', 'trains/:id', family.updateTrain],
+  ['POST', 'trains/:id/copy', family.copyTrain],
   ['DELETE', 'trains/:id', family.removeTrain],
   ['GET', 'game', game.playlist],
   ['POST', 'progress', game.progress],
+  ['POST', 'style', game.style],
+  ['GET', 'cron/weekly', cron.weekly],
 ];
 
 function match(method, path) {

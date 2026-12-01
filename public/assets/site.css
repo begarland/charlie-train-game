@@ -24,7 +24,8 @@ a { color: var(--trace); }
 label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
 input, select, textarea { font: inherit; font-size: 16px; color: inherit; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px;
   background: #fff; width: 100%; min-width: 0; }
-input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--trace); outline-offset: 2px; }
+textarea { padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; width: 100%; resize: vertical; }
+input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--trace); outline-offset: 2px; }
 button, .btn { font: inherit; font-weight: 700; color: var(--ink); padding: 9px 16px; border: 2px solid var(--ink);
   border-radius: 99px; background: #fff; cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
 button.primary, .btn.primary { background: var(--go); color: #fff; }
@@ -57,3 +58,8 @@ td.num, th.num { text-align: right; }
 .wordrow { display: grid; grid-template-columns: 1fr 76px; gap: 8px; align-items: center; }
 .wordrow input.emoji { text-align: center; font-size: 20px; padding: 6px; }
 .ticket { background: #fff; border: 2px dashed var(--ink); border-radius: 14px; padding: 12px; display: grid; gap: 8px; }
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+.settings label.check { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 15px; padding-bottom: 10px; }
+.settings label.check input { width: auto; }
+.tag { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.wordrow.sentence { grid-template-columns: 1fr 76px; }

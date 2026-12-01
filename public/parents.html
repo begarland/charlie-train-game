@@ -31,16 +31,25 @@
 
   <section class="card" aria-labelledby="trainsH">
     <h2 id="trainsH">Word trains</h2>
-    <p class="muted">A train is a list of words where each word changes one letter from the one before, like CAT → COT → DOT → DOG.</p>
+    <p class="muted">A word train changes one letter at each stop, like CAT → COT → DOT → DOG. SH, CH and TH count as one letter.
+      A sentence train changes one word at each stop, like THE CAT SAT → THE DOG SAT.</p>
     <div id="trains"></div>
     <form id="addTrain" class="stack">
       <h3>Add a train</h3>
-      <label>Words, in order <input id="trainWords" placeholder="cat cot dot dog" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <div class="tabs" role="group" aria-label="Kind of train">
+        <button type="button" id="kindWord" aria-selected="true">Words</button>
+        <button type="button" id="kindSentence" aria-selected="false">Sentences</button>
+      </div>
+      <label><span id="trainLabel">Words, in order</span>
+        <textarea id="trainWords" rows="1" placeholder="cat cot dot dog" autocapitalize="characters" autocomplete="off" spellcheck="false"></textarea></label>
       <div id="wordRows" class="stack"></div>
       <div class="row"><button type="submit" class="primary">Add train</button><p class="msg" id="trainMsg"></p></div>
     </form>
     <label class="row" style="font-weight:500; font-size:16px"><input type="checkbox" id="useBuiltin" style="width:auto"> Include the starter trains</label>
     <details><summary>See the starter trains</summary><div id="builtin"></div></details>
+    <details id="sharedBox"><summary>Trains shared by other families</summary>
+      <p class="muted">Trains other parents chose to share. Adding one copies it into your own trains.</p>
+      <div id="shared"></div></details>
   </section>
 
   <section class="card" aria-labelledby="parentsH">
@@ -62,6 +71,15 @@
         <div class="row"><button type="submit">Change password</button><p class="msg" id="pwMsg"></p></div>
       </form>
     </div>
+    <label class="row" style="font-weight:500; font-size:16px"><input type="checkbox" id="weekly" style="width:auto"> Email me a weekly progress summary</label>
+    <p class="muted" id="emailNote" hidden>Email is not switched on for this site yet, so no summaries or password-reset emails are sent.</p>
+  </section>
+
+  <section class="card" aria-labelledby="inviteH">
+    <h2 id="inviteH">Invite another family</h2>
+    <p class="muted">New families need an invite to sign up. Each link works once and lasts 30 days. They get their own kids, trains and progress, separate from yours.</p>
+    <div class="row"><button id="newInvite">Make an invite link</button><p class="msg" id="inviteMsg"></p></div>
+    <div id="inviteSlot"></div>
   </section>
 </main>
 <script src="/assets/site.js"></script>

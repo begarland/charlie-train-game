@@ -15,6 +15,13 @@ const PICS = { CAT:'🐱', HAT:'🎩', BAT:'🦇', RAT:'🐀', MAT:'🧘', BAG:'
 
 const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'not yet';
 const cars = words => `<div class="cars">${words.map(([w, e]) => `<span class="wordcar">${esc(e)} ${esc(w)}</span>`).join('')}</div>`;
+// Same rule as the game: in a word train SH, CH and TH ride in one car; in a sentence train each word is a car.
+const carsOf = (text, kind) => kind === 'sentence' ? text.split(' ') : text.match(/SH|CH|TH|[A-Z]/g) || [];
+const SETTINGS = [
+  ['letterCase', 'letter_case', 'Letters', { upper: 'CAPITALS', lower: 'small letters', both: 'a mix of both' }],
+  ['speak', 'speak', 'Voice says', { names: 'letter names', sounds: 'letter sounds', both: 'names and sounds' }],
+  ['traceLevel', 'trace_level', 'Tracing', { easy: 'easy', medium: 'medium', strict: 'strict', auto: 'gets stricter over time' }],
+];
 
 async function load() {
   try { state = await api('family'); }
@@ -22,6 +29,8 @@ async function load() {
   const me = state.parents.find(p => p.id === state.me);
   $('familyName').textContent = '🚂 ' + state.family.name;
   $('signedIn').textContent = `Signed in as ${me.name} (${me.email})`;
+  $('weekly').checked = me.weekly_email;
+  $('emailNote').hidden = state.emailEnabled;
   renderKids(); renderTrains(); renderParents(); renderAvatars();
 }
 
@@ -40,6 +49,12 @@ function renderKids() {
         <button class="small" data-act="ticket">${k.has_ticket ? 'New login link' : 'Get login link'}</button>
         <button class="small danger" data-act="clear">Clear progress</button>
         <button class="small danger" data-act="remove">Remove</button>
+      </div>
+      <div class="settings">
+        ${SETTINGS.map(([field, column, label, options]) => `<label>${label}
+          <select data-setting="${field}" aria-label="${label} for ${esc(k.name)}">${Object.entries(options).map(([v, text]) =>
+            `<option value="${v}"${k[column] === v ? ' selected' : ''}>${text}</option>`).join('')}</select></label>`).join('')}
+        <label class="check"><input type="checkbox" data-setting="smartPractice"${k.smart_practice ? ' checked' : ''}> Bring back tricky trains</label>
       </div>
       <div class="slot"></div>
     </div>`).join('') : '<p class="muted">No kids yet. Add one below to start playing.</p>';
@@ -70,6 +85,11 @@ $('kids').addEventListener('click', async e => {
       <span class="muted">Open it once on ${esc(kid.name)}'s device and tap All aboard. Copy it now: it is shown only this once.</span></div></div>`;
   }
 });
+$('kids').addEventListener('change', async e => {
+  const field = e.target.dataset?.setting; if (!field) return;
+  const id = e.target.closest('[data-kid]').dataset.kid;
+  await api('kids/' + id, { method: 'PATCH', body: { [field]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } });
+});
 document.addEventListener('click', async e => {
   const link = e.target.dataset?.copy; if (!link) return;
   try { await navigator.clipboard.writeText(link); e.target.textContent = 'Copied'; }
@@ -96,6 +116,10 @@ async function showStats(id) {
         <tr><th>Word</th><th class="num">Made</th><th class="num">Wrong taps</th><th class="num">Hints</th></tr>
         ${s.words.map(w => `<tr><td>${esc(w.word)}</td><td class="num">${w.times}</td><td class="num">${w.wrong_taps}</td><td class="num">${w.hints}</td></tr>`).join('')}
       </table></div>` : '<p class="muted">None so far. Every car was picked first try.</p>'}</div>
+      <div><h3>Games played</h3><div class="scroll"><table>
+        <tr><th>Game</th><th class="num">Words</th></tr>
+        ${s.modes.map(m => `<tr><td>${{ swap: 'Swap a car', build: 'Build it', missing: 'Missing car' }[m.mode] || esc(m.mode)}</td><td class="num">${m.words}</td></tr>`).join('')}
+      </table></div></div>
       <div><h3>Letters traced</h3><div class="scroll"><table>
         <tr><th>Letter</th><th class="num">Times</th><th class="num">Average time</th></tr>
         ${s.letters.map(l => `<tr><td>${esc(l.letter)}</td><td class="num">${l.times}</td><td class="num">${secs(l.avg_ms)}</td></tr>`).join('')}
@@ -115,39 +139,83 @@ onSubmit($('addKid'), $('kidMsg'), async body => { await post('kids', { ...body,
 
 function renderTrains() {
   $('trains').innerHTML = state.trains.length ? state.trains.map(t => `
-    <div class="train">${cars(t.words)}<button class="small danger" data-train="${esc(t.id)}">Remove</button></div>`).join('')
+    <div class="train">${cars(t.words)}
+      <button class="small" data-share="${esc(t.id)}" data-on="${t.shared}">${t.shared ? 'Shared ✓ (stop)' : 'Share with other families'}</button>
+      <button class="small danger" data-train="${esc(t.id)}">Remove</button></div>`).join('')
     : '<p class="muted">You have not added any trains of your own yet.</p>';
   $('builtin').innerHTML = state.builtin.map(t => `<div class="train">${cars(t.words)}</div>`).join('');
   $('useBuiltin').checked = state.family.use_builtin;
 }
 $('trains').addEventListener('click', async e => {
-  const id = e.target.dataset?.train; if (!id) return;
-  await del('trains/' + id); load();
+  const { train, share, on } = e.target.dataset || {};
+  if (share) { await api('trains/' + share, { method: 'PATCH', body: { shared: on !== 'true' } }); return load(); }
+  if (train) { await del('trains/' + train); load(); }
+});
+async function loadShared() {
+  const { trains } = await api('trains/shared');
+  $('shared').innerHTML = trains.length ? trains.map(t => `
+    <div class="train">${cars(t.words)}<button class="small primary" data-copy-train="${esc(t.id)}">Add to ours</button></div>`).join('')
+    : '<p class="muted">Nothing shared yet.</p>';
+}
+$('sharedBox').addEventListener('toggle', e => { if (e.target.open) loadShared(); });
+$('shared').addEventListener('click', async e => {
+  const id = e.target.dataset?.copyTrain; if (!id) return;
+  await post(`trains/${id}/copy`); await load(); loadShared();
 });
 $('useBuiltin').addEventListener('change', async e => {
   await api('family', { method: 'PATCH', body: { useBuiltin: e.target.checked } });
 });
 
-// Typing words builds one row per word, each with a picture box and a check of the one-letter rule.
-const typedWords = () => $('trainWords').value.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+// Typing builds one row per word (or sentence), each with a picture box and a check of the one-change rule.
+let trainKind = 'word';
+const typedWords = () => trainKind === 'sentence'
+  ? $('trainWords').value.toUpperCase().split(/\n+/).map(l => l.replace(/[^A-Z ]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
+  : $('trainWords').value.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
 const emojiFor = {};
+const guessPic = text => emojiFor[text] ?? PICS[text] ?? text.split(' ').map(w => PICS[w]).filter(Boolean).pop() ?? '';
 function renderWordRows() {
   const words = typedWords();
+  const unit = trainKind === 'sentence' ? 'word' : 'letter';
   $('wordRows').innerHTML = words.map((w, i) => {
     const prev = words[i - 1];
-    const ok = !prev || (prev.length === w.length && [...prev].filter((c, j) => c !== w[j]).length === 1);
+    const [a, b] = [prev ? carsOf(prev, trainKind) : [], carsOf(w, trainKind)];
+    const ok = !prev || (a.length === b.length && a.filter((c, j) => c !== b[j]).length === 1);
     return `<div class="wordrow"><span><span class="wordcar">${esc(w)}</span>
-      ${ok ? '' : `<span class="msg"> must change one letter from ${esc(prev)}</span>`}</span>
-      <input class="emoji" data-word="${esc(w)}" value="${esc(emojiFor[w] ?? PICS[w] ?? '')}" placeholder="🙂" maxlength="8" aria-label="Picture for ${esc(w)}"></div>`;
+      ${ok ? '' : `<span class="msg"> must change one ${unit} from ${esc(prev)}</span>`}</span>
+      <input class="emoji" data-word="${esc(w)}" value="${esc(guessPic(w))}" placeholder="🙂" maxlength="8" aria-label="Picture for ${esc(w)}"></div>`;
   }).join('');
 }
+function setKind(kind) {
+  trainKind = kind;
+  $('kindWord').setAttribute('aria-selected', kind === 'word');
+  $('kindSentence').setAttribute('aria-selected', kind === 'sentence');
+  $('trainLabel').textContent = kind === 'word' ? 'Words, in order' : 'Sentences, one per line';
+  $('trainWords').placeholder = kind === 'word' ? 'cat cot dot dog' : 'the cat sat\nthe dog sat\nthe dog ran';
+  $('trainWords').rows = kind === 'word' ? 1 : 4;
+  renderWordRows();
+}
+$('kindWord').onclick = () => setKind('word');
+$('kindSentence').onclick = () => setKind('sentence');
 $('trainWords').addEventListener('input', renderWordRows);
 $('wordRows').addEventListener('input', e => { if (e.target.dataset.word) emojiFor[e.target.dataset.word] = e.target.value; });
 onSubmit($('addTrain'), $('trainMsg'), async () => {
-  const words = typedWords().map(word => ({ word, emoji: emojiFor[word] ?? PICS[word] ?? '' }));
-  await post('trains', { words });
+  const words = typedWords().map(word => ({ word, emoji: guessPic(word) }));
+  await post('trains', { kind: trainKind, words });
   $('trainWords').value = ''; renderWordRows(); await load();
 }, 'Train added');
+
+$('weekly').addEventListener('change', e => api('me', { method: 'PATCH', body: { weeklyEmail: e.target.checked } }));
+$('newInvite').addEventListener('click', async () => {
+  $('inviteMsg').textContent = '';
+  try {
+    const { code } = await post('invites');
+    const link = `${location.origin}/login.html?invite=${code}`;
+    $('inviteSlot').innerHTML = `<div class="ticket"><b>✉️ Invite link</b>
+      <input readonly value="${esc(link)}" aria-label="Invite link" onfocus="this.select()">
+      <div class="row"><button class="small" data-copy="${esc(link)}">Copy link</button>
+      <span class="muted">Send this to the other parent. The code is ${esc(code)}.</span></div></div>`;
+  } catch (err) { $('inviteMsg').textContent = err.message; }
+});
 
 function renderParents() {
   $('parents').innerHTML = state.parents.map(p => `<div class="row"><span class="grow"><b>${esc(p.name)}</b>

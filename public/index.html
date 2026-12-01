@@ -4,6 +4,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Word Train</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Word Train">
+<meta name="theme-color" content="#8fd3f4">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
 <style>
 /* Layout: one full-screen railway scene. Station sign on top, the word train on the track, tracing board as an overlay. */
@@ -23,8 +29,8 @@
   --trace: #3d7bea;
   --guide: #e6dcc8;
   --font: "Fredoka", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
-  --n: 3;
-  --u: min(calc(84vw / (var(--n) + 1.7)), 25vh);
+  --eng: #e2483d;
+  --eng-dark: #b5322a;
   color-scheme: light;
 }
 html, body { height: 100%; }
@@ -38,7 +44,8 @@ body {
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 
-#app { position: relative; height: 100%; overflow: hidden;
+#app { --n: 3; --u: min(calc(82vw / (var(--n) + 1.9)), 25vh);
+  position: relative; height: 100%; overflow: hidden;
   background: linear-gradient(var(--sky-top), var(--sky-low) 70%); }
 
 /* --- scenery --- */
@@ -76,7 +83,6 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .corner { position: absolute; top: max(3%, 10px); display: flex; gap: 10px; align-items: center; }
 .corner.left { left: max(16px, env(safe-area-inset-left, 0px)); font-size: calc(var(--u) * .2); }
 .corner.right { right: max(16px, env(safe-area-inset-right, 0px)); }
-#trialTag { font-size: 15px; background: var(--gold); }
 .chip { min-width: 48px; height: 48px; padding: 0 12px; border-radius: 99px; background: var(--paper);
   border: 3px solid var(--ink); font-size: 22px; display: grid; place-items: center; }
 
@@ -85,7 +91,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   align-items: flex-end; gap: calc(var(--u) * .07); transition: transform 1.7s cubic-bezier(.2, .7, .3, 1); }
 #train.off-left { transform: translateX(-130vw); transition: none; }
 #train.off-right { transform: translateX(130vw); transition: transform 1.8s cubic-bezier(.6, 0, .9, .5); }
-.car { position: relative; width: var(--u); height: calc(var(--u) * .78); margin-bottom: calc(var(--u) * .13);
+.car { position: relative; flex: none; width: calc(var(--u) * var(--w, 1)); height: calc(var(--u) * .78); margin-bottom: calc(var(--u) * .13);
   border-radius: calc(var(--u) * .14); background: var(--c, #ffd166); border: calc(var(--u) * .04) solid var(--ink);
   box-sizing: border-box; display: grid; place-items: center; font-size: calc(var(--u) * .6); line-height: 1; }
 .car::before { content: ""; position: absolute; right: 100%; bottom: 12%; width: calc(var(--u) * .12);
@@ -113,14 +119,14 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 @keyframes puff { 0% { opacity: .9; scale: .5; translate: 0 0; } 100% { opacity: 0; scale: 2; translate: calc(var(--u) * -.5) calc(var(--u) * -.7); } }
 
 /* --- tracing board --- */
-#trace { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
+#trace, .sheet { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
   background: rgba(43, 45, 66, .55); padding-block: 12px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .board { position: relative; background: var(--paper); border: 5px solid var(--ink); border-radius: 28px;
   box-shadow: 0 8px 0 var(--ink); padding: 10px; animation: rise .3s cubic-bezier(.3, 1.4, .5, 1); }
 @keyframes rise { from { scale: .7; opacity: 0; } }
 .board .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: clamp(18px, 3.4vh, 30px); padding: 0 4px; }
-#pad { display: block; width: min(84vw, 66vh); aspect-ratio: 130 / 140; touch-action: none; }
+#pad { display: block; width: min(84vw, 60vh); aspect-ratio: 130 / 150; touch-action: none; }
 #pad .guide { fill: none; stroke: var(--guide); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
 #pad .ties { fill: none; stroke: #fff; stroke-width: 9; stroke-dasharray: 1.5 5; opacity: .9; }
 #pad .fill { fill: none; stroke: var(--trace); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
@@ -131,18 +137,68 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 #pad .cursor { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
 #pad.done .fill { stroke: var(--go); transition: stroke .2s; }
 
-/* --- start screen --- */
-#start { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 3vh;
-  background: linear-gradient(var(--sky-top), var(--sky-low)); text-align: center; padding-block: 16px;
+#pad .rule { stroke: #cfe3f5; stroke-width: 1; stroke-dasharray: 3 3; }
+#traceTitle span { margin-left: .06em; color: #b9b3a3; }
+#traceTitle span.now { color: var(--trace); font-size: 1.25em; }
+#traceTitle span.did { color: var(--go); }
+
+/* --- cars in the build, missing-car and yard games --- */
+.car.blank { background: rgba(255, 255, 255, .55); border-style: dashed; color: #8d90a8; }
+.car.selected { translate: 0 calc(var(--u) * -.12); box-shadow: 0 0 0 calc(var(--u) * .05) var(--gold); }
+#sign .word.sentence { letter-spacing: .02em; font-size: calc(var(--u) * .42); }
+#sign .word.sentence span + span { margin-left: .35em; }
+#choices { position: absolute; left: 0; right: 0; bottom: 2.5%; z-index: 2; display: flex; justify-content: center;
+  gap: calc(var(--u) * .2); padding: 0 16px; }
+.choice { min-width: calc(var(--u) * .8); height: min(calc(var(--u) * .62), 15vh); padding: 0 calc(var(--u) * .16);
+  font-size: min(calc(var(--u) * .42), 10vh); background: var(--paper); border: calc(var(--u) * .035) solid var(--ink);
+  border-radius: calc(var(--u) * .14); box-shadow: 0 calc(var(--u) * .04) 0 var(--ink); }
+.choice.wiggle { animation: wiggle .4s; }
+.choice.small { min-width: 0; width: 100%; height: auto; aspect-ratio: 1; padding: 0; font-size: clamp(18px, 4.4vh, 34px);
+  border-width: 3px; border-radius: 14px; box-shadow: 0 3px 0 var(--ink); }
+
+/* --- pop-up sheets: letter picker, engine shed, railway --- */
+.sheet { z-index: 7; }
+.sheet .board { width: min(92vw, 640px); max-height: 92%; display: grid; gap: 10px; overflow: hidden; box-sizing: border-box; }
+#letters { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+#liveries { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; overflow-y: auto; touch-action: pan-y; }
+.livery { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; background: #fff; border: 3px solid var(--guide);
+  border-radius: 16px; font-size: 14px; font-weight: 500; }
+.livery svg { width: 84px; height: auto; overflow: visible; }
+.livery b { font-size: 16px; }
+.livery.on { border-color: var(--ink); background: #fff3c9; }
+.livery.locked { opacity: .55; }
+.livery .cars { display: flex; gap: 3px; }
+.livery .cars i { width: 16px; height: 12px; border-radius: 3px; border: 2px solid var(--ink); }
+.scroller { overflow-x: auto; touch-action: pan-x; border-radius: 16px; background: linear-gradient(var(--sky-low) 62%, var(--grass) 62%); }
+#line { display: flex; align-items: flex-end; gap: 34px; padding: 26px 30px 0; width: max-content; min-width: 100%; box-sizing: border-box;
+  height: 170px; background: repeating-linear-gradient(90deg, var(--tie) 0 8px, transparent 0 24px) left 0 bottom 30px / 100% 8px no-repeat,
+  linear-gradient(var(--rail), var(--rail)) left 0 bottom 38px / 100% 4px no-repeat; }
+.stop { font-size: 58px; line-height: 1; padding-bottom: 42px; }
+.stop.engine-stop { padding-bottom: 38px; }
+.stop.engine-stop svg { width: 110px; height: auto; display: block; overflow: visible; }
+
+/* --- home screen --- */
+#start { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.4vh;
+  background: linear-gradient(var(--sky-top), var(--sky-low)); text-align: center; padding-block: 8px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-#start h1 { margin: 0; font-size: clamp(34px, 9vw, 92px); line-height: 1; text-wrap: balance; }
-#start .big { font-size: clamp(64px, 18vh, 150px); line-height: 1; }
-#go { font-size: clamp(26px, 5vw, 44px); padding: .45em 1.3em; border-radius: 99px; background: var(--go); color: #fff;
+#start h1 { margin: 0; font-size: clamp(24px, 6.5vh, 72px); line-height: 1; text-wrap: balance; }
+#homeEngine svg { width: clamp(64px, 18vh, 190px); height: auto; overflow: visible; display: block; }
+#homeStars { font-size: clamp(16px, 3.5vh, 28px); }
+#homeStars:empty { display: none; }
+#menu { display: grid; justify-items: center; gap: 1.6vh; }
+#go { font-size: clamp(24px, 5vh, 44px); padding: .4em 1.3em; border-radius: 99px; background: var(--go); color: #fff;
   border: 5px solid var(--ink); box-shadow: 0 7px 0 var(--ink); }
 #go:active { translate: 0 5px; box-shadow: 0 2px 0 var(--ink); }
-#parentsLink { color: var(--ink); font-weight: 500; font-size: 15px; }
+.modes { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.modes button { display: grid; justify-items: center; gap: 0; min-width: clamp(84px, 15vw, 132px); padding: 5px 10px;
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink);
+  font-size: clamp(13px, 2.4vh, 18px); }
+.modes button span { font-size: clamp(22px, 5.5vh, 46px); line-height: 1.1; }
+.modes button.extra { background: #fff3c9; }
+#parentsLink, #exit { color: var(--ink); font-weight: 500; font-size: 15px; }
+#startMsg { margin: 0; font-weight: 500; font-size: 16px; max-width: 34ch; }
+#trialTag { font-size: 15px; background: var(--gold); }
 .chip { text-decoration: none; box-sizing: border-box; }
-#start p { margin: 0; font-weight: 500; font-size: 16px; max-width: 34ch; }
 
 .confetti { position: absolute; top: -8%; z-index: 4; font-size: calc(var(--u) * .3); pointer-events: none; animation: fall 2.2s ease-in forwards; }
 @keyframes fall { to { translate: 0 120vh; rotate: 540deg; } }
@@ -162,8 +218,9 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   <div class="corner left" id="stars" aria-label="Trains finished"></div>
   <div class="corner right">
     <span class="chip" id="trialTag" hidden>Trial: not saved</span>
-    <a class="chip" id="exit" href="/parents.html" aria-label="Back to the parent page" hidden>👪</a>
+    <button class="chip" id="addCar" aria-label="Add a car" hidden>➕</button>
     <button class="chip" id="skip" aria-label="Next train">⏭</button>
+    <button class="chip" id="home" aria-label="Home" hidden>🏠</button>
   </div>
 
   <button id="sign" aria-label="Hear the word">
@@ -171,479 +228,59 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   </button>
 
   <div id="train" class="off-left"></div>
+  <div id="choices" hidden></div>
 
   <div id="trace" hidden>
     <div class="board">
       <div class="hd">
-        <button class="chip" id="hear" aria-label="Hear the letter">🔊</button>
+        <button class="chip" id="hear" aria-label="Hear it">🔊</button>
         <span id="traceTitle"></span>
         <button class="chip" id="closeTrace" aria-label="Close">✕</button>
       </div>
-      <svg id="pad" viewBox="-15 -10 130 140" aria-label="Trace the letter"></svg>
+      <svg id="pad" viewBox="-15 -10 130 150" aria-label="Trace the letter"></svg>
+    </div>
+  </div>
+
+  <div id="picker" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span>Pick a letter</span><button class="chip" id="closePicker" aria-label="Close">✕</button></div>
+      <div id="letters"></div>
     </div>
   </div>
 
   <div id="start">
-    <div class="big">🚂</div>
+    <div id="homeEngine"></div>
     <h1 id="title">Word Train</h1>
-    <button id="go" hidden>▶ All aboard!</button>
+    <div id="homeStars"></div>
     <p id="startMsg">Getting the train ready…</p>
+    <div id="menu" hidden>
+      <button id="go" data-play="swap">▶ All aboard!</button>
+      <div class="modes">
+        <button data-play="build"><span>🧩</span>Build it</button>
+        <button data-play="missing"><span>❓</span>Missing car</button>
+        <button data-play="yard"><span>🎨</span>Train yard</button>
+        <button class="extra" id="openDepot"><span>🚂</span>My engines</button>
+        <button class="extra" id="openRailway"><span>🗺️</span>My railway</button>
+      </div>
+    </div>
+    <a id="exit" href="/parents.html" hidden>← Back to the parent page</a>
     <a id="parentsLink" href="/parents.html">Parents</a>
+  </div>
+
+  <div id="depot" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span>My engines</span><button class="chip" data-close="depot" aria-label="Close">✕</button></div>
+      <div id="liveries"></div>
+    </div>
+  </div>
+
+  <div id="railway" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span id="railwayTitle">My railway</span><button class="chip" data-close="railway" aria-label="Close">✕</button></div>
+      <div class="scroller"><div id="line"></div></div>
+      <p id="railwayHint" style="margin:0; font-weight:500; text-align:center"></p>
+    </div>
   </div>
 </div>
 
-<script>
-(() => {
-'use strict';
-
-// ---------- content ----------
-// Trains come from the server: [{ key, words: [[WORD, emoji], ...] }]. Every stop changes exactly one letter.
-let TRAINS = [];
-const CAR_COLORS = ['#ffd166', '#7fd1ff', '#b7e36b', '#ffa66b', '#d9a7ff'];
-
-// Uppercase letters as strokes in a 100 x 120 box, in handwriting order.
-const LETTERS = {
-  A: ['M50 10 L15 110', 'M50 10 L85 110', 'M28 76 L72 76'],
-  B: ['M20 10 L20 110', 'M20 10 L52 10 A25 25 0 0 1 52 60 L20 60', 'M20 60 L56 60 A25 25 0 0 1 56 110 L20 110'],
-  C: ['M82 30 A40 50 0 1 0 82 90'],
-  D: ['M20 10 L20 110', 'M20 10 L38 10 A50 50 0 0 1 38 110 L20 110'],
-  E: ['M20 10 L20 110', 'M20 10 L78 10', 'M20 60 L68 60', 'M20 110 L78 110'],
-  F: ['M20 10 L20 110', 'M20 10 L78 10', 'M20 60 L68 60'],
-  G: ['M82 30 A40 50 0 1 0 88 66 L56 66'],
-  H: ['M20 10 L20 110', 'M80 10 L80 110', 'M20 60 L80 60'],
-  I: ['M50 10 L50 110', 'M30 10 L70 10', 'M30 110 L70 110'],
-  J: ['M68 10 L68 82 A26 28 0 0 1 16 84'],
-  K: ['M20 10 L20 110', 'M78 10 L20 66', 'M40 48 L80 110'],
-  L: ['M22 10 L22 110 L78 110'],
-  M: ['M12 110 L12 10 L50 80 L88 10 L88 110'],
-  N: ['M18 110 L18 10 L82 110 L82 10'],
-  O: ['M50 10 A40 50 0 0 0 50 110 A40 50 0 0 0 50 10'],
-  P: ['M20 10 L20 110', 'M20 10 L52 10 A26 26 0 0 1 52 62 L20 62'],
-  Q: ['M50 10 A40 50 0 0 0 50 110 A40 50 0 0 0 50 10', 'M60 84 L90 116'],
-  R: ['M20 10 L20 110', 'M20 10 L52 10 A26 26 0 0 1 52 62 L20 62', 'M46 62 L80 110'],
-  S: ['M80 30 C70 5 22 5 22 35 C22 58 78 58 78 86 C78 116 28 116 18 90'],
-  T: ['M15 10 L85 10', 'M50 10 L50 110'],
-  U: ['M20 10 L20 76 A30 34 0 0 0 80 76 L80 10'],
-  V: ['M15 10 L50 110 L85 10'],
-  W: ['M8 10 L30 110 L50 40 L70 110 L92 10'],
-  X: ['M18 10 L82 110', 'M82 10 L18 110'],
-  Y: ['M15 10 L50 60', 'M85 10 L50 60 L50 110'],
-  Z: ['M18 10 L82 10 L18 110 L82 110'],
-};
-
-// ---------- helpers ----------
-const $ = id => document.getElementById(id);
-const wait = ms => new Promise(r => setTimeout(r, ms));
-const SVGNS = 'http://www.w3.org/2000/svg';
-const svgEl = (name, attrs = {}) => {
-  const e = document.createElementNS(SVGNS, name);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  return e;
-};
-
-// ---------- sound ----------
-let ac = null;
-function audio() {
-  if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
-  if (ac && ac.state === 'suspended') ac.resume();
-  return ac;
-}
-function tone(freq, dur, { type = 'sine', gain = .18, at = 0, slide = 0 } = {}) {
-  const a = audio(); if (!a) return;
-  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
-  o.type = type; o.frequency.setValueAtTime(freq, t);
-  if (slide) o.frequency.linearRampToValueAtTime(freq + slide, t + dur);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .02);
-  g.gain.exponentialRampToValueAtTime(.001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
-}
-const sfx = {
-  toot() { [0, .32].forEach(at => { tone(466, .28, { type: 'triangle', at }); tone(587, .28, { type: 'triangle', at }); }); },
-  boop() { tone(220, .18, { type: 'triangle', slide: -60 }); },
-  tick(i) { tone(520 + i * 6, .05, { gain: .05 }); },
-  stroke() { tone(660, .12); tone(880, .15, { at: .09 }); },
-  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, { at: i * .1, type: 'triangle' })); },
-};
-function say(text) {
-  if (!('speechSynthesis' in window)) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = .8; u.pitch = 1.1; u.lang = 'en-US';
-    speechSynthesis.speak(u);
-  } catch {}
-}
-
-// ---------- game state ----------
-let trainIdx = 0, stars = 0;
-let kidId = null;
-let trial = false;   // a parent trying the game: nothing is saved
-let wrongTaps = 0, hinted = false; // for the parents' progress page
-let step = 0;          // index of the word currently on the train
-let busy = true;       // ignore taps during animations
-let misses = 0, hintTimer = 0;
-const trainEl = $('train'), signEl = $('sign');
-
-const chain = () => TRAINS[trainIdx].words;
-const current = () => chain()[step][0];
-const target = () => chain()[step + 1];
-const diffIndex = () => [...current()].findIndex((ch, i) => ch !== target()[0][i]);
-
-function renderStars() { $('stars').textContent = stars ? '⭐'.repeat(Math.min(stars, 8)) + (stars > 8 ? ' ' + stars : '') : ''; }
-
-const ENGINE_SVG = `
-<svg viewBox="0 0 150 120" aria-hidden="true">
-  <rect x="96" y="12" width="26" height="10" rx="3" fill="#2b2d42"/>
-  <rect x="101" y="20" width="16" height="28" fill="#2b2d42"/>
-  <rect x="55" y="44" width="72" height="46" rx="12" fill="#e2483d" stroke="#2b2d42" stroke-width="4"/>
-  <circle cx="80" cy="44" r="9" fill="#ffc94a" stroke="#2b2d42" stroke-width="4"/>
-  <rect x="10" y="20" width="52" height="70" rx="7" fill="#e2483d" stroke="#2b2d42" stroke-width="4"/>
-  <rect x="4" y="11" width="64" height="13" rx="6" fill="#2b2d42"/>
-  <rect x="20" y="32" width="32" height="24" rx="5" fill="#dff4fb" stroke="#2b2d42" stroke-width="4"/>
-  <circle cx="128" cy="60" r="7" fill="#ffc94a" stroke="#2b2d42" stroke-width="3"/>
-  <rect x="6" y="86" width="128" height="10" rx="4" fill="#2b2d42"/>
-  <polygon points="130,84 149,108 130,108" fill="#b5322a" stroke="#2b2d42" stroke-width="3" stroke-linejoin="round"/>
-  <rect x="0" y="92" width="8" height="5" fill="#2b2d42"/>
-  ${[[32, 100, 18], [74, 106, 12], [106, 106, 12]].map(([x, y, r]) => `
-  <g class="ewheel"><circle cx="${x}" cy="${y}" r="${r}" fill="#6b6f8a" stroke="#2b2d42" stroke-width="4"/>
-  <path d="M${x - r + 3} ${y} H${x + r - 3} M${x} ${y - r + 3} V${y + r - 3}" stroke="#2b2d42" stroke-width="3"/></g>`).join('')}
-</svg>
-<div class="puff"></div><div class="puff"></div><div class="puff"></div>`;
-
-function buildTrain() {
-  trainEl.textContent = '';
-  $('app').style.setProperty('--n', current().length);
-  [...current()].forEach((ch, i) => {
-    const car = document.createElement('button');
-    car.className = 'car';
-    car.style.setProperty('--c', CAR_COLORS[(i + trainIdx) % CAR_COLORS.length]);
-    car.innerHTML = `<span class="letter">${ch}</span><i class="wheel a"></i><i class="wheel b"></i>`;
-    car.setAttribute('aria-label', 'Train car ' + ch);
-    car.addEventListener('click', () => tapCar(i));
-    trainEl.append(car);
-  });
-  const eng = document.createElement('div');
-  eng.className = 'engine';
-  eng.innerHTML = ENGINE_SVG;
-  trainEl.append(eng);
-}
-const carAt = i => trainEl.children[i];
-
-function showTarget(done) {
-  const [word, pic] = done ? chain()[step] : target();
-  const d = done ? -1 : diffIndex();
-  signEl.querySelector('.pic').textContent = pic;
-  signEl.querySelector('.word').innerHTML = [...word].map((ch, i) => `<span${i === d && misses ? ' class="new"' : ''}>${ch}</span>`).join('');
-  signEl.classList.toggle('done', !!done);
-  signEl.classList.remove('pop'); void signEl.offsetWidth; signEl.classList.add('pop');
-}
-
-function armHint() {
-  clearTimeout(hintTimer);
-  hintTimer = setTimeout(showHint, 9000);
-}
-function showHint() {
-  if (busy || step >= chain().length - 1) return;
-  misses = Math.max(misses, 1); hinted = true;
-  carAt(diffIndex()).classList.add('hint');
-  showTarget();
-}
-function clearHint() {
-  clearTimeout(hintTimer);
-  trainEl.querySelectorAll('.hint').forEach(c => c.classList.remove('hint'));
-}
-
-async function arrive() {
-  busy = true; step = 0; misses = 0;
-  buildTrain();
-  signEl.querySelector('.pic').textContent = chain()[0][1];
-  signEl.querySelector('.word').textContent = current();
-  trainEl.className = 'off-left'; void trainEl.offsetWidth;
-  trainEl.className = 'moving';
-  sfx.toot();
-  await wait(1700);
-  trainEl.className = '';
-  say(current());
-  await wait(1100);
-  nextStop();
-}
-
-function nextStop() {
-  misses = 0; wrongTaps = 0; hinted = false;
-  showTarget();
-  say('Make ' + target()[0].toLowerCase());
-  busy = false;
-  armHint();
-}
-
-function tapCar(i) {
-  if (busy) return;
-  audio();
-  if (i !== diffIndex()) {
-    const car = carAt(i);
-    car.classList.remove('wiggle'); void car.offsetWidth; car.classList.add('wiggle');
-    sfx.boop();
-    misses++; wrongTaps++;
-    showHint();
-    return;
-  }
-  clearHint();
-  openTrace(target()[0][i], i);
-}
-
-async function letterLoaded(i, traceMs) {
-  busy = true;
-  const from = current();
-  const [word] = target();
-  const car = carAt(i);
-  car.querySelector('.letter').textContent = word[i];
-  car.setAttribute('aria-label', 'Train car ' + word[i]);
-  car.classList.remove('swap'); void car.offsetWidth; car.classList.add('swap');
-  step++;
-  const trainDone = step >= chain().length - 1;
-  report({ trainKey: TRAINS[trainIdx].key, from, to: word, letter: word[i], wrongTaps, hinted, traceMs,
-    trainDone, nextTrain: TRAINS[(trainIdx + 1) % TRAINS.length].key });
-  showTarget(true);
-  sfx.win();
-  await wait(500);
-  say(word.toLowerCase());
-  await wait(1700);
-  if (!trainDone) return nextStop();
-  // Whole train finished: celebrate and send it off.
-  stars++; renderStars();
-  confetti(); sfx.toot(); say('All aboard!');
-  await wait(900);
-  depart();
-}
-
-async function depart() {
-  busy = true; clearHint();
-  trainEl.className = 'moving off-right';
-  await wait(1900);
-  trainIdx = (trainIdx + 1) % TRAINS.length;
-  arrive();
-}
-
-// Saves one finished word for the progress page. Play carries on even if the network drops.
-function report(swap) {
-  if (trial) return;
-  fetch('/api/progress', {
-    method: 'POST', credentials: 'same-origin', keepalive: true,
-    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kid: kidId, ...swap }),
-  }).catch(() => {});
-}
-
-function confetti() {
-  const bits = ['⭐', '🎉', '🚂', '💛', '🎈'];
-  for (let i = 0; i < 22; i++) {
-    const s = document.createElement('span');
-    s.className = 'confetti'; s.textContent = bits[i % bits.length];
-    s.style.left = Math.random() * 96 + '%';
-    s.style.animationDelay = Math.random() * .6 + 's';
-    $('app').append(s);
-    setTimeout(() => s.remove(), 3200);
-  }
-}
-
-// ---------- tracing ----------
-const pad = $('pad');
-const TOL = 15;        // how close (in letter units) the finger must be to the track
-const STEP = 3;        // spacing of checkpoints along each stroke
-let tr = null;         // active tracing session
-
-function openTrace(letter, carIndex) {
-  busy = true;
-  pad.textContent = ''; pad.classList.remove('done');
-  $('traceTitle').textContent = 'Trace ' + letter;
-  const strokes = LETTERS[letter].map(d => {
-    const guide = svgEl('path', { d, class: 'guide' });
-    pad.append(guide);
-    return { d, guide };
-  });
-  strokes.forEach(s => pad.append(svgEl('path', { d: s.d, class: 'ties' })));
-  strokes.forEach((s, n) => {
-    const len = s.guide.getTotalLength();
-    const count = Math.max(2, Math.ceil(len / STEP));
-    s.len = len;
-    s.pts = Array.from({ length: count + 1 }, (_, i) => s.guide.getPointAtLength(len * i / count));
-    s.k = 0;
-    s.fill = svgEl('path', { d: s.d, class: 'fill', 'stroke-dasharray': `${len} ${len + 40}`, 'stroke-dashoffset': len });
-    s.fill.style.visibility = 'hidden';
-    pad.append(s.fill);
-  });
-  const ink = svgEl('g');
-  const ghost = svgEl('circle', { r: 3.2, class: 'ghost' });
-  const dot = svgEl('circle', { r: 7.5, class: 'startdot' });
-  const num = svgEl('text', { class: 'num' });
-  const cursor = svgEl('circle', { r: 5, class: 'cursor' });
-  cursor.style.display = 'none';
-  pad.append(ink, ghost, dot, num, cursor);
-  tr = { letter, carIndex, strokes, si: 0, ink, ghost, dot, num, cursor, line: null, last: null, down: false, t0: performance.now(), opened: performance.now(), raf: 0 };
-  placeMarkers();
-  $('trace').hidden = false;
-  say(letter);
-  tr.raf = requestAnimationFrame(animateGhost);
-}
-
-function placeMarkers() {
-  const s = tr.strokes[tr.si];
-  if (!s) { tr.dot.style.display = tr.num.style.display = tr.ghost.style.display = tr.cursor.style.display = 'none'; return; }
-  const started = s.k > 0;
-  const p = s.pts[0];
-  tr.dot.setAttribute('cx', p.x); tr.dot.setAttribute('cy', p.y);
-  tr.num.setAttribute('x', p.x); tr.num.setAttribute('y', p.y); tr.num.textContent = tr.si + 1;
-  tr.dot.style.display = tr.num.style.display = started ? 'none' : '';
-  const c = s.pts[Math.min(s.k, s.pts.length - 1)];
-  tr.cursor.setAttribute('cx', c.x); tr.cursor.setAttribute('cy', c.y);
-  tr.cursor.style.display = started ? '' : 'none';
-}
-
-// A little white dot runs ahead along the track to show which way to go.
-function animateGhost(now) {
-  if (!tr) return;
-  const s = tr.strokes[tr.si];
-  if (s && !tr.down) {
-    const base = s.len * Math.max(0, s.k - 1) / (s.pts.length - 1);
-    const run = Math.min(45, s.len - base);
-    const p = s.guide.getPointAtLength(base + run * (((now - tr.t0) % 1300) / 1300));
-    tr.ghost.setAttribute('cx', p.x); tr.ghost.setAttribute('cy', p.y);
-    tr.ghost.style.display = '';
-  } else tr.ghost.style.display = 'none';
-  tr.raf = requestAnimationFrame(animateGhost);
-}
-
-function padPoint(e) {
-  const m = pad.getScreenCTM();
-  return new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-}
-
-function advance(p) {
-  let s = tr.strokes[tr.si];
-  let moved = false;
-  while (s && Math.hypot(p.x - s.pts[s.k].x, p.y - s.pts[s.k].y) < TOL) {
-    s.k++; moved = true;
-    if (s.k >= s.pts.length) {
-      s.fill.setAttribute('stroke-dashoffset', 0); s.fill.style.visibility = '';
-      tr.si++; s = tr.strokes[tr.si];
-      if (s) sfx.stroke();
-      break; // lift or keep going: the next stroke starts on the next move
-    }
-  }
-  if (!moved) return;
-  const cur = tr.strokes[tr.si];
-  if (cur && cur.k > 0) {
-    cur.fill.style.visibility = '';
-    cur.fill.setAttribute('stroke-dashoffset', cur.len * (1 - (cur.k - 1) / (cur.pts.length - 1)));
-    if (cur.k % 4 === 0) sfx.tick(cur.k);
-  }
-  placeMarkers();
-  if (tr.si >= tr.strokes.length) finishTrace();
-}
-
-function moveTo(p) {
-  // Walk from the last point in small steps so fast swipes do not skip checkpoints.
-  const a = tr.last || p;
-  const n = Math.max(1, Math.ceil(Math.hypot(p.x - a.x, p.y - a.y) / 3));
-  for (let i = 1; i <= n && tr && tr.si < tr.strokes.length; i++) {
-    advance({ x: a.x + (p.x - a.x) * i / n, y: a.y + (p.y - a.y) * i / n });
-  }
-  if (tr) tr.last = p;
-}
-
-pad.addEventListener('pointerdown', e => {
-  if (!tr || tr.finished) return;
-  e.preventDefault(); audio();
-  try { pad.setPointerCapture(e.pointerId); } catch {}
-  tr.down = true;
-  const p = padPoint(e);
-  tr.last = null;
-  tr.line = svgEl('polyline', { class: 'ink', points: `${p.x.toFixed(1)},${p.y.toFixed(1)}` });
-  tr.ink.append(tr.line);
-  moveTo(p);
-});
-pad.addEventListener('pointermove', e => {
-  if (!tr || !tr.down || tr.finished) return;
-  e.preventDefault();
-  const p = padPoint(e);
-  tr.line.setAttribute('points', tr.line.getAttribute('points') + ` ${p.x.toFixed(1)},${p.y.toFixed(1)}`);
-  moveTo(p);
-});
-const lift = () => { if (tr) { tr.down = false; tr.last = null; } };
-pad.addEventListener('pointerup', lift);
-pad.addEventListener('pointercancel', lift);
-
-async function finishTrace() {
-  tr.finished = true;
-  pad.classList.add('done');
-  sfx.stroke();
-  const i = tr.carIndex, ms = performance.now() - tr.opened;
-  await wait(650);
-  closeTrace();
-  letterLoaded(i, ms);
-}
-function closeTrace() {
-  if (tr) cancelAnimationFrame(tr.raf);
-  tr = null;
-  $('trace').hidden = true;
-}
-$('closeTrace').addEventListener('click', () => {
-  if (!tr || tr.finished) return;
-  closeTrace(); busy = false; armHint();
-});
-$('hear').addEventListener('click', () => tr && say(tr.letter));
-
-// ---------- controls ----------
-signEl.addEventListener('click', () => {
-  audio();
-  const word = signEl.querySelector('.word').textContent;
-  if (word) say(word.toLowerCase());
-});
-$('skip').addEventListener('click', () => { if (!busy) depart(); });
-$('go').addEventListener('click', () => {
-  audio(); say(' ');
-  $('start').hidden = true;
-  arrive();
-});
-// Stop iPad Safari from zooming or scrolling the page during play.
-document.addEventListener('gesturestart', e => e.preventDefault());
-document.addEventListener('dblclick', e => e.preventDefault());
-document.addEventListener('contextmenu', e => e.preventDefault());
-
-// ---------- start-up: who is playing, and which trains ----------
-async function boot() {
-  const asKid = new URLSearchParams(location.search).get('kid');
-  let data;
-  try {
-    const res = await fetch('/api/game' + (asKid ? '?kid=' + encodeURIComponent(asKid) : ''), { credentials: 'same-origin' });
-    if (res.status === 401) return location.replace('/login.html');
-    if (!res.ok) return location.replace('/parents.html');
-    data = await res.json();
-  } catch {
-    $('startMsg').textContent = 'The train cannot reach the station. Check the internet, then reload.';
-    return;
-  }
-  TRAINS = data.trains;
-  kidId = data.kid.id;
-  stars = data.kid.stars;
-  trainIdx = Math.max(0, TRAINS.findIndex(t => t.key === data.kid.nextTrain));
-  $('title').textContent = document.title = data.kid.name + "'s Word Train";
-  $('exit').hidden = !data.canExit;
-  // Only a signed-in parent can use trial mode; a kid's device always saves.
-  trial = data.canExit && new URLSearchParams(location.search).has('trial');
-  $('trialTag').hidden = !trial;
-  if (trial) { stars = 0; trainIdx = 0; }
-  renderStars();
-  // A parked train behind the start screen so the scene is never empty.
-  buildTrain();
-  trainEl.className = '';
-  signEl.querySelector('.pic').textContent = chain()[0][1];
-  signEl.querySelector('.word').textContent = current();
-  $('startMsg').textContent = 'Tap the train car that needs a new letter, then trace the letter to load it.';
-  $('go').hidden = false;
-}
-boot();
-
-// Test hook: lets an automated check read letter checkpoints.
-window.__wordTrain = { get trace() { return tr; }, get state() { return { trainIdx, step, busy, word: current() }; } };
-})();
-</script>
+<script type="module" src="/game/main.js"></script>

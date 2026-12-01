@@ -18,13 +18,21 @@
       <label>Password <input id="inPassword" name="password" type="password" autocomplete="current-password" required></label>
       <button type="submit" class="primary">Sign in</button>
       <p class="msg" id="inMsg"></p>
+      <button type="button" class="small" id="forgotBtn" style="justify-self:start">Forgot password?</button>
+    </form>
+    <form id="forgot" class="stack" hidden>
+      <h3>Reset your password</h3>
+      <label>Email <input id="fEmail" name="email" type="email" autocomplete="username" required></label>
+      <button type="submit" class="primary">Email me a reset link</button>
+      <p class="msg" id="fMsg"></p>
     </form>
     <form id="signup" class="stack" hidden>
       <label>Your name <input id="upName" name="name" autocomplete="name" required maxlength="60"></label>
       <label>Family name <input id="upFamily" name="familyName" placeholder="The Garlands" maxlength="60"></label>
       <label>Email <input id="upEmail" name="email" type="email" autocomplete="username" required></label>
       <label>Password <input id="upPassword" name="password" type="password" autocomplete="new-password" required minlength="8"></label>
-      <p class="muted">At least 8 characters. You can add another parent and your kids on the next page.</p>
+      <label>Invite code <input id="upInvite" name="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"></label>
+      <p class="muted">Password needs at least 8 characters. New families need an invite code from a family that already plays.</p>
       <button type="submit" class="primary">Create family</button>
       <p class="msg" id="upMsg"></p>
     </form>
@@ -33,7 +41,7 @@
 <script src="/assets/site.js"></script>
 <script>
 const show = up => {
-  $('signin').hidden = up; $('signup').hidden = !up;
+  $('signin').hidden = up; $('signup').hidden = !up; $('forgot').hidden = true;
   $('tabIn').setAttribute('aria-selected', !up); $('tabUp').setAttribute('aria-selected', up);
 };
 $('tabIn').onclick = () => show(false);
@@ -41,5 +49,10 @@ $('tabUp').onclick = () => show(true);
 const done = () => location.replace('/parents.html');
 onSubmit($('signin'), $('inMsg'), body => api('auth/login', { method: 'POST', body }).then(done));
 onSubmit($('signup'), $('upMsg'), body => api('auth/signup', { method: 'POST', body }).then(done));
+$('forgotBtn').onclick = () => { $('forgot').hidden = false; $('fEmail').value = $('inEmail').value; $('fEmail').focus(); };
+onSubmit($('forgot'), $('fMsg'), body => api('auth/forgot', { method: 'POST', body }), 'If that email has an account, a reset link is on its way.');
+// An invite link opens straight on the sign-up form with the code filled in.
+const invite = new URLSearchParams(location.search).get('invite');
+if (invite) { show(true); $('upInvite').value = invite; }
 api('me').then(me => { if (me.kind === 'parent') done(); }).catch(() => {});
 </script>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reset Word Train password</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<main class="narrow">
+  <h1>🚂 Word Train</h1>
+  <form id="reset" class="card stack">
+    <h2>Choose a new password</h2>
+    <label>New password <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+    <button type="submit" class="primary">Save password</button>
+    <p class="msg" id="msg"></p>
+  </form>
+</main>
+<script src="/assets/site.js"></script>
+<script>
+const token = location.hash.slice(1);
+onSubmit($('reset'), $('msg'), async body => {
+  await api('auth/reset', { method: 'POST', body: { ...body, token } });
+  setTimeout(() => location.replace('/login.html'), 1200);
+}, 'Password saved. Taking you to sign in…');
+</script>
