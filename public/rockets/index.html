@@ -65,6 +65,7 @@
         <button class="menu-btn" data-game="pattern"><span>🧩</span>Patterns</button>
         <button class="menu-btn" data-game="shop"><span>🛒</span>Space shop</button>
         <button class="menu-btn" data-game="build"><span>🧱</span>Number builder</button>
+        <button class="menu-btn extra" id="openNumbers"><span>🔢</span>Numbers</button>
         <button class="menu-btn extra" id="openPlanets"><span>🪐</span>Planets</button>
         <button class="menu-btn extra" id="openShips"><span>🚀</span>My rockets</button>
       </div>
@@ -77,6 +78,14 @@
     <div class="board">
       <div class="hd"><span>My rockets</span><button class="chip" id="closeShips" aria-label="Close">✕</button></div>
       <div id="shipList"></div>
+    </div>
+  </div>
+
+  <div id="numbers" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span>Tap a number</span><button class="chip" id="closeNumbers" aria-label="Close">✕</button></div>
+      <div id="numberShow" aria-live="polite"></div>
+      <div id="numberGrid"></div>
     </div>
   </div>
 

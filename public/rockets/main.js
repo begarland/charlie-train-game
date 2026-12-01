@@ -490,7 +490,7 @@ async function play(startPlanet) {
   const my = ++run;
   if (pending) pending.resolve(null);
   playing = true;
-  for (const id of ['start', 'planets', 'ships', 'choices']) $(id).hidden = true;
+  for (const id of ['start', 'planets', 'ships', 'numbers', 'choices']) $(id).hidden = true;
   $('home').hidden = false;
   setPlanet(startPlanet);
   fuel = 0; renderFuel();
@@ -598,6 +598,31 @@ function openPlanets() {
 }
 $('go').addEventListener('click', () => { audio(); say(' '); play(lastReached()); });
 $('openPlanets').addEventListener('click', () => { audio(); openPlanets(); });
+
+// The number board: a hundred chart. Tap any number to hear it and see it as tens and ones.
+function openNumbers() {
+  const grid = $('numberGrid');
+  if (!grid.children.length) for (let n = 1; n <= 100; n++) {
+    const b = document.createElement('button');
+    b.className = 'num'; b.textContent = n; b.dataset.n = n;
+    grid.append(b);
+  }
+  $('numberShow').innerHTML = '<span class="hint">Tap a number to hear it</span>';
+  grid.querySelector('.on')?.classList.remove('on');
+  $('numbers').hidden = false;
+}
+$('numberGrid').addEventListener('click', e => {
+  const b = e.target.closest('.num'); if (!b) return;
+  audio();
+  const n = Number(b.dataset.n), tens = Math.floor(n / 10), ones = n % 10;
+  $('numberGrid').querySelector('.on')?.classList.remove('on');
+  b.classList.add('on');
+  const parts = [tens ? `${tens} ten${tens === 1 ? '' : 's'}` : '', ones ? `${ones} one${ones === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
+  $('numberShow').innerHTML = `<b>${n}</b>${blocks(n, '#7be08f')}<span class="hint">${parts}</span>`;
+  say(String(n));
+});
+$('openNumbers').addEventListener('click', () => { audio(); openNumbers(); });
+$('closeNumbers').addEventListener('click', () => { $('numbers').hidden = true; hush(); });
 document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { audio(); say(' '); playGame(b.dataset.game); }));
 $('closePlanets').addEventListener('click', () => { $('planets').hidden = true; });
 $('openShips').addEventListener('click', () => { audio(); openShips(); });

@@ -165,3 +165,14 @@ body { background: #0d1033; }
 .coin.c20, .coin.c100 { background: var(--gold); width: calc(var(--u) * .6); height: calc(var(--u) * .6); }
 .blocks.big .ten { width: calc(var(--u) * .12); height: calc(var(--u) * 1.2); }
 .blocks.big .one { width: calc(var(--u) * .12); height: calc(var(--u) * .12); }
+
+/* the hundred chart */
+#numbers .board { width: min(94vw, 620px, max(74vh, 420px)); grid-template-rows: auto auto minmax(0, 1fr); }
+#numberShow { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 76px; --u: 62px; }
+#numberShow b { font-size: 46px; line-height: 1; min-width: 1.6em; text-align: center; }
+#numberShow .hint { font-weight: 500; font-size: 15px; }
+#numberGrid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; overflow-y: auto; touch-action: pan-y; }
+#numberGrid .num { aspect-ratio: 1; min-width: 0; font-size: clamp(13px, 3.2vw, 22px); font-weight: 700; color: var(--ink); background: #fff;
+  border: 2px solid var(--ink); border-radius: 8px; }
+#numberGrid .num:nth-child(10n) { background: #fff3c9; }
+#numberGrid .num.on { background: var(--gold); box-shadow: 0 0 0 3px var(--ink); }
