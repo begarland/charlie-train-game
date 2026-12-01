@@ -457,8 +457,10 @@ async function askQuestion(my, q) {
   }
   $('choices').hidden = true;
   sfx.win();
-  say(q.cheer || `Yes! ${NUMBER_WORDS[q.answer] || q.answer}`);
+  // Let the whole sentence finish ("Thank you for seven space coins!") before the next question starts talking.
+  const cheered = say(q.cheer || `Yes! ${NUMBER_WORDS[q.answer] || q.answer}`);
   if (q.after) await q.after();
+  await cheered;
   return wrong;
 }
 
@@ -553,7 +555,7 @@ async function play(startPlanet) {
     const launched = fuel >= FUEL_TO_LAUNCH;
     const saved = report(q, wrong, launched);
     renderFuel(); sfx.fuel(fuel);
-    await wait(1300);
+    await wait(700);
     if (!alive(my)) return;
     if (launched) { await launch(my, saved); if (!alive(my)) return; }
   }
@@ -582,7 +584,7 @@ async function playGame(kind) {
     fuel++;
     const saved = report(q, wrong, false, kind);
     renderFuel(); sfx.fuel(fuel);
-    await wait(1300);
+    await wait(700);
     if (!alive(my)) return;
     if (kind === 'shop') {
       // Count the answer toward the next shop level, and move up the moment it opens.

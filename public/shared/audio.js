@@ -43,8 +43,17 @@ export const chosenVoice = () => { const all = englishVoices(); return all.find(
 export const setVoice = uri => store.set(VOICE_KEY, uri);
 if ('speechSynthesis' in window) speechSynthesis.getVoices(); // some browsers only load the list after it is first asked for
 
+// Every way of speaking returns a promise that settles when the words have finished, so a game can
+// wait for a sentence to end before moving on. A time limit covers devices that never report the end.
+const spokenFor = text => Math.min(9000, 900 + text.length * 95);
 function deviceSay(text) {
-  if (!('speechSynthesis' in window)) return;
+  if (!('speechSynthesis' in window)) return Promise.resolve();
+  return new Promise(resolve => {
+    setTimeout(resolve, spokenFor(text));
+    deviceSpeak(text, resolve);
+  });
+}
+function deviceSpeak(text, done) {
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -52,8 +61,9 @@ function deviceSay(text) {
     u.lang = 'en-US';
     try { if (voice) { u.voice = voice; u.lang = voice.lang; } } catch {} // if a voice cannot be used, speak with the default one
     u.rate = .9; u.pitch = 1;
+    u.onend = u.onerror = done;
     speechSynthesis.speak(u);
-  } catch {}
+  } catch { done(); }
 }
 
 // When the server has a natural voice set up, phrases are fetched as recordings and played;
@@ -82,9 +92,10 @@ export async function say(text) {
     if (mine !== turn) return;            // something newer was said while this loaded
     const src = a.createBufferSource(); src.buffer = buffer; src.connect(a.destination); src.start();
     speaking = src;
+    await wait(buffer.duration * 1000 + 100);
   } catch {
     phraseClips.delete(phrase);
-    if (mine === turn) deviceSay(phrase);
+    if (mine === turn) await deviceSay(phrase);
   }
 }
 export function hush() { stopSpeaking(); }
