@@ -153,6 +153,39 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .choice.dice { font-size: min(calc(var(--u) * .5), 11vh); background: var(--gold); animation: hop 1s ease-in-out infinite; }
 .choice.dice.rolling { animation: spin .35s linear infinite; }
 .choice.right { box-shadow: 0 0 0 calc(var(--u) * .05) var(--gold); }
+/* --- train depot: a yard of sidings, one small word train on each --- */
+#app.depot-mode #train, #app.depot-mode .track, #app.depot-mode #stars { display: none; }
+#sidings { --du: min(calc(40vw / (var(--len, 3) + 2.6)), 11vh);
+  position: absolute; z-index: 2; top: calc(max(3%, 10px) + var(--u) * 1.02); bottom: 3%;
+  left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-rows: auto 1fr; gap: 8px; }
+#lenTabs { display: flex; gap: 8px; justify-content: center; }
+#lenTabs button { padding: 4px 14px; border-radius: 99px; background: var(--paper); border: 3px solid var(--ink); font-size: clamp(14px, 2.6vh, 20px); }
+#lenTabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+#tracks { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 4px 18px; min-height: 0;
+  background: #d9cfba; border: 4px solid var(--ink); border-radius: 22px; padding: 8px 16px; }
+.siding { position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; min-height: 0;
+  padding-bottom: calc(var(--du) * .16);
+  background: repeating-linear-gradient(90deg, var(--tie) 0 calc(var(--du) * .1), transparent 0 calc(var(--du) * .3)) left bottom / 100% calc(var(--du) * .12) no-repeat; }
+.siding::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--du) * .12); height: calc(var(--du) * .05); background: var(--rail); }
+.minitrain { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: calc(var(--du) * .08);
+  transition: transform .9s cubic-bezier(.6, 0, .9, .5); animation: rollin .8s cubic-bezier(.2, .7, .3, 1); }
+@keyframes rollin { from { transform: translateX(-60vw); } }
+.minitrain.leaving { transform: translateX(110vw); }
+.minitrain.wiggle { animation: wiggle .4s; }
+.minitrain.glow .mcar { box-shadow: 0 0 0 calc(var(--du) * .08) var(--gold); }
+.mcar { position: relative; width: calc(var(--du) * var(--w, 1)); height: calc(var(--du) * .8); margin-bottom: calc(var(--du) * .14);
+  display: grid; place-items: center; box-sizing: border-box; font-size: calc(var(--du) * .58); line-height: 1;
+  background: var(--c, #ffd166); border: calc(var(--du) * .05) solid var(--ink); border-radius: calc(var(--du) * .16); }
+.mcar::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: calc(var(--du) * -.2); height: calc(var(--du) * .24);
+  background: radial-gradient(circle at 18% 50%, var(--ink) 0 calc(var(--du) * .11), transparent calc(var(--du) * .12)),
+              radial-gradient(circle at 82% 50%, var(--ink) 0 calc(var(--du) * .11), transparent calc(var(--du) * .12)); }
+.mengine { width: calc(var(--du) * 1.3); flex: none; }
+.mengine svg { display: block; width: 100%; height: auto; overflow: visible; }
+@media (max-aspect-ratio: 1/1) {
+  #sidings { --du: min(calc(80vw / (var(--len, 3) + 2.6)), 6.5vh); }
+  #tracks { grid-template-columns: 1fr; }
+}
 #choices { position: absolute; left: 0; right: 0; bottom: 2.5%; z-index: 2; display: flex; justify-content: center;
   gap: calc(var(--u) * .2); padding: 0 16px; }
 .choice { min-width: calc(var(--u) * .8); height: min(calc(var(--u) * .62), 15vh); padding: 0 calc(var(--u) * .16);
@@ -233,6 +266,10 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   </button>
 
   <div id="train" class="off-left"></div>
+  <div id="sidings" hidden>
+    <div id="lenTabs" role="group" aria-label="How long the words are"></div>
+    <div id="tracks"></div>
+  </div>
   <div id="choices" hidden></div>
   <div id="stars" aria-label="Trains finished"></div>
 
@@ -264,6 +301,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
       <div class="modes">
         <button data-play="build"><span>🧩</span>Build it</button>
         <button data-play="missing"><span>❓</span>Missing car</button>
+        <button data-play="depot"><span>🚉</span>Train depot</button>
         <button data-play="yard"><span>🎨</span>Train yard</button>
         <button class="extra" id="openDepot"><span>🚂</span>My engines</button>
         <button class="extra" id="openRailway"><span>🗺️</span>My railway</button>

@@ -3,6 +3,7 @@
 //   build   - put shuffled cars in order
 //   missing - choose and trace the missing car
 //   yard    - free play: trace any letter onto any car
+//   depot   - a yard full of word trains: listen, then find the right one
 import { LETTERS } from './letters.js';
 
 // ---------- look and rewards ----------
@@ -544,7 +545,113 @@ $('letters').addEventListener('click', e => {
 });
 $('closePicker').addEventListener('click', () => pending?.what === 'letter' && pending.resolve(null));
 
-const PLAY = { swap: playSwap, build: playBuild, missing: playMissing, yard: playYard };
+// ---------- game: the train depot (find the word you hear) ----------
+// Every word from the family's word trains, grouped by how many letters it has.
+function depotWords() {
+  const byLength = new Map();
+  for (const train of G.trains) {
+    if ((train.kind || 'word') !== 'word') continue;
+    for (const [word, emoji] of train.words) {
+      if (!byLength.has(word.length)) byLength.set(word.length, new Map());
+      const seen = byLength.get(word.length);
+      if (!seen.has(word) || seen.get(word) === '🚂') seen.set(word, emoji); // keep a real picture over the default one
+    }
+  }
+  return new Map([...byLength].filter(([, words]) => words.size >= 3).sort((a, b) => a[0] - b[0]));
+}
+function miniTrain(word, slot) {
+  const livery = LIVERIES[slot % LIVERIES.length];
+  const el = document.createElement('button');
+  el.className = 'minitrain';
+  el.dataset.word = word;
+  el.setAttribute('aria-label', 'Train ' + word);
+  carsOf(word, 'word').forEach((label, i) => {
+    const car = document.createElement('span');
+    car.className = 'mcar'; car.textContent = show(label);
+    car.style.setProperty('--c', livery.cars[i % livery.cars.length]);
+    car.style.setProperty('--w', carWidth(label));
+    el.append(car);
+  });
+  const eng = document.createElement('span');
+  eng.className = 'mengine'; eng.innerHTML = engineSvg();
+  eng.style.setProperty('--eng', livery.eng); eng.style.setProperty('--eng-dark', livery.dark);
+  el.append(eng);
+  return el;
+}
+async function playDepot(wanted) {
+  const my = begin('depot');
+  kind = 'word';
+  lower = G.kid.letterCase === 'lower' || (G.kid.letterCase === 'both' && Math.random() < .5);
+  const groups = depotWords();
+  if (!groups.size) { goHome(); return; }
+  const len = groups.has(wanted) ? wanted : groups.has(store.get('wt.depot', 0)) ? store.get('wt.depot', 0) : [...groups.keys()][0];
+  store.set('wt.depot', len);
+  const pictures = groups.get(len);
+  // Letter-count tabs: each one is its own yard.
+  const tabs = $('lenTabs');
+  tabs.textContent = '';
+  if (groups.size > 1) for (const n of groups.keys()) {
+    const b = document.createElement('button');
+    b.textContent = `${n} letters`; b.setAttribute('aria-pressed', n === len);
+    b.addEventListener('click', () => { if (n !== len) playDepot(n); });
+    tabs.append(b);
+  }
+  // Fill up to six sidings. Words from the same train go in together, so look-alikes share the yard.
+  const pool = shuffle(G.trains.filter(t => (t.kind || 'word') === 'word')).flatMap(t => t.words.map(w => w[0]))
+    .filter((w, i, all) => w.length === len && all.indexOf(w) === i);
+  const parked = pool.splice(0, Math.min(6, pool.length));
+  const tracks = $('tracks');
+  tracks.textContent = '';
+  $('sidings').style.setProperty('--len', len);
+  shuffle(parked.map((w, i) => i)).forEach(i => {
+    const siding = document.createElement('div');
+    siding.className = 'siding'; siding.dataset.slot = i;
+    siding.append(miniTrain(parked[i], i));
+    tracks.append(siding);
+  });
+  $('sidings').hidden = false;
+  sfx.toot();
+  await wait(900);
+  let last = null, found = 0;
+  while (alive(my)) {
+    const target = pick(parked.filter(w => w !== last));
+    last = target;
+    setQuestion(pictures.get(target), 'Find it!');
+    signText = 'Find ' + target;
+    say('Find ' + target.toLowerCase());
+    let wrongTaps = 0;
+    for (;;) {
+      const el = await waitFor('siding', { expect: target });
+      if (!alive(my) || el === null) return;
+      if (el.dataset.word === target) break;
+      wiggle(el); sfx.boop(); wrongTaps++;
+      // Help arrives in steps: first the word to match, then the train itself lights up.
+      if (wrongTaps === 2) { setSign(pictures.get(target), carsOf(target, 'word'), { speak: 'Find ' + target }); say('Find ' + target.toLowerCase()); }
+      if (wrongTaps >= 4) tracks.querySelector(`[data-word="${target}"]`)?.classList.add('glow');
+    }
+    const train = tracks.querySelector(`[data-word="${target}"]`);
+    const slot = parked.indexOf(target);
+    report({ from: target, to: target, letter: '', wrongTaps, trainKey: 'depot:' + len });
+    setSign(pictures.get(target), carsOf(target, 'word'), { done: true, speak: target });
+    sfx.toot();
+    train.classList.remove('glow'); train.classList.add('leaving');
+    if (++found % 5 === 0) confetti();
+    await wait(700);
+    if (!alive(my)) return;
+    say(target.toLowerCase());
+    await wait(1100);
+    if (!alive(my)) return;
+    // A new train rolls onto the empty siding (or the same word comes back if the yard has no more).
+    if (pool.length) { pool.push(target); parked[slot] = pool.shift(); }
+    train.replaceWith(miniTrain(parked[slot], slot));
+  }
+}
+$('tracks').addEventListener('click', e => {
+  const el = e.target.closest('.minitrain');
+  if (el && pending?.what === 'siding' && !el.classList.contains('leaving')) { audio(); pending.resolve(el); }
+});
+
+const PLAY = { swap: playSwap, build: playBuild, missing: playMissing, yard: playYard, depot: playDepot };
 
 // Starts a game: leaves whatever was running and sets up the corner buttons.
 function begin(newMode) {
@@ -552,9 +659,10 @@ function begin(newMode) {
   if (pending) pending.resolve(null);
   mode = newMode;
   closeTrace();
-  for (const id of ['choices', 'picker', 'depot', 'railway', 'start']) $(id).hidden = true;
+  for (const id of ['choices', 'picker', 'depot', 'railway', 'start', 'sidings']) $(id).hidden = true;
+  app.classList.toggle('depot-mode', mode === 'depot');
   $('addCar').hidden = mode !== 'yard';
-  $('skip').hidden = mode === 'yard';
+  $('skip').hidden = mode === 'yard' || mode === 'depot';
   $('home').hidden = false;
   clearHint();
   return run;
@@ -565,7 +673,8 @@ function goHome() {
   mode = null;
   closeTrace();
   try { speechSynthesis.cancel(); } catch {}
-  for (const id of ['choices', 'picker', 'depot', 'railway']) $(id).hidden = true;
+  for (const id of ['choices', 'picker', 'depot', 'railway', 'sidings']) $(id).hidden = true;
+  app.classList.remove('depot-mode');
   $('home').hidden = $('addCar').hidden = true;
   renderHome();
   $('start').hidden = false;
@@ -830,7 +939,7 @@ document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click'
 }));
 $('home').addEventListener('click', goHome);
 $('skip').addEventListener('click', async () => {
-  if (!mode || mode === 'yard') return;
+  if (!mode || mode === 'yard' || mode === 'depot') return;
   const next = PLAY[mode];
   const my = begin(mode);
   await depart(my);

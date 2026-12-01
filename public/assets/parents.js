@@ -121,7 +121,7 @@ async function showStats(id) {
       </table></div>` : '<p class="muted">None so far. Every car was picked first try.</p>'}</div>
       <div><h3>Games played</h3><div class="scroll"><table>
         <tr><th>Game</th><th class="num">Words</th></tr>
-        ${s.modes.map(m => `<tr><td>${{ swap: 'Swap a car', build: 'Build it', missing: 'Missing car', math: 'Math questions' }[m.mode] || esc(m.mode)}</td><td class="num">${m.words}</td></tr>`).join('')}
+        ${s.modes.map(m => `<tr><td>${{ swap: 'Swap a car', build: 'Build it', missing: 'Missing car', math: 'Math questions', depot: 'Train depot' }[m.mode] || esc(m.mode)}</td><td class="num">${m.words}</td></tr>`).join('')}
       </table></div></div>
       <div><h3>Letters traced</h3><div class="scroll"><table>
         <tr><th>Letter</th><th class="num">Times</th><th class="num">Average time</th></tr>
