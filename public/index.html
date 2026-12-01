@@ -81,7 +81,9 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 
 /* --- top corner buttons --- */
 .corner { position: absolute; top: max(3%, 10px); display: flex; gap: 10px; align-items: center; }
-.corner.left { left: max(16px, env(safe-area-inset-left, 0px)); font-size: calc(var(--u) * .2); }
+/* Stars sit on the grass under the train, out of the sign's way. */
+#stars { position: absolute; left: 0; right: 0; bottom: 5%; text-align: center; font-size: min(calc(var(--u) * .22), 6vh); line-height: 1; pointer-events: none; }
+#choices:not([hidden]) + #stars { display: none; }
 .corner.right { right: max(16px, env(safe-area-inset-right, 0px)); }
 .chip { min-width: 48px; height: 48px; padding: 0 12px; border-radius: 99px; background: var(--paper);
   border: 3px solid var(--ink); font-size: 22px; display: grid; place-items: center; }
@@ -147,6 +149,10 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .car.selected { translate: 0 calc(var(--u) * -.12); box-shadow: 0 0 0 calc(var(--u) * .05) var(--gold); }
 #sign .word.sentence { letter-spacing: .02em; font-size: calc(var(--u) * .42); }
 #sign .word.sentence span + span { margin-left: .35em; }
+#sign .word.question { font-size: calc(var(--u) * .3); letter-spacing: 0; white-space: normal; max-width: 62vw; line-height: 1.15; text-align: left; }
+.choice.dice { font-size: min(calc(var(--u) * .5), 11vh); background: var(--gold); animation: hop 1s ease-in-out infinite; }
+.choice.dice.rolling { animation: spin .35s linear infinite; }
+.choice.right { box-shadow: 0 0 0 calc(var(--u) * .05) var(--gold); }
 #choices { position: absolute; left: 0; right: 0; bottom: 2.5%; z-index: 2; display: flex; justify-content: center;
   gap: calc(var(--u) * .2); padding: 0 16px; }
 .choice { min-width: calc(var(--u) * .8); height: min(calc(var(--u) * .62), 15vh); padding: 0 calc(var(--u) * .16);
@@ -215,7 +221,6 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   <div class="ground"></div>
   <div class="track"></div>
 
-  <div class="corner left" id="stars" aria-label="Trains finished"></div>
   <div class="corner right">
     <span class="chip" id="trialTag" hidden>Trial: not saved</span>
     <button class="chip" id="addCar" aria-label="Add a car" hidden>➕</button>
@@ -229,6 +234,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 
   <div id="train" class="off-left"></div>
   <div id="choices" hidden></div>
+  <div id="stars" aria-label="Trains finished"></div>
 
   <div id="trace" hidden>
     <div class="board">

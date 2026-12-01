@@ -21,6 +21,8 @@ const SETTINGS = [
   ['letterCase', 'letter_case', 'Letters', { upper: 'CAPITALS', lower: 'small letters', both: 'a mix of both' }],
   ['speak', 'speak', 'Voice says', { names: 'letter names', sounds: 'letter sounds', both: 'names and sounds' }],
   ['traceLevel', 'trace_level', 'Tracing', { easy: 'easy', medium: 'medium', strict: 'strict', auto: 'gets stricter over time' }],
+  ['math', 'math', 'Math breaks', { off: 'off', some: 'every 3rd word', lots: 'every 2nd word' }],
+  ['hints', 'hints', 'Hints', { adaptive: 'slow down if overused', quick: 'always quick' }],
 ];
 
 async function load() {
@@ -106,6 +108,7 @@ async function showStats(id) {
       <div class="tile"><b>${s.totals.trains}</b><span>Trains finished</span></div>
       <div class="tile"><b>${s.totals.days}</b><span>Days played</span></div>
       <div class="tile"><b>${when(s.totals.last_played)}</b><span>Last played</span></div>
+      ${s.totals.math_asked ? `<div class="tile"><b>${s.totals.math_first_try} of ${s.totals.math_asked}</b><span>Math right first try</span></div>` : ''}
     </div>
     <div class="cols">
       <div><h3>Recent days</h3><div class="scroll"><table>
@@ -118,7 +121,7 @@ async function showStats(id) {
       </table></div>` : '<p class="muted">None so far. Every car was picked first try.</p>'}</div>
       <div><h3>Games played</h3><div class="scroll"><table>
         <tr><th>Game</th><th class="num">Words</th></tr>
-        ${s.modes.map(m => `<tr><td>${{ swap: 'Swap a car', build: 'Build it', missing: 'Missing car' }[m.mode] || esc(m.mode)}</td><td class="num">${m.words}</td></tr>`).join('')}
+        ${s.modes.map(m => `<tr><td>${{ swap: 'Swap a car', build: 'Build it', missing: 'Missing car', math: 'Math questions' }[m.mode] || esc(m.mode)}</td><td class="num">${m.words}</td></tr>`).join('')}
       </table></div></div>
       <div><h3>Letters traced</h3><div class="scroll"><table>
         <tr><th>Letter</th><th class="num">Times</th><th class="num">Average time</th></tr>

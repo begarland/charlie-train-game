@@ -183,7 +183,7 @@ function setSign(emoji, cars, { highlight = -1, done = false, speak = null } = {
     if (i === highlight) span.className = 'new';
     word.append(span);
   });
-  word.classList.toggle('sentence', kind === 'sentence' && mode !== 'yard');
+  word.className = 'word' + (kind === 'sentence' && mode !== 'yard' ? ' sentence' : '');
   signEl.classList.toggle('done', done);
   signEl.classList.remove('pop'); void signEl.offsetWidth; signEl.classList.add('pop');
   signText = speak ?? cars.join(kind === 'sentence' ? ' ' : '');
@@ -266,17 +266,19 @@ async function playSwap() {
     let wrongTaps = 0, hinted = false, traceMs = null;
     signStep(to);
     say('Make ' + to.text.toLowerCase());
-    const hint = () => { hintCar(d); signStep(to, { highlight: d }); };
+    let helped = false;
+    const hint = () => { if (!helped) { helped = true; hintCar(d); signStep(to, { highlight: d }); } };
     while (traceMs === null) {
-      const timer = setTimeout(() => { if (alive(my)) { hinted = true; hint(); } }, 9000);
+      const timer = helped ? 0 : setTimeout(() => { if (alive(my)) { hinted = true; hint(); } }, hintDelay());
       const i = await waitFor('car', { timer, expect: d });
       if (!alive(my) || i === null) return;
-      if (i !== d) { wiggle(carAt(i)); sfx.boop(); wrongTaps++; hint(); continue; }
+      if (i !== d) { wiggle(carAt(i)); sfx.boop(); wrongTaps++; if (wrongTaps >= wrongTapsForHint()) hint(); continue; }
       clearHint();
       traceMs = await trace(to.cars[d]);
       if (!alive(my)) return;
     }
     setCar(d, to.cars[d]);
+    noteHint(helped);
     const trainDone = s === steps.length - 2;
     const saved = report({ from: from.text, to: to.text, letter: to.cars[d], wrongTaps, hinted, traceMs, trainDone });
     signStep(to, { done: true });
@@ -289,7 +291,93 @@ async function playSwap() {
     await wait(1700);
     if (!alive(my)) return;
     if (trainDone) return finishTrain(my, saved);
+    await mathBreak(my, to, s + 1, steps.length - 1);
   }
+}
+
+// Hints get slower each time one is used, and quicker again after a word made without help,
+// so waiting for the flash stops being the fastest way through.
+const HINT_SECONDS = [9, 15, 25, 40, 60];
+let hintLevel = 0;
+const adaptiveHints = () => G.kid.hints !== 'quick';
+const hintDelay = () => HINT_SECONDS[adaptiveHints() ? hintLevel : 0] * 1000;
+const wrongTapsForHint = () => adaptiveHints() ? Math.min(3, 1 + hintLevel) : 1;
+function noteHint(used) {
+  hintLevel = used ? Math.min(HINT_SECONDS.length - 1, hintLevel + 1) : Math.max(0, hintLevel - 1);
+  store.set('wt.hint.' + G.kid.id, hintLevel);
+}
+
+// ---------- math breaks between words ----------
+// Quick, easy questions about the word just made. They only ever come between words, never in the middle of one.
+const MATH_EVERY = { some: 3, lots: 2 };
+const OTHER_WORDS = ['I', 'GO', 'TRAIN', 'ROCKET', 'BANANA', 'ELEPHANT'];
+let sinceMath = 0;
+function mathQuestions(step, made, total) {
+  const word = step.text, letters = word.replace(/ /g, '').length, spoken = word.toLowerCase();
+  const qs = [];
+  if (kind === 'sentence') qs.push({ ask: 'How many words?', say: 'How many words are on the train?', answer: step.cars.length });
+  else if (step.cars.length !== letters) qs.push({ ask: 'How many cars?', say: 'How many cars are on the train?', answer: step.cars.length });
+  else qs.push({ ask: 'How many letters?', say: `How many letters are in ${spoken}?`, answer: letters });
+  if (kind === 'word') {
+    qs.push({ ask: 'How many vowels? A E I O U', say: `How many vowels are in ${spoken}? The vowels are A, E, I, O, U.`,
+      answer: [...word].filter(ch => 'AEIOU'.includes(ch)).length });
+    const other = pick(OTHER_WORDS.filter(w => w.length !== letters));
+    qs.push({ ask: 'Which word is longer?', say: `Which word is longer: ${spoken}, or ${other.toLowerCase()}?`,
+      answer: other.length > letters ? other : word, choices: shuffle([word, other]) });
+  }
+  if (total - made >= 1 && total <= 10)
+    qs.push({ ask: `You made ${made}. The train needs ${total}. How many more?`,
+      say: `You made ${made}. The train needs ${total}. How many more?`, answer: total - made });
+  const n = 1 + Math.floor(Math.random() * 5);
+  qs.push({ pic: step.emoji.repeat(n), ask: 'How many?', say: 'How many pictures can you count?', answer: n });
+  return qs;
+}
+function numberChoices(answer) {
+  const near = shuffle([answer - 2, answer - 1, answer + 1, answer + 2].filter(n => n >= 0)).slice(0, 2);
+  return [answer, ...near].sort((a, b) => a - b);
+}
+function setQuestion(pic, text) {
+  signEl.querySelector('.pic').textContent = pic;
+  const word = signEl.querySelector('.word');
+  word.textContent = text;
+  word.className = 'word question';
+  signEl.classList.remove('done', 'pop'); void signEl.offsetWidth; signEl.classList.add('pop');
+  signText = text;
+}
+async function mathBreak(my, step, made, total) {
+  const every = MATH_EVERY[G.kid.math];
+  if (!every || !alive(my) || ++sinceMath < every) return;
+  sinceMath = 0;
+  // He rolls the dice himself to start the bonus round.
+  const box = $('choices');
+  box.textContent = '';
+  const die = document.createElement('button');
+  die.className = 'choice dice'; die.textContent = '🎲'; die.setAttribute('aria-label', 'Roll the dice');
+  box.append(die); box.hidden = false;
+  setQuestion('⭐', 'Bonus round! Roll the dice.');
+  say('Bonus round! Roll the dice.');
+  if (await waitFor('dice', { expect: 'dice' }) === null || !alive(my)) return;
+  die.classList.add('rolling'); sfx.tick(4); sfx.tick(10);
+  await wait(700);
+  if (!alive(my)) return;
+  const q = pick(mathQuestions(step, made, total));
+  const answer = String(q.answer);
+  setQuestion(q.pic || '🔢', q.ask);
+  say(q.say);
+  showChoices(q.choices || numberChoices(q.answer).map(String));
+  let wrongTaps = 0;
+  for (;;) {
+    const choice = await waitFor('choice', { expect: answer });
+    if (!alive(my) || choice === null) return;
+    if (choice.label === answer) break;
+    wiggle(choice.el); sfx.boop(); wrongTaps++;
+    if (wrongTaps >= 2) box.querySelector(`[data-label="${answer}"]`)?.classList.add('right');
+  }
+  box.hidden = true;
+  report({ mode: 'math', from: step.text, to: step.text, letter: '', wrongTaps });
+  sfx.win();
+  say('Yes! ' + answer.toLowerCase());
+  await wait(1600);
 }
 
 // ---------- game: build the train ----------
@@ -319,6 +407,7 @@ async function playBuild() {
     await wait(1700);
     if (!alive(my)) return;
     if (trainDone) return finishTrain(my, saved);
+    await mathBreak(my, step, s + 1, todo.length);
   }
 }
 function swapCars(i, j) {
@@ -358,8 +447,9 @@ async function playMissing() {
     say(step.text.toLowerCase());
     let wrongTaps = 0, traceMs = null;
     hintCar(gap);
+    showChoices(shuffle([label, ...distractors(label)]));
     while (traceMs === null) {
-      showChoices(shuffle([label, ...distractors(label)]));
+      $('choices').hidden = false;
       const choice = await waitFor('choice', { expect: label });
       if (!alive(my) || choice === null) return;
       if (choice.label !== label) { wiggle(choice.el); sfx.boop(); wrongTaps++; continue; }
@@ -379,6 +469,7 @@ async function playMissing() {
     await wait(1700);
     if (!alive(my)) return;
     if (trainDone) return finishTrain(my, saved);
+    await mathBreak(my, step, s + 1, todo.length);
   }
 }
 function showChoices(labels) {
@@ -393,7 +484,10 @@ function showChoices(labels) {
 }
 $('choices').addEventListener('click', e => {
   const el = e.target.closest('.choice');
-  if (el && pending?.what === 'choice') { audio(); pending.resolve({ label: el.dataset.label, el }); }
+  if (!el || !pending) return;
+  audio();
+  if (pending.what === 'choice') pending.resolve({ label: el.dataset.label, el });
+  else if (pending.what === 'dice' && el.classList.contains('dice')) pending.resolve(true);
 });
 
 // ---------- game: the train yard (free play) ----------
@@ -776,6 +870,7 @@ async function boot() {
   $('trialTag').hidden = !G.trial;
   $('exit').hidden = !data.canExit;
   $('parentsLink').hidden = data.canExit;
+  hintLevel = Math.min(HINT_SECONDS.length - 1, store.get('wt.hint.' + data.kid.id, 0) | 0);
   applyLivery(data.kid.livery);
   renderStars();
   renderHome();
@@ -794,5 +889,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // Lets an automated check see what the game is waiting for.
 window.__wordTrain = {
   get trace() { return tr; },
-  get state() { return { mode, trainIdx, stars, waiting: pending?.what || null, expect: pending?.expect, order: pending?.order, tracing: !!tr }; },
+  get state() { return { mode, trainIdx, stars, waiting: pending?.what || null, expect: pending?.expect, hintLevel, hintDelay: G.kid ? hintDelay() : null, order: pending?.order, tracing: !!tr }; },
 };
