@@ -87,7 +87,9 @@ function renderKids() {
         <div class="row"><span class="grow muted">${k.rocket_answers} answers · ${k.rocket_flights} rocket flights · on ${esc(planet.name)}</span>
           <button class="primary small" data-act="stats" data-game="rockets">See progress</button></div>
         <div class="settings">${pickList(k, 'rocketLevel', 'rocket_level', 'Rocket planet',
-          Object.fromEntries(state.planets.map((p, i) => [i, `${p.name}: ${p.skill}`])), 'wide')}</div>
+          Object.fromEntries(state.planets.map((p, i) => [i, `${p.name}: ${p.skill}`])), 'wide')}
+          ${pickList(k, 'shopLevel', 'shop_level', 'Space shop level',
+          Object.fromEntries(state.shopLevels.map((p, i) => [i, `${p.name}: ${p.skill}`])), 'wide')}</div>
         ${unlockEditor(k, 'rocketTiers', 'Rocket unlocks', state.ships, k.rocket_tiers || state.defaultShipTiers, 'Math Rockets answers')}
       </div>
 
@@ -146,7 +148,7 @@ $('kids').addEventListener('click', async e => {
 $('kids').addEventListener('change', async e => {
   const field = e.target.dataset?.setting; if (!field) return;
   const id = e.target.closest('[data-kid]').dataset.kid;
-  const value = e.target.type === 'checkbox' ? e.target.checked : field === 'rocketLevel' ? Number(e.target.value) : e.target.value;
+  const value = e.target.type === 'checkbox' ? e.target.checked : field === 'rocketLevel' || field === 'shopLevel' ? Number(e.target.value) : e.target.value;
   await api('kids/' + id, { method: 'PATCH', body: { [field]: value } });
 });
 document.addEventListener('click', async e => {

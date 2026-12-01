@@ -219,34 +219,74 @@ function numberPattern() {
   return { mode: 'pattern', label: `${seq[0]} by ${step}`, answer: String(answer), choices, ask: 'What comes next?',
     say: `What comes next? ${seq.slice(0, 4).join(', ')}.`, cheer: `Yes! ${word(answer)}`, stage: patternTiles(seq.slice(0, 4)) };
 }
-// Space shop: pay the price with space coins, or work out the change.
+// Space shop: pay the price with space coins, or work out the change. It has its own ladder of levels,
+// one new coin at a time (keep the order in step with SHOP_LEVELS in lib/rockets.js).
 const SHOP_ITEMS = [['🍪', 'cookie'], ['🧃', 'juice'], ['🍎', 'apple'], ['🧸', 'teddy'], ['🎈', 'balloon'], ['🍕', 'pizza'], ['🪀', 'yo-yo'], ['🛸', 'toy spaceship']];
-// For each planet: the highest price, and which coins are in the wallet.
-const SHOP_LEVELS = [[5, [1]], [10, [1]], [10, [1, 5]], [10, [1, 5]], [10, [1, 5]], [20, [1, 5, 10]], [100, [10, 50]], [50, [1, 5, 10]], [100, [1, 5, 10, 50]]];
+const COIN_NAMES = { 1: 'penny', 5: 'nickel', 10: 'dime', 25: 'quarter' };
+const SHOPS = [
+  { name: 'Penny shop', coin: 1, coins: [1], min: 1, max: 10, total: true },
+  { name: 'Nickel shop', coin: 5, coins: [1, 5], min: 5, max: 25, total: true },
+  { name: 'Dime shop', coin: 10, coins: [1, 5, 10], min: 10, max: 50 },
+  { name: 'Quarter shop', coin: 25, coins: [1, 5, 10, 25], min: 25, max: 100 },
+  { name: 'Change shop', coin: 25, coins: [1, 5, 10, 25], min: 5, max: 100, change: true },
+];
+let shopLevel = 0;                  // the level being played now
+const shopSeen = new Set();         // levels whose new coin has been introduced this visit
+const shopReached = () => G.trial ? SHOPS.length - 1 : Math.min(rockets.shopLevel || 0, SHOPS.length - 1);
 const coin = (value, attr) => `<button class="coin c${value}" ${attr}>${value}</button>`;
 function spaceShop() {
-  const level = Math.min(rockets.level, SHOP_LEVELS.length - 1);
-  const [max, coins] = SHOP_LEVELS[level];
-  const step = coins[0], [pic, name] = pick(SHOP_ITEMS);
-  const price = rand(1, max / step) * step;
-  // From Saturn on, some turns ask for the change instead.
-  if (level >= 5 && price < max && Math.random() < .35) {
-    const nice = [10, 20, 50, 100].filter(n => n > price && n <= max);
-    const paid = pick(nice.slice(0, 2));
+  const shop = SHOPS[shopLevel];
+  const [pic, name] = pick(SHOP_ITEMS);
+  const price = rand(shop.min, shop.max);
+  // In the change shop, half the turns ask for the change from a handful of quarters.
+  if (shop.change && price < 100 && Math.random() < .5) {
+    const paid = pick([25, 50, 75, 100].filter(n => n > price).slice(0, 2));
     const q = numeric('shop', `change ${paid}-${price}`, `<span class="big">${paid} − ${price}</span> How much change?`,
       `The ${name} costs ${price}. The alien pays ${paid}. How much change?`, paid - price,
-      `<div class="shelf"><span class="item">${pic}<b>${price}</b></span></div><span class="op">←</span>${coin(paid, 'disabled')}`);
+      `<span class="item">${pic}<b>${price}</b></span><span class="op">←</span><div class="paid">${coin(25, 'disabled').repeat(paid / 25)}</div>`);
     q.choices = bigChoices(paid - price);
     return q;
   }
   return { mode: 'shop', label: `pay ${price}`, answer: String(price),
     ask: `${pic} costs <span class="big">${price}</span> Pay with space coins`, say: `The ${name} costs ${price} space coins. Pay ${price}.`,
-    cheer: `Thank you for ${word(price)} space coin${price === 1 ? '' : 's'}!`, showTotal: level <= 4,
+    cheer: `Thank you for ${word(price)} space coin${price === 1 ? '' : 's'}!`, showTotal: !!shop.total,
     submit: 'Pay ✓', wrongSay: v => `That is ${v}. The price is ${price}.`,
     stage: `<div class="shop"><div class="row"><span class="item">${pic}<b>${price}</b></span>
         <div class="tray"><div id="tally" aria-label="Coins paid"></div><span class="total" id="total"></span></div></div>
-      <div class="wallet">${coins.map(c => coin(c, `data-add="${c}" aria-label="Add a ${c} coin"`)).join('')}</div></div>`,
-    tallyHtml: items => items.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map(([v, i]) => coin(v, `data-take="${i}" aria-label="Take back a ${v} coin"`)).join('') };
+      <div class="wallet">${shop.coins.map(c => coin(c, `data-add="${c}" aria-label="Add a space ${COIN_NAMES[c]}"`)).join('')}</div></div>`,
+    tallyHtml: items => items.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map(([v, i]) => coin(v, `data-take="${i}" aria-label="Take back a ${COIN_NAMES[v]}"`)).join('') };
+}
+// The row of shop levels at the top of the screen, and progress toward the next one.
+function renderShopTabs() {
+  const box = $('levelTabs');
+  box.textContent = '';
+  SHOPS.forEach((shop, i) => {
+    const locked = i > shopReached();
+    const b = document.createElement('button');
+    b.className = 'level'; b.disabled = locked; b.dataset.shop = i;
+    b.setAttribute('aria-pressed', i === shopLevel);
+    b.setAttribute('aria-label', shop.name + (locked ? ', locked' : ''));
+    b.innerHTML = locked ? '🔒' : shop.change ? '💱' : `<i class="coin c${shop.coin}">${shop.coin}</i>`;
+    b.addEventListener('click', () => { if (i !== shopLevel) { shopLevel = i; playGame('shop'); } });
+    box.append(b);
+  });
+  if (!G.trial && shopLevel === shopReached() && shopLevel < SHOPS.length - 1) {
+    const goal = document.createElement('span');
+    goal.className = 'goal'; goal.textContent = `⭐ ${Math.min(rockets.shopDone || 0, rockets.shopNeed)} / ${rockets.shopNeed}`;
+    box.append(goal);
+  }
+  box.hidden = false;
+}
+// The first time a level is opened, meet its new coin.
+async function introduceCoin(my) {
+  const shop = SHOPS[shopLevel];
+  if (shopSeen.has(shopLevel)) return;
+  shopSeen.add(shopLevel);
+  $('choices').hidden = true;
+  $('stage').innerHTML = shop.change ? `<div class="paid">${shop.coins.map(c => coin(c, 'disabled')).join('')}</div>` : `<button class="coin huge c${shop.coin}" disabled>${shop.coin}</button>`;
+  if (shop.change) setAsk('The change shop! Pay, or work out the change.', 'Welcome to the change shop. Sometimes you pay. Sometimes you work out the change.');
+  else setAsk(`A space ${COIN_NAMES[shop.coin]} is worth <span class="big">${shop.coin}</span>`, `This is a space ${COIN_NAMES[shop.coin]}. It is worth ${shop.coin}.`);
+  await wait(3600);
 }
 
 // Number builder: make the number from bars of ten and single blocks.
@@ -293,7 +333,8 @@ function waitFor(what, extra = {}) {
 function report(q, wrongTaps, launched, activity) {
   if (G.trial) return Promise.resolve(null);
   answered();
-  return reporter.send({ kid: G.kid.id, game: 'rockets', planet, activity, mode: q.mode, from: q.label, to: q.answer, wrongTaps, launched });
+  return reporter.send({ kid: G.kid.id, game: 'rockets', planet, activity, shopLevel: activity === 'shop' ? shopLevel : undefined,
+    mode: q.mode, from: q.label, to: q.answer, wrongTaps, launched });
 }
 const tracer = createTracer({ tolerance: () => ({ easy: 15, medium: 11, strict: 8 }[G.kid.traceLevel] || 15), onHear: word => say(word.toLowerCase()) });
 
@@ -490,7 +531,7 @@ async function play(startPlanet) {
   const my = ++run;
   if (pending) pending.resolve(null);
   playing = true;
-  for (const id of ['start', 'planets', 'ships', 'numbers', 'choices']) $(id).hidden = true;
+  for (const id of ['start', 'planets', 'ships', 'numbers', 'choices', 'levelTabs']) $(id).hidden = true;
   $('home').hidden = false;
   setPlanet(startPlanet);
   fuel = 0; renderFuel();
@@ -522,21 +563,42 @@ async function playGame(kind) {
   const my = ++run;
   if (pending) pending.resolve(null);
   playing = true;
-  for (const id of ['start', 'planets', 'ships', 'choices']) $(id).hidden = true;
+  for (const id of ['start', 'planets', 'ships', 'numbers', 'choices', 'levelTabs']) $(id).hidden = true;
   $('home').hidden = false;
   setPlanet(Math.min(rockets.level, PLANETS.length - 1));
   $('planetName').textContent = GAMES[kind].name;
   fuel = 0; renderFuel();
   $('rocket').classList.remove('liftoff', 'landing');
+  if (kind === 'shop') {
+    shopLevel = Math.min(shopLevel, shopReached());
+    renderShopTabs();
+    await introduceCoin(my);
+    if (!alive(my)) return;
+  }
   while (alive(my)) {
     const q = GAMES[kind].make();
     const wrong = await askQuestion(my, q);
     if (wrong === null) return;
     fuel++;
-    report(q, wrong, false, kind);
+    const saved = report(q, wrong, false, kind);
     renderFuel(); sfx.fuel(fuel);
     await wait(1300);
     if (!alive(my)) return;
+    if (kind === 'shop') {
+      // Count the answer toward the next shop level, and move up the moment it opens.
+      const before = shopReached();
+      const result = await saved;
+      if (!alive(my)) return;
+      if (result?.rockets) rockets = { ...result.rockets, answers: Math.max(result.rockets.answers, rockets.answers) };
+      else if (!G.trial && shopLevel === before) rockets.shopDone = (rockets.shopDone || 0) + 1;
+      if (shopReached() > before) {
+        shopLevel = shopReached();
+        toast(`🎉 New shop: ${SHOPS[shopLevel].name}!`); confetti(app, ['⭐', '🪙', '✨']);
+        renderShopTabs();
+        await introduceCoin(my);
+        if (!alive(my)) return;
+      } else renderShopTabs();
+    }
     if (fuel >= FUEL_TO_LAUNCH) { await launch(my, null); if (!alive(my)) return; $('planetName').textContent = GAMES[kind].name; }
   }
 }
@@ -574,7 +636,7 @@ function goHome() {
   if (pending) pending.resolve(null);
   playing = false;
   tracer.close(); hush();
-  $('choices').hidden = $('home').hidden = true;
+  $('choices').hidden = $('home').hidden = $('levelTabs').hidden = true;
   $('stage').textContent = '';
   renderHome();
   $('start').hidden = false;
@@ -638,6 +700,7 @@ async function boot() {
   Object.assign(G, { kid: data.kid, trial: data.trial, canExit: data.canExit });
   useCloudVoice(data.cloudVoice);
   if (data.rockets) rockets = { ...rockets, ...data.rockets };
+  shopLevel = shopReached();
   if (G.trial) rockets.answers = 0;
   $('trialTag').hidden = !G.trial;
   $('exit').hidden = !data.canExit;
@@ -655,5 +718,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // Lets an automated check see what the game is waiting for.
 window.__rockets = {
   get trace() { return tracer.state; },
-  get state() { return { playing, planet, fuel, level: rockets.level, flights: rockets.flights, answers: rockets.answers, ship: ship.id, waiting: pending?.what || null, expect: pending?.expect, tracing: !!tracer.state }; },
+  get state() { return { playing, planet, fuel, level: rockets.level, shopLevel, shopReached: rockets.shopLevel, shopDone: rockets.shopDone, flights: rockets.flights, answers: rockets.answers, ship: ship.id, waiting: pending?.what || null, expect: pending?.expect, tracing: !!tracer.state }; },
 };

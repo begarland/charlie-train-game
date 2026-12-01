@@ -176,3 +176,22 @@ body { background: #0d1033; }
   border: 2px solid var(--ink); border-radius: 8px; }
 #numberGrid .num:nth-child(10n) { background: #fff3c9; }
 #numberGrid .num.on { background: var(--gold); box-shadow: 0 0 0 3px var(--ink); }
+
+/* space shop: the four coins, and the row of shop levels */
+.coin.c1 { background: #e8a86b; }
+.coin.c5 { background: #d7dbe6; width: calc(var(--u) * .5); height: calc(var(--u) * .5); }
+.coin.c10 { background: #eef0f6; width: calc(var(--u) * .4); height: calc(var(--u) * .4); }
+.coin.c25 { background: #cfd4e2; width: calc(var(--u) * .58); height: calc(var(--u) * .58); border-width: 4px; }
+#tally .coin.c5 { width: calc(var(--u) * .36); height: calc(var(--u) * .36); }
+#tally .coin.c10 { width: calc(var(--u) * .3); height: calc(var(--u) * .3); }
+#tally .coin.c25 { width: calc(var(--u) * .42); height: calc(var(--u) * .42); }
+.coin.huge { width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); font-size: calc(var(--u) * .6); border-width: 6px; opacity: 1; }
+.coin:disabled { opacity: 1; }
+.paid { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: center; max-width: calc(var(--u) * 2.6); }
+#levelTabs { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: calc(max(3%, 10px) + 44px); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; z-index: 2; }
+.level { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: rgba(255, 255, 255, .16); border: 3px solid transparent; }
+.level[aria-pressed="true"] { border-color: var(--gold); background: rgba(255, 255, 255, .3); }
+.level:disabled { opacity: .6; }
+.level .coin { display: grid; place-items: center; width: 32px; height: 32px; font-size: 14px; font-style: normal; border-width: 2px; box-shadow: none; }
+#levelTabs .goal { font-size: 15px; background: rgba(255, 255, 255, .16); border-radius: 99px; padding: 2px 10px; }
+@media (max-height: 520px) { #levelTabs { flex-direction: row; top: auto; bottom: 3%; } }
