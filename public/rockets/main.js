@@ -31,12 +31,25 @@ function alienSvg(eyes, color) {
 }
 const alien = (eyes, i = 0, cls = '') => `<button class="alien ${cls}" data-alien="${i}">${alienSvg(eyes, ALIEN_COLORS[(i + colorShift) % ALIEN_COLORS.length])}</button>`;
 const pile = (n, snack, gone = 0) => `<div class="pile">${Array.from({ length: n }, (_, i) => `<span class="${i >= n - gone ? 'gone' : ''}">${snack}</span>`).join('')}</div>`;
-const rocketSvg = () => `<svg viewBox="0 0 80 150" aria-hidden="true">
-  <path class="flame" d="M28 118 Q40 165 52 118 Z" fill="#ffb347" stroke="#ff6b35" stroke-width="3"/>
-  <path d="M12 118 L4 140 L26 124 Z M68 118 L76 140 L54 124 Z" fill="#e2483d" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M40 4 C66 34 64 86 58 122 L22 122 C16 86 14 34 40 4 Z" fill="#f4f6fb" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M40 4 C52 18 58 34 60 46 L20 46 C22 34 28 18 40 4 Z" fill="#e2483d" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
-  <circle cx="40" cy="72" r="12" fill="#8fd3f4" stroke="#2b2d42" stroke-width="4"/></svg>`;
+// Rocket ships, in unlock order (keep the ids in step with lib/rockets.js). The first is free; each of
+// the rest unlocks at a number of answers. body/trim/glass/flame are fills; deco rides beside the rocket.
+const SHIPS = [
+  { id: 'classic', name: 'Star Hopper', body: '#f4f6fb', trim: '#e2483d', glass: '#8fd3f4', flame: '#ffb347' },
+  { id: 'blue', name: 'Blue Comet', deco: '☄️', body: '#dbe9ff', trim: '#3d7bea', glass: '#ffd166', flame: '#7fd1ff' },
+  { id: 'rainbow', name: 'Rainbow Rocket', deco: '🌈', body: 'url(#g-rainbow)', trim: '#a77bff', glass: '#fff', flame: '#ffe45c' },
+  { id: 'glitter', name: 'Glitter Rocket', deco: '✨', sparkle: true, body: 'url(#g-glitter)', trim: '#e0519f', glass: '#fff3c9', flame: '#ff9ed8' },
+  { id: 'galaxy', name: 'Galaxy Cruiser', deco: '🪐', body: 'url(#g-galaxy)', trim: '#1b1464', glass: '#c9b6ff', flame: '#e05fb5' },
+  { id: 'christmas', name: 'Christmas Rocket', deco: '🎄', body: '#f7f3e8', trim: '#1f8f4e', glass: '#e5484d', flame: '#ffd166' },
+  { id: 'candy', name: 'Candy Rocket', deco: '🍭', body: 'url(#g-candy)', trim: '#ff6b9d', glass: '#c8f0e0', flame: '#ffd1e0' },
+  { id: 'gold', name: 'Golden Rocket', deco: '👑', sparkle: true, body: 'url(#g-gold)', trim: '#c48a12', glass: '#fff', flame: '#fff0a8' },
+];
+const rocketSvg = (ship = SHIPS[0]) => `<svg viewBox="0 0 80 150" aria-hidden="true">
+  <path class="flame" d="M28 118 Q40 165 52 118 Z" style="fill:${ship.flame}" stroke="#ff6b35" stroke-width="3"/>
+  <path d="M12 118 L4 140 L26 124 Z M68 118 L76 140 L54 124 Z" style="fill:${ship.trim}" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M40 4 C66 34 64 86 58 122 L22 122 C16 86 14 34 40 4 Z" style="fill:${ship.body}" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M40 4 C52 18 58 34 60 46 L20 46 C22 34 28 18 40 4 Z" style="fill:${ship.trim}" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="40" cy="72" r="12" style="fill:${ship.glass}" stroke="#2b2d42" stroke-width="4"/></svg>`
+  + (ship.deco ? `<span class="deco">${ship.deco}</span>` : '');
 
 // ---------- questions ----------
 let colorShift = 0;
@@ -95,36 +108,53 @@ function bigChoices(answer) {
   const near = shuffle([answer - 10, answer + 10, answer - 1, answer + 1].filter(n => n >= 0 && n <= 100)).slice(0, 2);
   return [answer, ...near].sort((a, b) => a - b).map(String);
 }
-function sumTo100() {
-  // Three kinds, easiest first: whole tens, a two-digit number and a few ones, two two-digit numbers.
-  const kind = pick(['tens', 'ones', 'ones', 'both', 'both']);
-  const add = Math.random() < .55;
-  let a, b;
-  if (kind === 'tens') { a = rand(1, 8) * 10; b = rand(1, add ? (100 - a) / 10 : a / 10) * 10; }
-  else if (kind === 'ones') { a = rand(11, 95); b = rand(1, 9); if (add && a + b > 100) a -= 10; }
-  else { a = rand(11, 89); b = add ? rand(10, 100 - a) : rand(10, a); }
+// Builds a sum drawn with tens-and-ones blocks.
+function blockSum(a, b, add) {
   const answer = add ? a + b : a - b;
   return { mode: add ? 'add' : 'sub', label: `${a}${add ? '+' : '-'}${b}`, answer: String(answer), choices: bigChoices(answer),
     ask: `<span class="big">${a} ${add ? '+' : '−'} ${b}</span> ${add ? 'How many in all?' : 'How many are left?'}`,
     say: add ? `${a} plus ${b}. How many in all?` : `${a} take away ${b}. How many are left?`,
     stage: blocks(a, '#7be08f') + `<span class="op">${add ? '+' : '−'}</span>` + blocks(b, add ? '#8fd3ff' : '#ff9ecb') };
 }
+// Whole tens: count the bars, or add and take away tens.
+function countTens() {
+  const n = rand(1, 10) * 10;
+  const near = shuffle([n - 10, n + 10, n + 20, n - 20].filter(x => x >= 10 && x <= 100)).slice(0, 2);
+  return { mode: 'count', label: `tens ${n}`, answer: String(n), choices: [n, ...near].sort((x, y) => x - y).map(String),
+    ask: 'Each bar is ten. How many blocks?', say: 'Each bar is ten. Count in tens. How many blocks?', stage: blocks(n, '#ffd166') };
+}
+function tensSum() {
+  const add = Math.random() < .55;
+  const a = rand(add ? 1 : 2, add ? 8 : 10) * 10;
+  return blockSum(a, rand(1, add ? (100 - a) / 10 : a / 10 - 1) * 10, add);
+}
+// A two-digit number and a few ones, staying at or under max.
+function onesSum(max) {
+  const add = Math.random() < .55, b = rand(1, 9);
+  return blockSum(add ? rand(11, max - b) : rand(11, max), b, add);
+}
+function fullSum() {
+  const add = Math.random() < .55, a = rand(11, 89);
+  return blockSum(a, add ? rand(10, 100 - a) : rand(10, a), add);
+}
 
 // One entry per planet, in the same order as lib/rockets.js. make() returns the next question for that planet.
 const PLANETS = [
   { name: 'Moon', color: '#cfd3dc', make: () => pick([() => countEyes(5), () => countAliens(1, 5), () => feed(1, 5)])() },
-  { name: 'Mars', color: '#e2725b', make: () => pick([() => countAliens(5, 10), () => countSnacks(6, 10), () => feed(4, 8), () => countEyes(6)])() },
+  { name: 'Mercury', color: '#b9a48c', make: () => pick([() => countAliens(5, 10), () => countSnacks(6, 10), () => feed(4, 8), () => countEyes(6)])() },
   { name: 'Venus', color: '#e8c26a', make: compare },
-  { name: 'Jupiter', color: '#d9a066', make: () => addEyes(5) },
-  { name: 'Saturn', color: '#e3c98f', make: () => addEyes(10) },
-  { name: 'Uranus', color: '#8fd6d9', make: () => subSnacks(10) },
-  { name: 'Neptune', color: '#5b7fe0', make: () => addSnacks(20) },
-  { name: 'Pluto', color: '#b69ad6', make: sumTo100 },
+  { name: 'Mars', color: '#e2725b', make: () => pick([() => addEyes(5), () => addEyes(10), () => addEyes(10)])() },
+  { name: 'Jupiter', color: '#d9a066', make: () => subSnacks(10) },
+  { name: 'Saturn', color: '#e3c98f', make: () => pick([() => addSnacks(20), () => subSnacks(20)])() },
+  { name: 'Uranus', color: '#8fd6d9', make: () => pick([countTens, tensSum, tensSum])() },
+  { name: 'Neptune', color: '#5b7fe0', make: () => onesSum(50) },
+  { name: 'Pluto', color: '#b69ad6', make: () => pick([tensSum, () => onesSum(100), fullSum, fullSum])() },
 ];
 
 // ---------- state ----------
 const G = { kid: null, trial: false, canExit: false };
-let rockets = { level: 0, flights: [], flightsToUnlock: 2 };
+let rockets = { level: 0, flights: [], flightsToUnlock: 2, answers: 0, shipTiers: [5, 10, 15, 20, 25, 35, 50], ship: 'classic' };
+let ship = SHIPS[0];
 let planet = 0, fuel = 0, playing = false;
 let run = 0, pending = null, askText = '';
 const app = $('app');
@@ -137,9 +167,46 @@ function waitFor(what, extra = {}) {
 }
 function report(q, wrongTaps, launched) {
   if (G.trial) return Promise.resolve(null);
+  answered();
   return reporter.send({ kid: G.kid.id, game: 'rockets', planet, mode: q.mode, from: q.label, to: q.answer, wrongTaps, launched });
 }
 const tracer = createTracer({ tolerance: () => ({ easy: 15, medium: 11, strict: 8 }[G.kid.traceLevel] || 15), onHear: word => say(word.toLowerCase()) });
+
+// ---------- rocket ships ----------
+const shipCost = n => n === 0 ? 0 : rockets.shipTiers[n - 1];
+const shipUnlocked = n => G.trial || rockets.answers >= shipCost(n);   // a parent's trial can try every rocket
+const bar = (have, need) => `<span class="bar"><i style="width:${Math.min(100, Math.round(100 * have / need))}%"></i></span>`;
+function applyShip(id) {
+  const n = SHIPS.findIndex(s => s.id === id);
+  ship = n >= 0 && shipUnlocked(n) ? SHIPS[n] : SHIPS[0];
+  $('rocket').innerHTML = rocketSvg(ship);
+  $('rocket').classList.toggle('sparkle', !!ship.sparkle);
+}
+// Counts an answer toward the next rocket, and announces a rocket the moment it unlocks.
+function answered() {
+  rockets.answers++;
+  const earned = SHIPS.filter((s, n) => n > 0 && rockets.shipTiers[n - 1] === rockets.answers);
+  if (earned.length) { toast(`🎉 New rocket: ${earned.map(s => `${s.name} ${s.deco || ''}`).join(', ')}`); confetti(app, ['⭐', '🚀', '✨']); }
+}
+function openShips() {
+  const list = $('shipList');
+  list.textContent = '';
+  SHIPS.forEach((s, n) => {
+    const locked = !shipUnlocked(n), need = shipCost(n);
+    const b = document.createElement('button');
+    b.className = 'planet-tile ship-tile' + (s.id === ship.id ? ' on' : '') + (locked ? ' locked' : '');
+    b.disabled = locked; b.dataset.ship = s.id;
+    b.innerHTML = `<span class="mini">${rocketSvg({ ...s, deco: '' })}</span><b>${s.name} ${s.deco || ''}</b>`
+      + (locked ? `${bar(rockets.answers, need)}<span>🔒 ${rockets.answers} of ${need} answers</span>` : `<span>${s.id === ship.id ? 'Yours' : 'Tap to fly'}</span>`);
+    b.addEventListener('click', () => {
+      applyShip(s.id); sfx.zap(); renderHome(); openShips();
+      if (!G.trial) fetch('/api/style', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kid: G.kid.id, ship: s.id }) }).catch(() => {});
+    });
+    list.append(b);
+  });
+  $('ships').hidden = false;
+}
 
 // ---------- scene ----------
 function setAsk(html, speak) {
@@ -268,11 +335,11 @@ async function play(startPlanet) {
   const my = ++run;
   if (pending) pending.resolve(null);
   playing = true;
-  for (const id of ['start', 'planets', 'choices']) $(id).hidden = true;
+  for (const id of ['start', 'planets', 'ships', 'choices']) $(id).hidden = true;
   $('home').hidden = false;
   setPlanet(startPlanet);
   fuel = 0; renderFuel();
-  $('rocket').className = '';
+  $('rocket').classList.remove('liftoff', 'landing');
   let turn = 0;
   while (alive(my)) {
     turn++;
@@ -301,24 +368,27 @@ async function launch(my, saved) {
   await wait(2600);
   if (!alive(my)) return;
   sfx.launch(); confetti(app, ['⭐', '🚀', '🪐', '✨', '👽']);
-  $('rocket').className = 'liftoff';
+  $('rocket').classList.add('liftoff');
   await wait(2100);
   if (!alive(my)) return;
   const result = await saved;
   const before = rockets.level;
-  if (result?.rockets) rockets = result.rockets;
+  if (result?.rockets) rockets = { ...result.rockets, answers: Math.max(result.rockets.answers, rockets.answers) };
   else if (!G.trial) rockets.flights[planet] = (rockets.flights[planet] || 0) + 1;
   // A newly opened planet becomes the next stop.
   if (rockets.level > before) { setPlanet(rockets.level); toast(`🎉 New planet: ${PLANETS[rockets.level].name}!`); say(`New planet! ${PLANETS[rockets.level].name}.`); }
   fuel = 0; renderFuel();
-  $('rocket').className = 'landing'; void $('rocket').offsetWidth; $('rocket').className = '';
+  $('rocket').classList.replace('liftoff', 'landing'); void $('rocket').offsetWidth; $('rocket').classList.remove('landing');
   await wait(2000);
 }
 
 // ---------- home screen and planets ----------
 function renderHome() {
   $('title').textContent = document.title = G.kid.name + "'s Math Rockets";
-  $('homeRocket').innerHTML = rocketSvg();
+  $('homeRocket').innerHTML = rocketSvg(ship);
+  const next = SHIPS.findIndex((s, n) => !shipUnlocked(n));
+  $('nextUnlock').hidden = next < 0;
+  if (next >= 0) $('nextUnlock').innerHTML = `<span>🔒 ${SHIPS[next].name} ${SHIPS[next].deco || ''}: ${rockets.answers} of ${shipCost(next)} answers</span>${bar(rockets.answers, shipCost(next))}`;
   $('nextStop').textContent = `Next stop: ${PLANETS[lastReached()].name} 🪐`;
 }
 function goHome() {
@@ -351,6 +421,8 @@ function openPlanets() {
 $('go').addEventListener('click', () => { audio(); say(' '); play(lastReached()); });
 $('openPlanets').addEventListener('click', () => { audio(); openPlanets(); });
 $('closePlanets').addEventListener('click', () => { $('planets').hidden = true; });
+$('openShips').addEventListener('click', () => { audio(); openShips(); });
+$('closeShips').addEventListener('click', () => { $('ships').hidden = true; });
 $('home').addEventListener('click', goHome);
 lockGestures();
 
@@ -360,11 +432,12 @@ async function boot() {
   catch { $('startMsg').textContent = 'The rocket cannot reach mission control. Check the internet, then reload.'; return; }
   if (!data) return;
   Object.assign(G, { kid: data.kid, trial: data.trial, canExit: data.canExit });
-  if (data.rockets) rockets = data.rockets;
+  if (data.rockets) rockets = { ...rockets, ...data.rockets };
+  if (G.trial) rockets.answers = 0;
   $('trialTag').hidden = !G.trial;
   $('exit').hidden = !data.canExit;
   $('games').href = withQuery('/');
-  $('rocket').innerHTML = rocketSvg();
+  applyShip(rockets.ship);
   setPlanet(lastReached());
   renderFuel(); renderHome();
   $('startMsg').hidden = true;
@@ -377,5 +450,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // Lets an automated check see what the game is waiting for.
 window.__rockets = {
   get trace() { return tracer.state; },
-  get state() { return { playing, planet, fuel, level: rockets.level, flights: rockets.flights, waiting: pending?.what || null, expect: pending?.expect, tracing: !!tracer.state }; },
+  get state() { return { playing, planet, fuel, level: rockets.level, flights: rockets.flights, answers: rockets.answers, ship: ship.id, waiting: pending?.what || null, expect: pending?.expect, tracing: !!tracer.state }; },
 };

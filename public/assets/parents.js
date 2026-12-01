@@ -36,6 +36,16 @@ async function load() {
   renderKids(); renderTrains(); renderParents(); renderAvatars();
 }
 
+// A fold-out list of numbers: how much each engine (or rocket) after the first one costs.
+function unlockEditor(k, field, title, items, tiers, unit) {
+  return `<details class="unlocks" data-field="${field}"><summary>${title}</summary>
+    <p class="muted">${esc(k.name)} starts with the ${esc(items[0].name)}. Set how many ${unit} unlock each of the others.</p>
+    <div class="settings">${items.slice(1).map((item, i) => `<label>${esc(item.name)}
+      <input type="number" inputmode="numeric" min="1" max="10000" data-tier="${i}" value="${tiers[i]}" aria-label="${unit} for ${esc(item.name)}"></label>`).join('')}</div>
+    <div class="row"><button class="small primary" data-act="tiers">Save unlocks</button>
+      <button class="small" data-act="tiers-default">Use the usual numbers</button><span class="msg"></span></div>
+  </details>`;
+}
 function renderKids() {
   $('kids').innerHTML = state.kids.length ? state.kids.map(k => `
     <div class="kid" data-kid="${esc(k.id)}">
@@ -61,13 +71,8 @@ function renderKids() {
             `<option value="${i}"${k.rocket_level === i ? ' selected' : ''}>${esc(p.name)}: ${esc(p.skill)}</option>`).join('')}</select></label>
         <label class="check"><input type="checkbox" data-setting="smartPractice"${k.smart_practice ? ' checked' : ''}> Bring back tricky trains</label>
       </div>
-      <details class="unlocks"><summary>Engine unlocks</summary>
-        <p class="muted">${esc(k.name)} starts with the ${esc(state.engines[0].name)}. Set how many words unlock each of the others.</p>
-        <div class="settings">${state.engines.slice(1).map((e, i) => `<label>${esc(e.name)}
-          <input type="number" inputmode="numeric" min="1" max="10000" data-tier="${i}" value="${(k.unlock_tiers || state.defaultTiers)[i]}" aria-label="Words for ${esc(e.name)}"></label>`).join('')}</div>
-        <div class="row"><button class="small primary" data-act="tiers">Save unlocks</button>
-          <button class="small" data-act="tiers-default">Use the usual numbers</button><span class="msg"></span></div>
-      </details>
+      ${unlockEditor(k, 'unlockTiers', 'Engine unlocks', state.engines, k.unlock_tiers || state.defaultTiers, 'Word Trains words')}
+      ${unlockEditor(k, 'rocketTiers', 'Rocket unlocks', state.ships, k.rocket_tiers || state.defaultShipTiers, 'Math Rockets answers')}
       <div class="slot"></div>
     </div>`).join('') : '<p class="muted">No kids yet. Add one below to start playing.</p>';
 }
@@ -78,12 +83,14 @@ $('kids').addEventListener('click', async e => {
   const kid = state.kids.find(k => k.id === id);
   if (act === 'stats') return showStats(id);
   if (act === 'tiers' || act === 'tiers-default') {
-    const msg = e.target.parentElement.querySelector('.msg');
-    const unlockTiers = act === 'tiers' ? [...box.querySelectorAll('[data-tier]')].map(i => Number(i.value)) : null;
+    const editor = e.target.closest('.unlocks'), field = editor.dataset.field;
+    const msg = editor.querySelector('.msg');
+    const defaults = field === 'unlockTiers' ? state.defaultTiers : state.defaultShipTiers;
+    const tiers = act === 'tiers' ? [...editor.querySelectorAll('[data-tier]')].map(i => Number(i.value)) : null;
     try {
-      await api('kids/' + id, { method: 'PATCH', body: { unlockTiers } });
-      if (!unlockTiers) box.querySelectorAll('[data-tier]').forEach((i, n) => { i.value = state.defaultTiers[n]; });
-      kid.unlock_tiers = unlockTiers;
+      await api('kids/' + id, { method: 'PATCH', body: { [field]: tiers } });
+      if (!tiers) editor.querySelectorAll('[data-tier]').forEach((i, n) => { i.value = defaults[n]; });
+      kid[field === 'unlockTiers' ? 'unlock_tiers' : 'rocket_tiers'] = tiers;
       msg.className = 'msg ok'; msg.textContent = 'Saved';
     } catch (err) { msg.className = 'msg'; msg.textContent = err.message; }
     return;
