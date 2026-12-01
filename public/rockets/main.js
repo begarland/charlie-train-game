@@ -88,6 +88,28 @@ function subSnacks(max) {
     `There are ${n} snacks. The alien eats ${k}. How many are left?`, n - k, alien(2, 0) + pile(n, pick(SNACKS), k));
 }
 
+// Numbers up to 100, drawn as bars of ten and single blocks so tens and ones can be counted.
+const blocks = (n, color) => `<div class="blocks" style="--b:${color}">${'<i class="ten"></i>'.repeat(Math.floor(n / 10))}<span class="ones">${'<i class="one"></i>'.repeat(n % 10)}</span></div>`;
+// Wrong answers that are one off, or ten off, so place value matters.
+function bigChoices(answer) {
+  const near = shuffle([answer - 10, answer + 10, answer - 1, answer + 1].filter(n => n >= 0 && n <= 100)).slice(0, 2);
+  return [answer, ...near].sort((a, b) => a - b).map(String);
+}
+function sumTo100() {
+  // Three kinds, easiest first: whole tens, a two-digit number and a few ones, two two-digit numbers.
+  const kind = pick(['tens', 'ones', 'ones', 'both', 'both']);
+  const add = Math.random() < .55;
+  let a, b;
+  if (kind === 'tens') { a = rand(1, 8) * 10; b = rand(1, add ? (100 - a) / 10 : a / 10) * 10; }
+  else if (kind === 'ones') { a = rand(11, 95); b = rand(1, 9); if (add && a + b > 100) a -= 10; }
+  else { a = rand(11, 89); b = add ? rand(10, 100 - a) : rand(10, a); }
+  const answer = add ? a + b : a - b;
+  return { mode: add ? 'add' : 'sub', label: `${a}${add ? '+' : '-'}${b}`, answer: String(answer), choices: bigChoices(answer),
+    ask: `<span class="big">${a} ${add ? '+' : '−'} ${b}</span> ${add ? 'How many in all?' : 'How many are left?'}`,
+    say: add ? `${a} plus ${b}. How many in all?` : `${a} take away ${b}. How many are left?`,
+    stage: blocks(a, '#7be08f') + `<span class="op">${add ? '+' : '−'}</span>` + blocks(b, add ? '#8fd3ff' : '#ff9ecb') };
+}
+
 // One entry per planet, in the same order as lib/rockets.js. make() returns the next question for that planet.
 const PLANETS = [
   { name: 'Moon', color: '#cfd3dc', make: () => pick([() => countEyes(5), () => countAliens(1, 5), () => feed(1, 5)])() },
@@ -97,7 +119,7 @@ const PLANETS = [
   { name: 'Saturn', color: '#e3c98f', make: () => addEyes(10) },
   { name: 'Uranus', color: '#8fd6d9', make: () => subSnacks(10) },
   { name: 'Neptune', color: '#5b7fe0', make: () => addSnacks(20) },
-  { name: 'Pluto', color: '#b69ad6', make: () => pick([() => addSnacks(20), () => subSnacks(20), () => subSnacks(12)])() },
+  { name: 'Pluto', color: '#b69ad6', make: sumTo100 },
 ];
 
 // ---------- state ----------
