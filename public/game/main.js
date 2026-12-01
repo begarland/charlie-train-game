@@ -7,14 +7,24 @@
 import { LETTERS } from './letters.js';
 
 // ---------- look and rewards ----------
-// Engines and car colours, unlocked by finishing trains (stars).
+// Engines, in unlock order. The first is free; each of the rest unlocks at a number of words made
+// (the kid's unlock tiers, which a parent can change). Keep the ids in step with lib/engines.js.
+// eng/dark fill the engine, cars are the car backgrounds, ink is the letter colour on the cars.
+const stars_bg = (a, b) => `radial-gradient(circle at 20% 30%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 70% 20%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 55% 75%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 85% 60%, #fff 0 1px, transparent 1.5px), linear-gradient(135deg, ${a}, ${b})`;
 const LIVERIES = [
-  { id: 'red', name: 'Red Rocket', stars: 0, eng: '#e2483d', dark: '#b5322a', cars: ['#ffd166', '#7fd1ff', '#b7e36b', '#ffa66b', '#d9a7ff'] },
-  { id: 'blue', name: 'Blue Bolt', stars: 1, eng: '#3d7bea', dark: '#2a58b0', cars: ['#ffe08a', '#ff9f9f', '#a8e6cf', '#ffd3b6', '#c7ceea'] },
-  { id: 'green', name: 'Green Flyer', stars: 3, eng: '#2fb573', dark: '#1f8554', cars: ['#f6d186', '#fcb9aa', '#9fe3ff', '#e2f0cb', '#ffc8dd'] },
-  { id: 'purple', name: 'Purple Comet', stars: 5, eng: '#8e5bd6', dark: '#6a3fae', cars: ['#ffc8dd', '#bde0fe', '#caffbf', '#fdffb6', '#ffd6a5'] },
-  { id: 'night', name: 'Night Express', stars: 8, eng: '#3f4566', dark: '#23263b', cars: ['#ffc94a', '#ff8b8b', '#6fd6c9', '#b79cff', '#ffa66b'] },
-  { id: 'gold', name: 'Golden Arrow', stars: 12, eng: '#f2b632', dark: '#c48a12', cars: ['#ff8fab', '#8ecae6', '#b8f2a1', '#ffe08a', '#cdb4db'] },
+  { id: 'red', name: 'Red Rocket', eng: '#e2483d', dark: '#b5322a', cars: ['#ffd166', '#7fd1ff', '#b7e36b', '#ffa66b', '#d9a7ff'] },
+  { id: 'blue', name: 'Blue Bolt', deco: '⚡', eng: '#3d7bea', dark: '#2a58b0', cars: ['#ffe08a', '#ff9f9f', '#a8e6cf', '#ffd3b6', '#c7ceea'] },
+  { id: 'rainbow', name: 'Rainbow Racer', deco: '🌈', eng: 'url(#g-rainbow)', dark: '#a77bff', cars: ['#ff8b8b', '#ffc56b', '#ffe97a', '#8be3a8', '#8cc4ff', '#c3a4ff'] },
+  { id: 'glitter', name: 'Glitter Train', deco: '✨', sparkle: true, puff: '#ffd1ec', eng: 'url(#g-glitter)', dark: '#e0519f',
+    cars: ['linear-gradient(135deg, #ff9ed8, #ffe3f4 55%, #ffd76a)', 'linear-gradient(135deg, #c9a4ff, #f3e6ff 55%, #ff9ed8)', 'linear-gradient(135deg, #8fe3ff, #e8fbff 55%, #c9a4ff)'] },
+  { id: 'galaxy', name: 'Galaxy Train', deco: '🪐', ink: '#fff', puff: '#c9b6ff', eng: 'url(#g-galaxy)', dark: '#1b1464',
+    cars: [stars_bg('#1b1464', '#6a3fae'), stars_bg('#3a1a78', '#c2459f'), stars_bg('#0f2a6b', '#4b6fe0')] },
+  { id: 'christmas', name: 'Christmas Train', deco: '🎄', eng: '#1f8f4e', dark: '#c62828',
+    cars: ['#e5484d', '#f7f3e8', '#2fa35f', '#e5484d', '#f7f3e8'] },
+  { id: 'candy', name: 'Candy Train', deco: '🍭', puff: '#ffd1e0', eng: 'url(#g-candy)', dark: '#ff6b9d',
+    cars: ['repeating-linear-gradient(45deg, #ffd1e0 0 12px, #fff 12px 24px)', 'repeating-linear-gradient(45deg, #c8f0e0 0 12px, #fff 12px 24px)', 'repeating-linear-gradient(45deg, #ffe9b0 0 12px, #fff 12px 24px)'] },
+  { id: 'gold', name: 'Golden Arrow', deco: '👑', sparkle: true, puff: '#ffe9a8', eng: 'url(#g-gold)', dark: '#c48a12',
+    cars: ['linear-gradient(#fff3bf, #f2b632)', 'linear-gradient(#ffe7a0, #e0a520)', 'linear-gradient(#fff3bf, #f2b632)'] },
 ];
 // One piece of scenery joins the railway for every finished train.
 const SCENERY = ['🌳', '🏠', '🌲', '🌻', '🏡', '🐄', '⛪', '🌳', '🏫', '⛲', '🐑', '🎡', '🌴', '🏰', '🚦', '🌈', '🗼', '🎪', '🌵', '🏝️'];
@@ -98,7 +108,8 @@ let trainIdx = 0, stars = 0;
 let mode = null;        // which game is running
 let run = 0;            // changes whenever a game is started or left, so old timers can tell they are stale
 let pending = null;     // the tap, choice or build the game is waiting on
-let steps = [], kind = 'word', lower = false, carColors = LIVERIES[0].cars;
+let steps = [], kind = 'word', lower = false, livery = LIVERIES[0];
+let words = 0, tiers = [];   // words made so far, and the words needed for each engine after the first
 let signText = '';
 const trainEl = $('train'), signEl = $('sign'), app = $('app');
 const alive = my => my === run;
@@ -123,14 +134,14 @@ const engineSvg = () => `
 <svg viewBox="0 0 150 120" aria-hidden="true">
   <rect x="96" y="12" width="26" height="10" rx="3" fill="#2b2d42"/>
   <rect x="101" y="20" width="16" height="28" fill="#2b2d42"/>
-  <rect x="55" y="44" width="72" height="46" rx="12" fill="var(--eng)" stroke="#2b2d42" stroke-width="4"/>
+  <rect x="55" y="44" width="72" height="46" rx="12" style="fill:var(--eng)" stroke="#2b2d42" stroke-width="4"/>
   <circle cx="80" cy="44" r="9" fill="#ffc94a" stroke="#2b2d42" stroke-width="4"/>
-  <rect x="10" y="20" width="52" height="70" rx="7" fill="var(--eng)" stroke="#2b2d42" stroke-width="4"/>
+  <rect x="10" y="20" width="52" height="70" rx="7" style="fill:var(--eng)" stroke="#2b2d42" stroke-width="4"/>
   <rect x="4" y="11" width="64" height="13" rx="6" fill="#2b2d42"/>
   <rect x="20" y="32" width="32" height="24" rx="5" fill="#dff4fb" stroke="#2b2d42" stroke-width="4"/>
   <circle cx="128" cy="60" r="7" fill="#ffc94a" stroke="#2b2d42" stroke-width="3"/>
   <rect x="6" y="86" width="128" height="10" rx="4" fill="#2b2d42"/>
-  <polygon points="130,84 149,108 130,108" fill="var(--eng-dark)" stroke="#2b2d42" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="130,84 149,108 130,108" style="fill:var(--eng-dark)" stroke="#2b2d42" stroke-width="3" stroke-linejoin="round"/>
   <rect x="0" y="92" width="8" height="5" fill="#2b2d42"/>
   ${[[32, 100, 18], [74, 106, 12], [106, 106, 12]].map(([x, y, r]) => `
   <g class="ewheel"><circle cx="${x}" cy="${y}" r="${r}" fill="#6b6f8a" stroke="#2b2d42" stroke-width="4"/>
@@ -147,7 +158,8 @@ function buildTrain(labels, emptyMark = '?') {
   labels.forEach((label, i) => {
     const car = document.createElement('button');
     car.className = 'car' + (label ? '' : ' blank');
-    car.style.setProperty('--c', carColors[(i + trainIdx) % carColors.length]);
+    car.style.setProperty('--c', livery.cars[(i + trainIdx) % livery.cars.length]);
+    if (label && livery.ink) car.style.color = livery.ink;
     car.style.setProperty('--w', carWidth(label || 'A'));
     car.innerHTML = `<span class="letter"></span><i class="wheel a"></i><i class="wheel b"></i>`;
     car.firstChild.textContent = label ? show(label) : emptyMark;
@@ -157,6 +169,7 @@ function buildTrain(labels, emptyMark = '?') {
   const eng = document.createElement('div');
   eng.className = 'engine';
   eng.innerHTML = engineSvg() + '<div class="puff"></div><div class="puff"></div><div class="puff"></div>';
+  if (livery.deco) { const deco = document.createElement('span'); deco.className = 'deco'; deco.textContent = livery.deco; eng.append(deco); }
   trainEl.append(eng);
 }
 const carAt = i => trainEl.children[i];
@@ -165,6 +178,7 @@ const carIndex = el => [...trainEl.children].indexOf(el);
 function setCar(i, label) {
   const car = carAt(i);
   car.classList.remove('blank', 'swap');
+  if (livery.ink) car.style.color = livery.ink;
   car.style.setProperty('--w', carWidth(label));
   car.firstChild.textContent = show(label);
   car.setAttribute('aria-label', 'Train car ' + label);
@@ -234,8 +248,21 @@ async function flushQueue() {
 async function report(swap) {
   if (G.trial) return null;
   const body = { kid: G.kid.id, mode, trainKey: G.trains[trainIdx].key, ...swap };
+  if (body.mode !== 'math') wordMade();
   try { await flushQueue(); return await postProgress(body); }
   catch { queue.push(body); queue = queue.slice(-200); store.set('wt.queue', queue); return null; }
+}
+
+// Counts a word toward the next engine, and announces an engine the moment it unlocks.
+function wordMade() {
+  words++;
+  const earned = LIVERIES.filter((l, n) => n > 0 && tiers[n - 1] === words);
+  if (!earned.length) return;
+  const toast = $('toast');
+  toast.textContent = `🎉 New engine: ${earned.map(l => `${l.name} ${l.deco || ''}`).join(', ')}`;
+  toast.hidden = false;
+  confetti(); setTimeout(() => sfx.win(), 300);
+  setTimeout(() => { toast.hidden = true; }, 4000);
 }
 
 // A whole train is done: star, party, and on to the train the server chose (or simply the next one).
@@ -570,6 +597,7 @@ function miniTrain(word, slot) {
     car.className = 'mcar'; car.textContent = show(label);
     car.style.setProperty('--c', livery.cars[i % livery.cars.length]);
     car.style.setProperty('--w', carWidth(label));
+    if (livery.ink) car.style.color = livery.ink;
     el.append(car);
   });
   const eng = document.createElement('span');
@@ -882,36 +910,48 @@ $('closeTrace').addEventListener('click', () => closeTrace(null));
 $('hear').addEventListener('click', () => tr && speakCar(tr.label));
 
 // ---------- home screen, engines and railway ----------
+const unlockedAt = n => n === 0 ? 0 : tiers[n - 1];
+const isUnlocked = n => G.trial || words >= unlockedAt(n);   // a parent's trial can try every engine
 function applyLivery(id) {
-  const livery = LIVERIES.find(l => l.id === id && l.stars <= stars) || LIVERIES[0];
+  const n = LIVERIES.findIndex(l => l.id === id);
+  livery = n >= 0 && isUnlocked(n) ? LIVERIES[n] : LIVERIES[0];
   app.style.setProperty('--eng', livery.eng);
   app.style.setProperty('--eng-dark', livery.dark);
-  carColors = livery.cars;
+  app.style.setProperty('--puff', livery.puff || '#fff');
+  app.classList.toggle('sparkle', !!livery.sparkle);
   G.kid.livery = livery.id;
 }
+const bar = (have, need) => `<span class="bar"><i style="width:${Math.min(100, Math.round(100 * have / need))}%"></i></span>`;
 function renderHome() {
   $('title').textContent = document.title = G.kid.name + "'s Word Train";
   $('homeStars').textContent = stars ? `⭐ ${stars}` : '';
   $('homeEngine').innerHTML = engineSvg();
+  // Progress toward the next engine he has not earned yet.
+  const next = LIVERIES.findIndex((l, n) => !isUnlocked(n));
+  $('nextUnlock').hidden = next < 0;
+  if (next >= 0) $('nextUnlock').innerHTML = `<span>🔒 ${LIVERIES[next].name} ${LIVERIES[next].deco || ''}: ${words} of ${unlockedAt(next)} words</span>${bar(words, unlockedAt(next))}`;
 }
 function openDepot() {
   const list = $('liveries');
   list.textContent = '';
-  for (const l of LIVERIES) {
-    const locked = l.stars > stars;
+  LIVERIES.forEach((l, n) => {
+    const locked = !isUnlocked(n), need = unlockedAt(n);
     const b = document.createElement('button');
-    b.className = 'livery' + (l.id === G.kid.livery ? ' on' : '') + (locked ? ' locked' : '');
+    b.className = 'livery' + (l.id === G.kid.livery ? ' on' : '') + (locked ? ' locked' : '') + (l.sparkle ? ' sparkle' : '');
     b.style.setProperty('--eng', l.eng); b.style.setProperty('--eng-dark', l.dark);
     b.disabled = locked;
+    b.dataset.engine = l.id;
     b.innerHTML = engineSvg() + `<span class="cars">${l.cars.slice(0, 3).map(c => `<i style="background:${c}"></i>`).join('')}</span>
-      <b>${l.name}</b><span>${locked ? `🔒 ⭐ ${l.stars}` : l.id === G.kid.livery ? 'Yours' : 'Tap to drive'}</span>`;
+      <b>${l.name} ${l.deco || ''}</b>` + (locked ? `${bar(words, need)}<span>🔒 ${words} of ${need} words</span>`
+        : `<span>${l.id === G.kid.livery ? 'Yours' : 'Tap to drive'}</span>`);
     b.addEventListener('click', () => {
       applyLivery(l.id); sfx.toot(); renderHome(); openDepot();
+      if (!mode) buildTrain(steps[0].cars); // repaint the parked train in the new colours
       if (!G.trial) fetch('/api/style', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kid: G.kid.id, livery: l.id }) }).catch(() => {});
     });
     list.append(b);
-  }
+  });
   $('depot').hidden = false;
 }
 function openRailway() {
@@ -976,6 +1016,8 @@ async function boot() {
   G.trial = data.canExit && params.has('trial');
   stars = G.trial ? 0 : data.kid.stars;
   trainIdx = G.trial ? 0 : Math.max(0, G.trains.findIndex(t => t.key === data.kid.nextTrain));
+  words = G.trial ? 0 : data.kid.words || 0;
+  tiers = data.kid.unlockTiers || [5, 10, 15, 20, 25, 35, 50];
   $('trialTag').hidden = !G.trial;
   $('exit').hidden = !data.canExit;
   $('parentsLink').hidden = data.canExit;
@@ -998,5 +1040,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // Lets an automated check see what the game is waiting for.
 window.__wordTrain = {
   get trace() { return tr; },
-  get state() { return { mode, trainIdx, stars, waiting: pending?.what || null, expect: pending?.expect, hintLevel, hintDelay: G.kid ? hintDelay() : null, order: pending?.order, tracing: !!tr }; },
+  get state() { return { mode, trainIdx, stars, words, livery: livery.id, waiting: pending?.what || null, expect: pending?.expect, hintLevel, hintDelay: G.kid ? hintDelay() : null, order: pending?.order, tracing: !!tr }; },
 };

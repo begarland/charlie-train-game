@@ -63,3 +63,5 @@ td.num, th.num { text-align: right; }
 .settings label.check input { width: auto; }
 .tag { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .wordrow.sentence { grid-template-columns: 1fr 76px; }
+.unlocks summary { font-weight: 700; cursor: pointer; }
+.unlocks[open] { display: grid; gap: 10px; }

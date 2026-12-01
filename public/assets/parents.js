@@ -22,7 +22,7 @@ const SETTINGS = [
   ['speak', 'speak', 'Voice says', { names: 'letter names', sounds: 'letter sounds', both: 'names and sounds' }],
   ['traceLevel', 'trace_level', 'Tracing', { easy: 'easy', medium: 'medium', strict: 'strict', auto: 'gets stricter over time' }],
   ['math', 'math', 'Math breaks', { off: 'off', some: 'every 3rd word', lots: 'every 2nd word' }],
-  ['hints', 'hints', 'Hints', { adaptive: 'slow down if overused', quick: 'always quick' }],
+  ['hints', 'hints', 'Hints', { adaptive: 'slower if overused', quick: 'always quick' }],
 ];
 
 async function load() {
@@ -58,6 +58,13 @@ function renderKids() {
             `<option value="${v}"${k[column] === v ? ' selected' : ''}>${text}</option>`).join('')}</select></label>`).join('')}
         <label class="check"><input type="checkbox" data-setting="smartPractice"${k.smart_practice ? ' checked' : ''}> Bring back tricky trains</label>
       </div>
+      <details class="unlocks"><summary>Engine unlocks</summary>
+        <p class="muted">${esc(k.name)} starts with the ${esc(state.engines[0].name)}. Set how many words unlock each of the others.</p>
+        <div class="settings">${state.engines.slice(1).map((e, i) => `<label>${esc(e.name)}
+          <input type="number" inputmode="numeric" min="1" max="10000" data-tier="${i}" value="${(k.unlock_tiers || state.defaultTiers)[i]}" aria-label="Words for ${esc(e.name)}"></label>`).join('')}</div>
+        <div class="row"><button class="small primary" data-act="tiers">Save unlocks</button>
+          <button class="small" data-act="tiers-default">Use the usual numbers</button><span class="msg"></span></div>
+      </details>
       <div class="slot"></div>
     </div>`).join('') : '<p class="muted">No kids yet. Add one below to start playing.</p>';
 }
@@ -67,6 +74,17 @@ $('kids').addEventListener('click', async e => {
   const box = e.target.closest('[data-kid]'), id = box.dataset.kid;
   const kid = state.kids.find(k => k.id === id);
   if (act === 'stats') return showStats(id);
+  if (act === 'tiers' || act === 'tiers-default') {
+    const msg = e.target.parentElement.querySelector('.msg');
+    const unlockTiers = act === 'tiers' ? [...box.querySelectorAll('[data-tier]')].map(i => Number(i.value)) : null;
+    try {
+      await api('kids/' + id, { method: 'PATCH', body: { unlockTiers } });
+      if (!unlockTiers) box.querySelectorAll('[data-tier]').forEach((i, n) => { i.value = state.defaultTiers[n]; });
+      kid.unlock_tiers = unlockTiers;
+      msg.className = 'msg ok'; msg.textContent = 'Saved';
+    } catch (err) { msg.className = 'msg'; msg.textContent = err.message; }
+    return;
+  }
   if (act === 'clear') {
     if (!confirm(`Clear all of ${kid.name}'s progress? Their words, stars and stats go back to zero. This cannot be undone.`)) return;
     await del(`kids/${id}/progress`); $('statsCard').hidden = true; return load();
