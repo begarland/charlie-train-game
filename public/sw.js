@@ -1,8 +1,8 @@
 // Keeps the game opening and playable on a patchy connection: pages, scripts and sounds are
 // fetched fresh when online and served from the saved copy when not. API calls are never cached here.
-const CACHE = 'word-train-v13';
+const CACHE = 'word-train-v14';
 const SOUNDS = [...'abcdefghijklmnopqrstuvwxyz', 'sh', 'ch', 'th'].map(s => `/sounds/${s}.mp3`);
-const SHARED = ['core.js', 'audio.js', 'session.js', 'trace.js', 'letters.js', 'base.css'].map(f => '/shared/' + f);
+const SHARED = ['core.js', 'audio.js', 'session.js', 'trace.js', 'letters.js', 'words.js', 'base.css'].map(f => '/shared/' + f);
 const CORE = ['/', '/train/', '/train/main.js', '/train/train.css', '/rockets/', '/rockets/main.js', '/rockets/rockets.css',
   ...SHARED, '/manifest.webmanifest', '/icons/icon-192.png?v=2', ...SOUNDS];
 

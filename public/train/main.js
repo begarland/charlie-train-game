@@ -8,6 +8,7 @@ import { $, wait, shuffle, pick, store, wiggle, confetti as throwConfetti, lockG
 import { audio, sfx, say, hush, useCloudVoice, playSound } from '/shared/audio.js';
 import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
+import { WORDS } from '/shared/words.js';
 
 // ---------- look and rewards ----------
 // Engines, in unlock order. The first is free; each of the rest unlocks at a number of words made
@@ -39,10 +40,15 @@ const carsOf = (text, kind) => kind === 'sentence' ? text.split(' ') : text.matc
 
 // ---------- sound ----------
 // Says what is on a car, following the kid's setting: letter names, letter sounds, or both.
+// Letter names are spelled out as sounds ("en", not "N"), because some voices read a lone capital
+// as "capital N" and a lone small "a" as "uh".
+const LETTER_NAMES = { a: 'ay', b: 'bee', c: 'see', d: 'dee', e: 'ee', f: 'eff', g: 'jee', h: 'aitch', i: 'eye', j: 'jay', k: 'kay', l: 'el', m: 'em',
+  n: 'en', o: 'oh', p: 'pee', q: 'cue', r: 'are', s: 'ess', t: 'tee', u: 'you', v: 'vee', w: 'double you', x: 'ex', y: 'why', z: 'zee' };
+const letterName = ch => LETTER_NAMES[ch.toLowerCase()] || ch.toLowerCase();
 async function speakCar(label) {
   const hasSound = label.length <= 2 && G.kid.speak !== 'names';
   if (!hasSound || G.kid.speak === 'both') {
-    say(label.length === 2 ? label.split('').join(' ') : label.length === 1 ? label : label.toLowerCase());
+    say(label.length <= 2 ? [...label].map(letterName).join(', ') : label.toLowerCase());
     if (hasSound) await wait(900);
   }
   if (hasSound) await playSound(label.toLowerCase());
@@ -441,9 +447,31 @@ $('choices').addEventListener('click', e => {
 });
 
 // ---------- game: the train yard (free play) ----------
+// Build anything. A real word gets a party and counts as a word made; a made-up one is read out as a silly word.
+// When every car is full, the 🚂💨 button sends the train off and brings an empty one.
 let yard = [];
+const yardMade = new Set();   // real words already counted this visit
 function yardSign() {
   setSign('🎨', yard.map(l => l || '·'), { speak: yard.every(Boolean) ? yard.join('').toLowerCase() : yard.filter(Boolean).join(' ') });
+}
+function yardPicture(word) {
+  for (const train of G.trains) for (const [text, emoji] of train.words) if (text === word && emoji !== '🚂') return emoji;
+  return '⭐';
+}
+function yardResult() {
+  const word = yard.join('');
+  const real = WORDS.has(word) || G.trains.some(t => t.words.some(w => w[0] === word));
+  $('sendOff').hidden = false;
+  if (!real) {
+    setSign('🤪', yard, { speak: word });
+    sfx.boop(); setTimeout(() => sfx.tick(12), 180);
+    say(`${word.toLowerCase()}. That is a silly word!`);
+    return;
+  }
+  setSign(yardPicture(word), yard, { done: true, speak: word });
+  sfx.win(); confetti();
+  say(`You made ${word.toLowerCase()}!`);
+  if (!yardMade.has(word)) { yardMade.add(word); report({ from: word, to: word, letter: '', trainKey: 'yard' }); }
 }
 async function playYard() {
   const my = begin('yard');
@@ -453,10 +481,21 @@ async function playYard() {
   yardSign();
   await arrive(my, yard, '+');
   if (!alive(my)) return;
-  say('Make your own train');
+  say('Make your own word');
   while (alive(my)) {
-    const i = await waitFor('car');
+    const i = await waitFor('car', { expect: yard.every(Boolean) ? 'send' : null });
     if (!alive(my) || i === null) return;
+    if (i === 'send') {   // off it goes; a fresh empty train of the same length rolls in
+      $('sendOff').hidden = true;
+      sfx.toot();
+      await depart(my);
+      if (!alive(my)) return;
+      yard = yard.map(() => '');
+      yardSign();
+      await arrive(my, yard, '+');
+      if (!alive(my)) return;
+      continue;
+    }
     const letter = await pickLetter();
     if (!alive(my)) return;
     if (!letter) continue;
@@ -465,16 +504,17 @@ async function playYard() {
     if (ms === null) continue;
     yard[i] = letter;
     setCar(i, letter);
-    yardSign();
-    sfx.win();
     await wait(400);
-    if (alive(my) && yard.every(Boolean)) say(yard.join('').toLowerCase());
+    if (!alive(my)) return;
+    if (yard.every(Boolean)) yardResult(); else { $('sendOff').hidden = true; yardSign(); sfx.win(); }
   }
 }
+$('sendOff').addEventListener('click', () => { audio(); if (mode === 'yard' && pending?.what === 'car') pending.resolve('send'); });
 $('addCar').addEventListener('click', () => {
   if (mode !== 'yard' || yard.length >= 6 || pending?.what !== 'car') return;
   yard.push('');
   buildTrain(yard, '+');
+  $('sendOff').hidden = true;
   yardSign();
 });
 function pickLetter() {
@@ -612,6 +652,7 @@ function begin(newMode) {
   for (const id of ['choices', 'picker', 'depot', 'railway', 'start', 'sidings']) $(id).hidden = true;
   app.classList.toggle('depot-mode', mode === 'depot');
   $('addCar').hidden = mode !== 'yard';
+  $('sendOff').hidden = true;
   $('skip').hidden = mode === 'yard' || mode === 'depot';
   $('home').hidden = false;
   clearHint();
@@ -625,7 +666,7 @@ function goHome() {
   hush();
   for (const id of ['choices', 'picker', 'depot', 'railway', 'sidings']) $(id).hidden = true;
   app.classList.remove('depot-mode');
-  $('home').hidden = $('addCar').hidden = true;
+  $('home').hidden = $('addCar').hidden = $('sendOff').hidden = true;
   renderHome();
   $('start').hidden = false;
 }

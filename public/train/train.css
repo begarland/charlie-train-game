@@ -162,3 +162,4 @@
   .cloud, .puff, .car.hint, .confetti { animation: none; }
   #train, #train.off-right { transition-duration: .01s; }
 }
+#sendOff { background: var(--gold); animation: hop 1s ease-in-out infinite; }
