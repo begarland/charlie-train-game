@@ -1,17 +1,12 @@
-# Word Train
+# Word Train and Math Rockets
 
-A touch-screen word game. A train's cars spell a word; the child taps the car
-that needs a new letter and traces the letter to swap it (CAT → HAT → BAT …).
-Parents sign in to see progress and add their own word trains.
+Two touch-screen learning games that share one set of family accounts.
 
-## Ways to play
+- **Word Train** (`/train/`): a train's cars spell a word; the child swaps, builds, finds and traces letters, words and sentences.
+- **Math Rockets** (`/rockets/`): count aliens, feed them snacks, add and take away. Every right answer adds rocket fuel;
+  five answers and the rocket blasts off. Each planet is a harder skill.
 
-- **Swap a car**: change one car to turn a word (or sentence) into the next, tracing the new letters.
-- **Build it**: put shuffled cars in order.
-- **Missing car**: choose the missing car from three, then trace it.
-- **Train yard**: free play; trace any letter onto any car.
-
-Finished trains earn stars, which unlock engines and add stops to the kid's railway.
+After signing in, a kid lands on `/`, which asks which game to play.
 
 ## How it is organised
 
@@ -22,9 +17,16 @@ Finished trains earn stars, which unlock engines and add stops to the kid's rail
 
 ```
 public/
-  index.html         the game page (markup and styles)
-  game/main.js       game engine: the four games, tracing, sounds, rewards
-  game/letters.js    letter shapes as pen strokes, capitals and small letters
+  index.html         "which game?" screen
+  shared/            used by every game
+    core.js          small helpers, confetti
+    audio.js         sound effects, speech, letter-sound clips
+    session.js       who is playing; saving answers, with an offline queue
+    trace.js         the letter-tracing board
+    letters.js       letter shapes as pen strokes, capitals and small letters
+    base.css         page basics, buttons, tracing board, answer buttons
+  train/             Word Train: index.html, main.js, train.css
+  rockets/           Math Rockets: index.html, main.js, rockets.css
   sounds/            letter-sound clips (a.mp3 … z.mp3, sh, ch, th)
   sw.js              offline support for the installed app
   login.html, reset.html, ticket.html, parents.html (+ assets/)
@@ -32,7 +34,14 @@ api/index.js         one serverless function that routes /api/*
 lib/routes/          auth, family (kids, trains, sharing, stats), game, weekly cron
 lib/schema.js        Postgres tables; raise SCHEMA_VERSION when it changes
 lib/trains.js        starter trains and the rules for parent-made trains
+lib/engines.js       the engines a kid can earn and their default unlock tiers
+lib/rockets.js       Math Rockets planets (one skill each) and unlock rule
 ```
+
+### Adding another game
+
+Make a folder beside `train/` and `rockets/`, build on the modules in `shared/`, send answers through
+`createReporter()` with your own `game` name, and add a door to `public/index.html`.
 
 ## Running it
 
@@ -53,6 +62,7 @@ DATABASE_URL=postgres://localhost/wordtrain npm run dev
 ## Changing content
 
 - Starter trains: `BUILTIN_TRAINS` in `lib/trains.js`.
-- Letter shapes: `public/game/letters.js` (strokes in a 100-wide box, in writing order).
+- Letter shapes: `public/shared/letters.js` (strokes in a 100-wide box, in writing order).
 - Letter sounds: replace any file in `public/sounds/` with your own recording of the same name.
-- Engines and railway scenery: `LIVERIES` and `SCENERY` at the top of `public/game/main.js`.
+- Engines and railway scenery: `LIVERIES` and `SCENERY` at the top of `public/train/main.js`.
+- Math Rockets questions and planets: the question builders and `PLANETS` in `public/rockets/main.js` (keep the order in step with `lib/rockets.js`).

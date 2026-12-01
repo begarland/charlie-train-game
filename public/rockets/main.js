@@ -1,0 +1,359 @@
+// Math Rockets. Every right answer adds a cell of fuel; five cells and the rocket blasts off.
+// Each planet is one skill. The questions (what is asked) are kept apart from the scene (how it is drawn):
+// a question is a plain object { mode, label, ask, say, answer, choices, stage }.
+import { $, wait, shuffle, pick, rand, wiggle, confetti, lockGestures } from '/shared/core.js';
+import { audio, sfx, say, hush } from '/shared/audio.js';
+import { loadKid, createReporter, withQuery } from '/shared/session.js';
+import { createTracer } from '/shared/trace.js';
+
+const FUEL_TO_LAUNCH = 5;
+const SPELL_EVERY = 4;          // every 4th turn an alien beams down a word to trace instead
+const ALIEN_WORDS = ['MOON', 'STAR', 'ZAP', 'SUN', 'MARS', 'ONE', 'TWO', 'SIX', 'TEN', 'FOUR', 'FIVE', 'NINE', 'ZERO'];
+const ALIEN_COLORS = ['#7be08f', '#ff9ecb', '#8fd3ff', '#ffd166', '#c3a4ff', '#ff9f6b'];
+const SNACKS = ['🍪', '🧁', '🍩', '🍎', '🧀', '🍓'];
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+
+// ---------- drawing ----------
+// An alien with any number of eyes from 0 to 6.
+function alienSvg(eyes, color) {
+  const rows = eyes <= 3 ? [eyes] : [Math.ceil(eyes / 2), Math.floor(eyes / 2)];
+  const dots = rows.flatMap((n, r) => Array.from({ length: n }, (_, i) => {
+    const x = 50 + (i - (n - 1) / 2) * 22, y = (rows.length === 1 ? 52 : 44) + r * 21;
+    return `<circle cx="${x}" cy="${y}" r="9.5" fill="#fff" stroke="#2b2d42" stroke-width="2.5"/><circle cx="${x + 1.5}" cy="${y + 1}" r="4" fill="#2b2d42"/>`;
+  })).join('');
+  return `<svg viewBox="0 0 100 112" aria-hidden="true">
+    <path d="M36 26 L30 8 M64 26 L70 8" stroke="#2b2d42" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="30" cy="7" r="5" fill="${color}" stroke="#2b2d42" stroke-width="3"/><circle cx="70" cy="7" r="5" fill="${color}" stroke="#2b2d42" stroke-width="3"/>
+    <path d="M30 100 v8 M70 100 v8" stroke="#2b2d42" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="50" cy="62" rx="40" ry="41" fill="${color}" stroke="#2b2d42" stroke-width="4"/>
+    ${dots}<path d="M38 ${eyes > 3 ? 86 : 78} q12 9 24 0" fill="none" stroke="#2b2d42" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+}
+const alien = (eyes, i = 0, cls = '') => `<button class="alien ${cls}" data-alien="${i}">${alienSvg(eyes, ALIEN_COLORS[(i + colorShift) % ALIEN_COLORS.length])}</button>`;
+const pile = (n, snack, gone = 0) => `<div class="pile">${Array.from({ length: n }, (_, i) => `<span class="${i >= n - gone ? 'gone' : ''}">${snack}</span>`).join('')}</div>`;
+const rocketSvg = () => `<svg viewBox="0 0 80 150" aria-hidden="true">
+  <path class="flame" d="M28 118 Q40 165 52 118 Z" fill="#ffb347" stroke="#ff6b35" stroke-width="3"/>
+  <path d="M12 118 L4 140 L26 124 Z M68 118 L76 140 L54 124 Z" fill="#e2483d" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M40 4 C66 34 64 86 58 122 L22 122 C16 86 14 34 40 4 Z" fill="#f4f6fb" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M40 4 C52 18 58 34 60 46 L20 46 C22 34 28 18 40 4 Z" fill="#e2483d" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="40" cy="72" r="12" fill="#8fd3f4" stroke="#2b2d42" stroke-width="4"/></svg>`;
+
+// ---------- questions ----------
+let colorShift = 0;
+const numberChoices = answer => {
+  const near = shuffle([answer - 2, answer - 1, answer + 1, answer + 2].filter(n => n >= 0)).slice(0, 2);
+  return [answer, ...near].sort((a, b) => a - b).map(String);
+};
+const numeric = (mode, label, ask, speak, answer, stage) => ({ mode, label, ask, say: speak, answer: String(answer), choices: numberChoices(answer), stage });
+
+function countEyes(max) {
+  const n = rand(1, max);
+  return numeric('count', `eyes ${n}`, 'How many eyes?', 'How many eyes does the alien have?', n, alien(n));
+}
+function countAliens(min, max) {
+  const n = rand(min, max);
+  return numeric('count', `aliens ${n}`, 'How many aliens?', 'How many aliens can you count?', n,
+    `<div class="crowd">${Array.from({ length: n }, (_, i) => alien(rand(1, 2), i, 'small')).join('')}</div>`);
+}
+function countSnacks(min, max) {
+  const n = rand(min, max);
+  return numeric('count', `snacks ${n}`, 'How many space snacks?', 'How many space snacks can you count?', n, pile(n, pick(SNACKS)));
+}
+function feed(min, max) {
+  const n = rand(min, max), snack = pick(SNACKS);
+  return { mode: 'feed', label: `feed ${n}`, ask: `<span class="big">${n} ${snack}</span> Feed the alien ${n} snack${n === 1 ? '' : 's'}`,
+    say: `Feed the alien ${n} snack${n === 1 ? '' : 's'}. Then press yum.`,
+    answer: String(n), feed: { n, snack, tray: Math.min(10, n + 3) } };
+}
+function compare() {
+  const a = rand(1, 6); let b = rand(1, 6); while (b === a) b = rand(1, 6);
+  const more = Math.random() < .6;
+  return { mode: 'compare', label: `${a} ${more ? '>' : '<'} ${b}`, ask: `Which alien has ${more ? 'more' : 'fewer'} eyes?`,
+    say: `Which alien has ${more ? 'more' : 'fewer'} eyes? Tap it.`, answer: String((a > b) === more ? 0 : 1),
+    stage: alien(a, 0, 'pickable') + alien(b, 1, 'pickable'), tapAlien: true };
+}
+function addEyes(max) {
+  const a = rand(1, Math.min(6, max - 1)), b = rand(1, Math.min(6, max - a));
+  return numeric('add', `${a}+${b}`, `<span class="big">${a} + ${b}</span> How many eyes in all?`,
+    `This alien has ${a} eyes. That alien has ${b}. How many eyes in all?`, a + b, alien(a, 0) + '<span class="op">+</span>' + alien(b, 1));
+}
+function addSnacks(max) {
+  const a = rand(2, Math.min(10, max - 2)), b = rand(2, Math.min(10, max - a));
+  return numeric('add', `${a}+${b}`, `<span class="big">${a} + ${b}</span> How many in all?`, `${a} plus ${b}. How many snacks in all?`, a + b,
+    pile(a, SNACKS[0]) + '<span class="op">+</span>' + pile(b, SNACKS[1]));
+}
+function subSnacks(max) {
+  const n = rand(3, max), k = rand(1, n - 1);
+  return numeric('sub', `${n}-${k}`, `<span class="big">${n} − ${k}</span> How many are left?`,
+    `There are ${n} snacks. The alien eats ${k}. How many are left?`, n - k, alien(2, 0) + pile(n, pick(SNACKS), k));
+}
+
+// One entry per planet, in the same order as lib/rockets.js. make() returns the next question for that planet.
+const PLANETS = [
+  { name: 'Moon', color: '#cfd3dc', make: () => pick([() => countEyes(5), () => countAliens(1, 5), () => feed(1, 5)])() },
+  { name: 'Mars', color: '#e2725b', make: () => pick([() => countAliens(5, 10), () => countSnacks(6, 10), () => feed(4, 8), () => countEyes(6)])() },
+  { name: 'Venus', color: '#e8c26a', make: compare },
+  { name: 'Jupiter', color: '#d9a066', make: () => addEyes(5) },
+  { name: 'Saturn', color: '#e3c98f', make: () => addEyes(10) },
+  { name: 'Uranus', color: '#8fd6d9', make: () => subSnacks(10) },
+  { name: 'Neptune', color: '#5b7fe0', make: () => addSnacks(20) },
+  { name: 'Pluto', color: '#b69ad6', make: () => pick([() => addSnacks(20), () => subSnacks(20), () => subSnacks(12)])() },
+];
+
+// ---------- state ----------
+const G = { kid: null, trial: false, canExit: false };
+let rockets = { level: 0, flights: [], flightsToUnlock: 2 };
+let planet = 0, fuel = 0, playing = false;
+let run = 0, pending = null, askText = '';
+const app = $('app');
+const alive = my => my === run;
+const reporter = createReporter();
+const lastReached = () => G.trial ? PLANETS.length - 1 : Math.min(rockets.level, PLANETS.length - 1);
+
+function waitFor(what, extra = {}) {
+  return new Promise(resolve => { pending = { what, ...extra, resolve(v) { pending = null; resolve(v); } }; });
+}
+function report(q, wrongTaps, launched) {
+  if (G.trial) return Promise.resolve(null);
+  return reporter.send({ kid: G.kid.id, game: 'rockets', planet, mode: q.mode, from: q.label, to: q.answer, wrongTaps, launched });
+}
+const tracer = createTracer({ tolerance: () => ({ easy: 15, medium: 11, strict: 8 }[G.kid.traceLevel] || 15), onHear: word => say(word.toLowerCase()) });
+
+// ---------- scene ----------
+function setAsk(html, speak) {
+  const el = $('ask');
+  el.innerHTML = html;
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  askText = speak;
+  say(speak);
+}
+function renderFuel() {
+  $('fuel').innerHTML = Array.from({ length: FUEL_TO_LAUNCH }, (_, i) => `<i class="${i < fuel ? 'full' : ''}"></i>`).join('');
+}
+function setPlanet(i) {
+  planet = i;
+  app.style.setProperty('--planet', PLANETS[i].color);
+  $('planetName').textContent = '🪐 ' + PLANETS[i].name;
+}
+function showChoices(labels) {
+  const box = $('choices');
+  box.textContent = '';
+  for (const label of labels) {
+    const b = document.createElement('button');
+    b.className = 'choice'; b.textContent = label; b.dataset.label = label;
+    box.append(b);
+  }
+  box.hidden = false;
+}
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text; el.hidden = false;
+  setTimeout(() => { el.hidden = true; }, 4000);
+}
+
+// ---------- asking ----------
+// Shows one question and waits until it is answered correctly. Returns the number of wrong tries, or null if play stopped.
+async function askQuestion(my, q) {
+  colorShift = rand(0, 5);
+  $('choices').hidden = true;
+  $('stage').innerHTML = q.feed ? feedStage(q.feed) : q.stage;
+  setAsk(q.ask, q.say);
+  let wrong = 0;
+  if (q.feed) {
+    showYum();
+    for (;;) {
+      const fed = await waitFor('feed', { expect: q.feed.n });
+      if (!alive(my) || fed === null) return null;
+      if (fed === q.feed.n) break;
+      wrong++; sfx.boop(); wiggle($('stage').querySelector('.alien'));
+      say(`That is ${fed}. I want ${q.feed.n}.`);
+    }
+  } else if (q.tapAlien) {
+    for (;;) {
+      const el = await waitFor('alien', { expect: q.answer });
+      if (!alive(my) || el === null) return null;
+      if (el.dataset.alien === q.answer) break;
+      wrong++; sfx.boop(); wiggle(el);
+      if (wrong >= 2) $('stage').querySelector(`[data-alien="${q.answer}"]`).classList.add('right');
+    }
+  } else {
+    showChoices(q.choices);
+    for (;;) {
+      const choice = await waitFor('choice', { expect: q.answer });
+      if (!alive(my) || choice === null) return null;
+      if (choice.dataset.label === q.answer) break;
+      wrong++; sfx.boop(); wiggle(choice);
+      if (wrong >= 2) $('choices').querySelector(`[data-label="${q.answer}"]`).classList.add('right');
+    }
+  }
+  $('choices').hidden = true;
+  sfx.win();
+  say(q.tapAlien ? 'Yes!' : `Yes! ${NUMBER_WORDS[q.answer] || q.answer}`);
+  return wrong;
+}
+
+// Feeding: tap a snack on the tray to put it on the plate, tap it on the plate to take it back.
+function feedStage({ snack, tray }) {
+  return `<div class="feed"><div class="row">${alien(2, 0)}<div class="plate" id="plate" aria-label="Plate"></div></div>
+    <div class="tray" id="tray">${Array.from({ length: tray }, () => `<button class="snack">${snack}</button>`).join('')}</div></div>`;
+}
+function showYum() {
+  const box = $('choices');
+  box.innerHTML = '<button class="choice yum" data-yum="1">Yum! ✓</button>';
+  box.hidden = false;
+}
+$('stage').addEventListener('click', e => {
+  audio();
+  const snack = e.target.closest('.snack');
+  if (snack && pending?.what === 'feed') {
+    (snack.parentElement.id === 'tray' ? $('plate') : $('tray')).append(snack);
+    sfx.tick($('plate').children.length * 3);
+    return;
+  }
+  const el = e.target.closest('.alien');
+  if (el && pending?.what === 'alien') pending.resolve(el);
+});
+$('choices').addEventListener('click', e => {
+  audio();
+  const el = e.target.closest('.choice');
+  if (!el || !pending) return;
+  if (pending.what === 'choice') pending.resolve(el);
+  else if (pending.what === 'feed' && el.dataset.yum) pending.resolve($('plate').children.length);
+});
+$('ask').addEventListener('click', () => { audio(); if (askText) say(askText); });
+
+// An alien beams down a word to trace. Returns false if the board was closed without finishing.
+async function spellRound(my) {
+  const word = pick(ALIEN_WORDS);
+  const lower = G.kid.letterCase === 'lower' || (G.kid.letterCase === 'both' && Math.random() < .5);
+  const shown = lower ? word.toLowerCase() : word;
+  $('choices').hidden = true;
+  colorShift = rand(0, 5);
+  $('stage').innerHTML = `<div class="beam">${alien(3, 0)}<div class="word">${shown}</div></div>`;
+  sfx.zap();
+  setAsk(`The alien beams down a word! Trace <span class="big">${shown}</span>`, `The alien beams down a word. ${word.toLowerCase()}. Trace it.`);
+  await wait(1800);
+  if (!alive(my)) return null;
+  const ms = await tracer.open(word, [...shown]);
+  if (!alive(my)) return null;
+  if (ms === null) return false;
+  sfx.win(); say(word.toLowerCase());
+  return { mode: 'spell', label: word, answer: word };
+}
+
+// ---------- the game loop ----------
+async function play(startPlanet) {
+  const my = ++run;
+  if (pending) pending.resolve(null);
+  playing = true;
+  for (const id of ['start', 'planets', 'choices']) $(id).hidden = true;
+  $('home').hidden = false;
+  setPlanet(startPlanet);
+  fuel = 0; renderFuel();
+  $('rocket').className = '';
+  let turn = 0;
+  while (alive(my)) {
+    turn++;
+    let q, wrong = 0;
+    if (turn % SPELL_EVERY === 0) {
+      q = await spellRound(my);
+      if (q === null) return;
+      if (q === false) continue;       // closed the tracing board: no fuel, on to the next question
+    } else {
+      q = PLANETS[planet].make();
+      wrong = await askQuestion(my, q);
+      if (wrong === null) return;
+    }
+    fuel++;
+    const launched = fuel >= FUEL_TO_LAUNCH;
+    const saved = report(q, wrong, launched);
+    renderFuel(); sfx.fuel(fuel);
+    await wait(1300);
+    if (!alive(my)) return;
+    if (launched) { await launch(my, saved); if (!alive(my)) return; }
+  }
+}
+async function launch(my, saved) {
+  $('stage').textContent = '';
+  setAsk('<span class="big">🚀 Blast off!</span>', 'Five, four, three, two, one. Blast off!');
+  await wait(2600);
+  if (!alive(my)) return;
+  sfx.launch(); confetti(app, ['⭐', '🚀', '🪐', '✨', '👽']);
+  $('rocket').className = 'liftoff';
+  await wait(2100);
+  if (!alive(my)) return;
+  const result = await saved;
+  const before = rockets.level;
+  if (result?.rockets) rockets = result.rockets;
+  else if (!G.trial) rockets.flights[planet] = (rockets.flights[planet] || 0) + 1;
+  // A newly opened planet becomes the next stop.
+  if (rockets.level > before) { setPlanet(rockets.level); toast(`🎉 New planet: ${PLANETS[rockets.level].name}!`); say(`New planet! ${PLANETS[rockets.level].name}.`); }
+  fuel = 0; renderFuel();
+  $('rocket').className = 'landing'; void $('rocket').offsetWidth; $('rocket').className = '';
+  await wait(2000);
+}
+
+// ---------- home screen and planets ----------
+function renderHome() {
+  $('title').textContent = document.title = G.kid.name + "'s Math Rockets";
+  $('homeRocket').innerHTML = rocketSvg();
+  $('nextStop').textContent = `Next stop: ${PLANETS[lastReached()].name} 🪐`;
+}
+function goHome() {
+  run++;
+  if (pending) pending.resolve(null);
+  playing = false;
+  tracer.close(); hush();
+  $('choices').hidden = $('home').hidden = true;
+  $('stage').textContent = '';
+  renderHome();
+  $('start').hidden = false;
+}
+function openPlanets() {
+  const list = $('planetList');
+  list.textContent = '';
+  PLANETS.forEach((p, i) => {
+    const locked = i > lastReached();
+    const flights = rockets.flights[i] || 0;
+    const b = document.createElement('button');
+    b.className = 'planet-tile' + (i === lastReached() ? ' on' : '');
+    b.disabled = locked; b.dataset.planet = i;
+    const status = locked ? '🔒' : i === rockets.level && i < PLANETS.length - 1 && !G.trial
+      ? `🚀 ${Math.min(flights, rockets.flightsToUnlock)} of ${rockets.flightsToUnlock} flights` : flights ? `🚀 × ${flights}` : 'Tap to fly';
+    b.innerHTML = `<span class="ball" style="background:${p.color}"></span><b>${p.name}</b><span>${status}</span>`;
+    b.addEventListener('click', () => { audio(); play(i); });
+    list.append(b);
+  });
+  $('planets').hidden = false;
+}
+$('go').addEventListener('click', () => { audio(); say(' '); play(lastReached()); });
+$('openPlanets').addEventListener('click', () => { audio(); openPlanets(); });
+$('closePlanets').addEventListener('click', () => { $('planets').hidden = true; });
+$('home').addEventListener('click', goHome);
+lockGestures();
+
+async function boot() {
+  let data;
+  try { data = await loadKid(); }
+  catch { $('startMsg').textContent = 'The rocket cannot reach mission control. Check the internet, then reload.'; return; }
+  if (!data) return;
+  Object.assign(G, { kid: data.kid, trial: data.trial, canExit: data.canExit });
+  if (data.rockets) rockets = data.rockets;
+  $('trialTag').hidden = !G.trial;
+  $('exit').hidden = !data.canExit;
+  $('games').href = withQuery('/');
+  $('rocket').innerHTML = rocketSvg();
+  setPlanet(lastReached());
+  renderFuel(); renderHome();
+  $('startMsg').hidden = true;
+  $('menu').hidden = false;
+  reporter.flush().catch(() => {});
+}
+boot();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+// Lets an automated check see what the game is waiting for.
+window.__rockets = {
+  get trace() { return tracer.state; },
+  get state() { return { playing, planet, fuel, level: rockets.level, flights: rockets.flights, waiting: pending?.what || null, expect: pending?.expect, tracing: !!tracer.state }; },
+};

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Word Train</title>
+<title>Games</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Word Train">
@@ -11,344 +11,61 @@
 <link rel="apple-touch-icon" href="/icons/icon-180.png">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<link rel="stylesheet" href="/shared/base.css">
 <style>
-/* Layout: one full-screen railway scene. Station sign on top, the word train on the track, tracing board as an overlay. */
-:root {
-  --sky-top: #8fd3f4;
-  --sky-low: #dff4fb;
-  --grass: #7cc36a;
-  --grass-dark: #5aa852;
-  --ink: #2b2d42;
-  --paper: #fffaf0;
-  --rail: #5b4636;
-  --tie: #a9825a;
-  --engine: #e2483d;
-  --engine-dark: #b5322a;
-  --gold: #ffc94a;
-  --go: #2fb573;
-  --trace: #3d7bea;
-  --guide: #e6dcc8;
-  --font: "Fredoka", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
-  --eng: #e2483d;
-  --eng-dark: #b5322a;
-  color-scheme: light;
-}
-html, body { height: 100%; }
-[hidden] { display: none !important; }
-body {
-  margin: 0; overflow: hidden; background: var(--sky-low); color: var(--ink);
-  font-family: var(--font); font-weight: 700;
-  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent; touch-action: none; overscroll-behavior: none;
-}
-button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
-button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
-
-#app { --n: 3; --u: min(calc(82vw / (var(--n) + 1.9)), 25vh);
-  position: relative; height: 100%; overflow: hidden;
-  background: linear-gradient(var(--sky-top), var(--sky-low) 70%); }
-
-/* --- scenery --- */
-.sun { position: absolute; top: 5%; right: 7%; width: calc(var(--u) * .6); aspect-ratio: 1; border-radius: 50%;
-  background: var(--gold); box-shadow: 0 0 0 calc(var(--u) * .08) rgba(255, 201, 74, .35); }
-.cloud { position: absolute; width: calc(var(--u) * 1.1); height: calc(var(--u) * .32); border-radius: 99px;
-  background: #fff; opacity: .9; animation: drift 60s linear infinite; }
-.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
-.cloud::before { width: 45%; aspect-ratio: 1; left: 14%; bottom: 30%; }
-.cloud::after { width: 34%; aspect-ratio: 1; right: 16%; bottom: 35%; }
-.cloud.c1 { top: 9%; left: 6%; }
-.cloud.c2 { top: 30%; left: 62%; animation-duration: 85s; scale: .7; }
-@keyframes drift { from { translate: -30vw 0; } to { translate: 110vw 0; } }
-.hill { position: absolute; border-radius: 50%; background: var(--grass-dark); }
-.hill.h1 { width: 70%; height: 34%; left: -15%; bottom: 8%; }
-.hill.h2 { width: 80%; height: 30%; right: -22%; bottom: 9%; background: #6bb65d; }
-.ground { position: absolute; left: 0; right: 0; bottom: 0; height: 21%; background: var(--grass); }
-.track { position: absolute; left: 0; right: 0; bottom: calc(20% - var(--u) * .11); height: calc(var(--u) * .11);
-  background: repeating-linear-gradient(90deg, var(--tie) 0 calc(var(--u) * .09), transparent 0 calc(var(--u) * .26));
-  border-top: calc(var(--u) * .035) solid var(--rail); box-sizing: border-box; }
-
-/* --- station sign --- */
-#sign { position: absolute; top: max(3%, 10px); left: 50%; translate: -50% 0; display: flex; align-items: center;
-  gap: calc(var(--u) * .16); padding: calc(var(--u) * .08) calc(var(--u) * .26);
-  background: var(--paper); border: calc(var(--u) * .04) solid var(--ink); border-radius: calc(var(--u) * .2);
-  box-shadow: 0 calc(var(--u) * .05) 0 var(--ink); white-space: nowrap; }
-#sign .pic { font-size: calc(var(--u) * .62); line-height: 1.1; }
-#sign .word { font-size: calc(var(--u) * .5); letter-spacing: .08em; }
-#sign .word span.new { color: var(--engine); }
-#sign.pop { animation: pop .45s; }
-#sign.done { background: #dff7e8; }
-@keyframes pop { 40% { scale: 1.12; } }
-
-/* --- top corner buttons --- */
-.corner { position: absolute; top: max(3%, 10px); display: flex; gap: 10px; align-items: center; }
-/* Stars sit on the grass under the train, out of the sign's way. */
-#stars { position: absolute; left: 0; right: 0; bottom: 5%; text-align: center; font-size: min(calc(var(--u) * .22), 6vh); line-height: 1; pointer-events: none; }
-#choices:not([hidden]) + #stars { display: none; }
-.corner.right { right: max(16px, env(safe-area-inset-right, 0px)); }
-.chip { min-width: 48px; height: 48px; padding: 0 12px; border-radius: 99px; background: var(--paper);
-  border: 3px solid var(--ink); font-size: 22px; display: grid; place-items: center; }
-
-/* --- train --- */
-#train { position: absolute; left: 0; right: 0; bottom: 20%; display: flex; justify-content: center;
-  align-items: flex-end; gap: calc(var(--u) * .07); transition: transform 1.7s cubic-bezier(.2, .7, .3, 1); }
-#train.off-left { transform: translateX(-130vw); transition: none; }
-#train.off-right { transform: translateX(130vw); transition: transform 1.8s cubic-bezier(.6, 0, .9, .5); }
-.car { position: relative; flex: none; width: calc(var(--u) * var(--w, 1)); height: calc(var(--u) * .78); margin-bottom: calc(var(--u) * .13);
-  border-radius: calc(var(--u) * .14); background: var(--c, #ffd166); border: calc(var(--u) * .04) solid var(--ink);
-  box-sizing: border-box; display: grid; place-items: center; font-size: calc(var(--u) * .6); line-height: 1; }
-.car::before { content: ""; position: absolute; right: 100%; bottom: 12%; width: calc(var(--u) * .12);
-  height: calc(var(--u) * .05); background: var(--ink); }
-.car::after { content: ""; position: absolute; inset: 8% 8% auto; height: 10%; border-radius: 99px; background: rgba(255,255,255,.45); }
-.car:first-child::before { display: none; }
-.car .letter { position: relative; z-index: 1; }
-.wheel { position: absolute; bottom: calc(var(--u) * -.2); width: calc(var(--u) * .26); aspect-ratio: 1; border-radius: 50%;
-  background: conic-gradient(var(--ink) 0 25%, #6b6f8a 0 50%, var(--ink) 0 75%, #6b6f8a 0); border: calc(var(--u) * .03) solid var(--ink); box-sizing: border-box; }
-.wheel.a { left: 12%; } .wheel.b { right: 12%; }
-#train.moving .wheel, #train.moving .ewheel { animation: spin .6s linear infinite; }
-@keyframes spin { to { rotate: 360deg; } }
-.car.wiggle { animation: wiggle .4s; }
-@keyframes wiggle { 20% { rotate: -5deg; } 50% { rotate: 5deg; } 80% { rotate: -3deg; } }
-.car.hint { animation: hop 1s ease-in-out infinite; box-shadow: 0 0 0 calc(var(--u) * .05) var(--gold); }
-@keyframes hop { 50% { translate: 0 calc(var(--u) * -.1); } }
-.car.swap .letter { animation: drop .6s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes drop { from { translate: 0 calc(var(--u) * -1.2); scale: 1.6; opacity: 0; } }
-.engine { position: relative; width: calc(var(--u) * 1.45); height: calc(var(--u) * 1.16); flex: none; }
-.engine svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.ewheel { transform-box: fill-box; transform-origin: center; }
-.puff { position: absolute; left: 68%; top: 2%; width: calc(var(--u) * .16); aspect-ratio: 1; border-radius: 50%;
-  background: #fff; opacity: 0; animation: puff 2.4s ease-out infinite; }
-.puff:nth-child(2) { animation-delay: .8s; } .puff:nth-child(3) { animation-delay: 1.6s; }
-@keyframes puff { 0% { opacity: .9; scale: .5; translate: 0 0; } 100% { opacity: 0; scale: 2; translate: calc(var(--u) * -.5) calc(var(--u) * -.7); } }
-
-/* --- tracing board --- */
-#trace, .sheet { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
-  background: rgba(43, 45, 66, .55); padding-block: 12px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.board { position: relative; background: var(--paper); border: 5px solid var(--ink); border-radius: 28px;
-  box-shadow: 0 8px 0 var(--ink); padding: 10px; animation: rise .3s cubic-bezier(.3, 1.4, .5, 1); }
-@keyframes rise { from { scale: .7; opacity: 0; } }
-.board .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: clamp(18px, 3.4vh, 30px); padding: 0 4px; }
-#pad { display: block; width: min(84vw, 60vh); aspect-ratio: 130 / 150; touch-action: none; }
-#pad .guide { fill: none; stroke: var(--guide); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
-#pad .ties { fill: none; stroke: #fff; stroke-width: 9; stroke-dasharray: 1.5 5; opacity: .9; }
-#pad .fill { fill: none; stroke: var(--trace); stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
-#pad .ink { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
-#pad .startdot { fill: var(--go); stroke: #fff; stroke-width: 2; }
-#pad .num { font: 700 8px var(--font); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-#pad .ghost { fill: #fff; stroke: var(--go); stroke-width: 2; }
-#pad .cursor { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
-#pad.done .fill { stroke: var(--go); transition: stroke .2s; }
-
-#pad .rule { stroke: #cfe3f5; stroke-width: 1; stroke-dasharray: 3 3; }
-#traceTitle span { margin-left: .06em; color: #b9b3a3; }
-#traceTitle span.now { color: var(--trace); font-size: 1.25em; }
-#traceTitle span.did { color: var(--go); }
-
-/* --- cars in the build, missing-car and yard games --- */
-.car.blank { background: rgba(255, 255, 255, .55); border-style: dashed; color: #8d90a8; }
-.car.selected { translate: 0 calc(var(--u) * -.12); box-shadow: 0 0 0 calc(var(--u) * .05) var(--gold); }
-#sign .word.sentence { letter-spacing: .02em; font-size: calc(var(--u) * .42); }
-#sign .word.sentence span + span { margin-left: .35em; }
-#sign .word.question { font-size: calc(var(--u) * .3); letter-spacing: 0; white-space: normal; max-width: 62vw; line-height: 1.15; text-align: left; }
-.choice.dice { font-size: min(calc(var(--u) * .5), 11vh); background: var(--gold); animation: hop 1s ease-in-out infinite; }
-.choice.dice.rolling { animation: spin .35s linear infinite; }
-.choice.right { box-shadow: 0 0 0 calc(var(--u) * .05) var(--gold); }
-/* --- train depot: a yard of sidings, one small word train on each --- */
-#app.depot-mode #train, #app.depot-mode .track, #app.depot-mode #stars { display: none; }
-#sidings { --du: min(calc(40vw / (var(--len, 3) + 2.6)), 11vh);
-  position: absolute; z-index: 2; top: calc(max(3%, 10px) + var(--u) * 1.02); bottom: 3%;
-  left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
-  display: grid; grid-template-rows: auto 1fr; gap: 8px; }
-#lenTabs { display: flex; gap: 8px; justify-content: center; }
-#lenTabs button { padding: 4px 14px; border-radius: 99px; background: var(--paper); border: 3px solid var(--ink); font-size: clamp(14px, 2.6vh, 20px); }
-#lenTabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
-#tracks { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 4px 18px; min-height: 0;
-  background: #d9cfba; border: 4px solid var(--ink); border-radius: 22px; padding: 8px 16px; }
-.siding { position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; min-height: 0;
-  padding-bottom: calc(var(--du) * .16);
-  background: repeating-linear-gradient(90deg, var(--tie) 0 calc(var(--du) * .1), transparent 0 calc(var(--du) * .3)) left bottom / 100% calc(var(--du) * .12) no-repeat; }
-.siding::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(var(--du) * .12); height: calc(var(--du) * .05); background: var(--rail); }
-.minitrain { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: calc(var(--du) * .08);
-  transition: transform .9s cubic-bezier(.6, 0, .9, .5); animation: rollin .8s cubic-bezier(.2, .7, .3, 1); }
-@keyframes rollin { from { transform: translateX(-60vw); } }
-.minitrain.leaving { transform: translateX(110vw); }
-.minitrain.wiggle { animation: wiggle .4s; }
-.minitrain.glow .mcar { box-shadow: 0 0 0 calc(var(--du) * .08) var(--gold); }
-.mcar { position: relative; width: calc(var(--du) * var(--w, 1)); height: calc(var(--du) * .8); margin-bottom: calc(var(--du) * .14);
-  display: grid; place-items: center; box-sizing: border-box; font-size: calc(var(--du) * .58); line-height: 1;
-  background: var(--c, #ffd166); border: calc(var(--du) * .05) solid var(--ink); border-radius: calc(var(--du) * .16); }
-.mcar::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: calc(var(--du) * -.2); height: calc(var(--du) * .24);
-  background: radial-gradient(circle at 18% 50%, var(--ink) 0 calc(var(--du) * .11), transparent calc(var(--du) * .12)),
-              radial-gradient(circle at 82% 50%, var(--ink) 0 calc(var(--du) * .11), transparent calc(var(--du) * .12)); }
-.mengine { width: calc(var(--du) * 1.3); flex: none; }
-.mengine svg { display: block; width: 100%; height: auto; overflow: visible; }
-@media (max-aspect-ratio: 1/1) {
-  #sidings { --du: min(calc(80vw / (var(--len, 3) + 2.6)), 6.5vh); }
-  #tracks { grid-template-columns: 1fr; }
-}
-/* --- themed engines --- */
-.engine .deco { position: absolute; left: 12%; top: -24%; font-size: calc(var(--u) * .36); line-height: 1; }
-.puff { background: var(--puff, #fff); }
-.sparkle .car, .sparkle .mcar { animation: twinkle 1.6s ease-in-out infinite; }
-.sparkle .car:nth-child(2n), .sparkle .mcar:nth-child(2n) { animation-delay: .8s; }
-@keyframes twinkle { 50% { filter: brightness(1.18) saturate(1.2); } }
-#toast { position: absolute; z-index: 8; left: 50%; top: 30%; translate: -50% 0; padding: .5em 1em; white-space: nowrap;
-  background: var(--gold); border: 4px solid var(--ink); border-radius: 99px; box-shadow: 0 5px 0 var(--ink);
-  font-size: clamp(18px, 4vh, 32px); animation: rise .35s cubic-bezier(.3, 1.4, .5, 1); pointer-events: none; }
-.livery .bar, #nextUnlock .bar { display: block; width: 100%; height: 12px; border: 2px solid var(--ink); border-radius: 99px; background: #fff; overflow: hidden; }
-.livery .bar i, #nextUnlock .bar i { display: block; height: 100%; background: var(--go); }
-#nextUnlock { display: grid; gap: 3px; justify-items: center; width: min(70vw, 300px); font-size: clamp(13px, 2.4vh, 17px); font-weight: 500; }
-@media (prefers-reduced-motion: reduce) { .sparkle .car, .sparkle .mcar { animation: none; } }
-#choices { position: absolute; left: 0; right: 0; bottom: 2.5%; z-index: 2; display: flex; justify-content: center;
-  gap: calc(var(--u) * .2); padding: 0 16px; }
-.choice { min-width: calc(var(--u) * .8); height: min(calc(var(--u) * .62), 15vh); padding: 0 calc(var(--u) * .16);
-  font-size: min(calc(var(--u) * .42), 10vh); background: var(--paper); border: calc(var(--u) * .035) solid var(--ink);
-  border-radius: calc(var(--u) * .14); box-shadow: 0 calc(var(--u) * .04) 0 var(--ink); }
-.choice.wiggle { animation: wiggle .4s; }
-.choice.small { min-width: 0; width: 100%; height: auto; aspect-ratio: 1; padding: 0; font-size: clamp(18px, 4.4vh, 34px);
-  border-width: 3px; border-radius: 14px; box-shadow: 0 3px 0 var(--ink); }
-
-/* --- pop-up sheets: letter picker, engine shed, railway --- */
-.sheet { z-index: 7; }
-.sheet .board { width: min(92vw, 640px); max-height: 92%; display: grid; gap: 10px; overflow: hidden; box-sizing: border-box; }
-#letters { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
-#liveries { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; overflow-y: auto; touch-action: pan-y; }
-.livery { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; background: #fff; border: 3px solid var(--guide);
-  border-radius: 16px; font-size: 14px; font-weight: 500; }
-.livery svg { width: 84px; height: auto; overflow: visible; }
-.livery b { font-size: 16px; }
-.livery.on { border-color: var(--ink); background: #fff3c9; }
-.livery.locked svg, .livery.locked .cars { opacity: .45; filter: grayscale(.6); }
-.livery:disabled { color: var(--ink); }
-.livery .cars { display: flex; gap: 3px; }
-.livery .cars i { width: 16px; height: 12px; border-radius: 3px; border: 2px solid var(--ink); }
-.scroller { overflow-x: auto; touch-action: pan-x; border-radius: 16px; background: linear-gradient(var(--sky-low) 62%, var(--grass) 62%); }
-#line { display: flex; align-items: flex-end; gap: 34px; padding: 26px 30px 0; width: max-content; min-width: 100%; box-sizing: border-box;
-  height: 170px; background: repeating-linear-gradient(90deg, var(--tie) 0 8px, transparent 0 24px) left 0 bottom 30px / 100% 8px no-repeat,
-  linear-gradient(var(--rail), var(--rail)) left 0 bottom 38px / 100% 4px no-repeat; }
-.stop { font-size: 58px; line-height: 1; padding-bottom: 42px; }
-.stop.engine-stop { padding-bottom: 38px; }
-.stop.engine-stop svg { width: 110px; height: auto; display: block; overflow: visible; }
-
-/* --- home screen --- */
-#start { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.4vh;
-  background: linear-gradient(var(--sky-top), var(--sky-low)); text-align: center; padding-block: 8px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-#start h1 { margin: 0; font-size: clamp(24px, 6.5vh, 72px); line-height: 1; text-wrap: balance; }
-#homeEngine svg { width: clamp(64px, 18vh, 190px); height: auto; overflow: visible; display: block; }
-#homeStars { font-size: clamp(16px, 3.5vh, 28px); }
-#homeStars:empty { display: none; }
-#menu { display: grid; justify-items: center; gap: 1.6vh; }
-#go { font-size: clamp(24px, 5vh, 44px); padding: .4em 1.3em; border-radius: 99px; background: var(--go); color: #fff;
-  border: 5px solid var(--ink); box-shadow: 0 7px 0 var(--ink); }
-#go:active { translate: 0 5px; box-shadow: 0 2px 0 var(--ink); }
-.modes { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-.modes button { display: grid; justify-items: center; gap: 0; min-width: clamp(84px, 15vw, 132px); padding: 5px 10px;
-  background: var(--paper); border: 4px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 var(--ink);
-  font-size: clamp(13px, 2.4vh, 18px); }
-.modes button span { font-size: clamp(22px, 5.5vh, 46px); line-height: 1.1; }
-.modes button.extra { background: #fff3c9; }
-#parentsLink, #exit { color: var(--ink); font-weight: 500; font-size: 15px; }
-#startMsg { margin: 0; font-weight: 500; font-size: 16px; max-width: 34ch; }
-#trialTag { font-size: 15px; background: var(--gold); }
-.chip { text-decoration: none; box-sizing: border-box; }
-
-.confetti { position: absolute; top: -8%; z-index: 4; font-size: calc(var(--u) * .3); pointer-events: none; animation: fall 2.2s ease-in forwards; }
-@keyframes fall { to { translate: 0 120vh; rotate: 540deg; } }
-@media (prefers-reduced-motion: reduce) {
-  .cloud, .puff, .car.hint, .confetti { animation: none; }
-  #train, #train.off-right { transition-duration: .01s; }
-}
+/* Which game? Two big doors: the railway on one side, space on the other. */
+#hub { height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: 2vh; box-sizing: border-box; text-align: center;
+  padding: max(3vh, 12px) max(16px, env(safe-area-inset-right, 0px)) max(2vh, 10px) max(16px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(var(--sky-top), var(--sky-low)); }
+#hub h1 { margin: 0; font-size: clamp(26px, 6vh, 60px); line-height: 1.05; text-wrap: balance; }
+#doors { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 3vw, 32px); min-height: 0; max-width: 1000px; width: 100%; margin: 0 auto; }
+.door { display: grid; place-content: center; justify-items: center; gap: 1.5vh; min-height: 0; padding: 12px; text-decoration: none;
+  border: 6px solid var(--ink); border-radius: 32px; box-shadow: 0 10px 0 var(--ink); color: var(--ink);
+  font-size: clamp(22px, 5vh, 46px); font-weight: 700; line-height: 1.05; }
+.door:active { translate: 0 6px; box-shadow: 0 4px 0 var(--ink); }
+.door .pic { font-size: clamp(64px, 22vh, 190px); line-height: 1; }
+.door small { font-size: .45em; font-weight: 500; }
+.door.train { background: linear-gradient(#bfe8fb 62%, #7cc36a 62%); }
+.door.rockets { color: #fff; background:
+  radial-gradient(circle at 20% 20%, #fff 0 2px, transparent 3px), radial-gradient(circle at 70% 12%, #fff 0 1.5px, transparent 2.5px),
+  radial-gradient(circle at 85% 55%, #fff 0 2px, transparent 3px), radial-gradient(circle at 35% 70%, #fff 0 1.5px, transparent 2.5px),
+  linear-gradient(#0d1033, #4a2a7a); }
+#hub footer { display: flex; gap: 20px; justify-content: center; font-size: 15px; font-weight: 500; }
+#hub footer a { color: var(--ink); }
+@media (max-aspect-ratio: 3/4) { #doors { grid-template-columns: 1fr; } }
 </style>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <linearGradient id="g-rainbow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5d5d"/><stop offset=".25" stop-color="#ffb347"/>
-    <stop offset=".5" stop-color="#ffe45c"/><stop offset=".7" stop-color="#5fd38d"/><stop offset=".85" stop-color="#5aa9ff"/><stop offset="1" stop-color="#a77bff"/></linearGradient>
-  <linearGradient id="g-glitter" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ac8"/><stop offset=".55" stop-color="#ffc2e6"/><stop offset="1" stop-color="#ffd76a"/></linearGradient>
-  <linearGradient id="g-galaxy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1464"/><stop offset=".6" stop-color="#6a3fae"/><stop offset="1" stop-color="#e05fb5"/></linearGradient>
-  <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#c48a12"/></linearGradient>
-  <pattern id="g-candy" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#fff"/><rect width="8" height="16" fill="#ff6b9d"/></pattern>
-</defs></svg>
-<div id="app">
-  <div class="sun"></div>
-  <div class="cloud c1"></div><div class="cloud c2"></div>
-  <div class="hill h1"></div><div class="hill h2"></div>
-  <div class="ground"></div>
-  <div class="track"></div>
-
-  <div class="corner right">
-    <span class="chip" id="trialTag" hidden>Trial: not saved</span>
-    <button class="chip" id="addCar" aria-label="Add a car" hidden>➕</button>
-    <button class="chip" id="skip" aria-label="Next train">⏭</button>
-    <button class="chip" id="home" aria-label="Home" hidden>🏠</button>
+<div id="hub">
+  <h1 id="title">Which game?</h1>
+  <div id="doors" hidden>
+    <a class="door train" id="toTrain" href="/train/"><span class="pic">🚂</span>Word Train<small>letters, words and sentences</small></a>
+    <a class="door rockets" id="toRockets" href="/rockets/"><span class="pic">🚀</span>Math Rockets<small>counting, adding and taking away</small></a>
   </div>
-
-  <button id="sign" aria-label="Hear the word">
-    <span class="pic"></span><span class="word"></span>
-  </button>
-
-  <div id="train" class="off-left"></div>
-  <div id="sidings" hidden>
-    <div id="lenTabs" role="group" aria-label="How long the words are"></div>
-    <div id="tracks"></div>
-  </div>
-  <div id="choices" hidden></div>
-  <div id="toast" hidden></div>
-  <div id="stars" aria-label="Trains finished"></div>
-
-  <div id="trace" hidden>
-    <div class="board">
-      <div class="hd">
-        <button class="chip" id="hear" aria-label="Hear it">🔊</button>
-        <span id="traceTitle"></span>
-        <button class="chip" id="closeTrace" aria-label="Close">✕</button>
-      </div>
-      <svg id="pad" viewBox="-15 -10 130 150" aria-label="Trace the letter"></svg>
-    </div>
-  </div>
-
-  <div id="picker" class="sheet" hidden>
-    <div class="board">
-      <div class="hd"><span>Pick a letter</span><button class="chip" id="closePicker" aria-label="Close">✕</button></div>
-      <div id="letters"></div>
-    </div>
-  </div>
-
-  <div id="start">
-    <div id="homeEngine"></div>
-    <h1 id="title">Word Train</h1>
-    <div id="homeStars"></div>
-    <div id="nextUnlock" hidden></div>
-    <p id="startMsg">Getting the train ready…</p>
-    <div id="menu" hidden>
-      <button id="go" data-play="swap">▶ All aboard!</button>
-      <div class="modes">
-        <button data-play="build"><span>🧩</span>Build it</button>
-        <button data-play="missing"><span>❓</span>Missing car</button>
-        <button data-play="depot"><span>🚉</span>Train depot</button>
-        <button data-play="yard"><span>🎨</span>Train yard</button>
-        <button class="extra" id="openDepot"><span>🚂</span>My engines</button>
-        <button class="extra" id="openRailway"><span>🗺️</span>My railway</button>
-      </div>
-    </div>
+  <p id="msg">Getting the games ready…</p>
+  <footer>
     <a id="exit" href="/parents.html" hidden>← Back to the parent page</a>
     <a id="parentsLink" href="/parents.html">Parents</a>
-  </div>
-
-  <div id="depot" class="sheet" hidden>
-    <div class="board">
-      <div class="hd"><span>My engines</span><button class="chip" data-close="depot" aria-label="Close">✕</button></div>
-      <div id="liveries"></div>
-    </div>
-  </div>
-
-  <div id="railway" class="sheet" hidden>
-    <div class="board">
-      <div class="hd"><span id="railwayTitle">My railway</span><button class="chip" data-close="railway" aria-label="Close">✕</button></div>
-      <div class="scroller"><div id="line"></div></div>
-      <p id="railwayHint" style="margin:0; font-weight:500; text-align:center"></p>
-    </div>
-  </div>
+  </footer>
 </div>
 
-<script type="module" src="/game/main.js"></script>
+<script type="module">
+import { $ } from '/shared/core.js';
+import { loadKid, withQuery } from '/shared/session.js';
+
+try {
+  const data = await loadKid();
+  if (data) {
+    $('title').textContent = `${data.kid.avatar} ${data.kid.name}, which game?`;
+    document.title = `${data.kid.name}'s games`;
+    $('toTrain').href = withQuery('/train/');
+    $('toRockets').href = withQuery('/rockets/');
+    $('exit').hidden = !data.canExit;
+    $('parentsLink').hidden = data.canExit;
+    $('msg').hidden = true;
+    $('doors').hidden = false;
+  }
+} catch {
+  $('msg').textContent = 'Cannot reach the games. Check the internet, then reload.';
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>

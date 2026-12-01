@@ -1,0 +1,92 @@
+/* Math Rockets: a planet, a rocket with a fuel gauge, and aliens to count. */
+#app { --u: min(17vw, 21vh); --planet: #cfd3dc; --alien: #7be08f;
+  position: relative; height: 100%; overflow: hidden; color: #fff;
+  background:
+    radial-gradient(circle at 12% 18%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 31% 9%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 48% 26%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 67% 12%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 83% 30%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 92% 8%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 22% 42%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 74% 46%, #fff 0 1px, transparent 1.5px),
+    linear-gradient(#0d1033, #2a1b5e 70%, #4a2a7a); }
+body { background: #0d1033; }
+.ground { position: absolute; left: -25%; right: -25%; bottom: -34%; height: 50%; border-radius: 50%; background: var(--planet);
+  box-shadow: inset 0 calc(var(--u) * .08) 0 rgba(255, 255, 255, .35); transition: background .8s; }
+#planetName { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(3%, 10px); font-size: clamp(14px, 3vh, 22px);
+  background: rgba(255, 255, 255, .14); border-radius: 99px; padding: 4px 14px; }
+
+/* question sign */
+#ask { position: absolute; top: max(3%, 10px); left: 50%; translate: -50% 0; max-width: 62vw; display: flex; align-items: center; gap: .5em;
+  padding: calc(var(--u) * .1) calc(var(--u) * .24); background: var(--paper); color: var(--ink);
+  border: calc(var(--u) * .04) solid var(--ink); border-radius: calc(var(--u) * .2); box-shadow: 0 calc(var(--u) * .05) 0 var(--ink);
+  font-size: min(calc(var(--u) * .3), 7vh); line-height: 1.15; text-align: left; }
+#ask.pop { animation: pop .45s; }
+#ask .big { font-size: 1.5em; white-space: nowrap; }
+
+/* rocket and fuel */
+#pad-area { position: absolute; left: max(3%, env(safe-area-inset-left, 0px)); bottom: 15%; display: flex; align-items: flex-end; gap: calc(var(--u) * .1); }
+#rocket { width: calc(var(--u) * .85); transition: transform 1.9s cubic-bezier(.6, 0, .9, .4); }
+#rocket svg { display: block; width: 100%; height: auto; overflow: visible; }
+#rocket .flame { opacity: 0; transform-origin: 50% 0; transform-box: fill-box; }
+#rocket.liftoff { transform: translateY(-130vh); }
+#rocket.liftoff .flame { opacity: 1; animation: flicker .12s linear infinite alternate; }
+#rocket.landing { transition: none; transform: translateY(-130vh); }
+@keyframes flicker { to { transform: scaleY(1.35); } }
+#fuel { display: flex; flex-direction: column-reverse; gap: 4px; padding: 5px; background: rgba(255, 255, 255, .14); border: 3px solid #fff; border-radius: 12px; }
+#fuel i { width: calc(var(--u) * .2); height: calc(var(--u) * .15); border-radius: 5px; background: rgba(255, 255, 255, .18); transition: background .3s; }
+#fuel i.full { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+/* stage: aliens, snacks, sums */
+#stage { position: absolute; left: calc(max(3%, env(safe-area-inset-left, 0px)) + var(--u) * 1.45); right: max(3%, env(safe-area-inset-right, 0px));
+  top: calc(max(3%, 10px) + var(--u) * 1.05); bottom: 24%; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * .22); flex-wrap: wrap; }
+.alien { width: calc(var(--u) * 1.15); flex: none; padding: 0; border-radius: 30%; }
+.alien svg { display: block; width: 100%; height: auto; overflow: visible; animation: bob 2.4s ease-in-out infinite; }
+.alien.small { width: calc(var(--u) * .5); }
+.alien.pickable { outline: 4px dashed rgba(255, 255, 255, .5); outline-offset: 6px; }
+.alien.wiggle { animation: wiggle .4s; }
+.alien.right { outline: 5px solid var(--gold); outline-offset: 6px; }
+@keyframes bob { 50% { translate: 0 -5%; } }
+.crowd { display: grid; grid-template-columns: repeat(5, auto); gap: calc(var(--u) * .08) calc(var(--u) * .12); justify-items: center; }
+.pile { display: grid; grid-template-columns: repeat(5, auto); gap: 2px calc(var(--u) * .04); font-size: min(calc(var(--u) * .36), 8vh); line-height: 1.1; }
+.pile .gone { opacity: .45; filter: grayscale(1); background: linear-gradient(to top right, transparent 46%, #ff6b6b 46% 54%, transparent 54%); border-radius: 6px; }
+.op { font-size: calc(var(--u) * .6); font-weight: 700; }
+.feed { display: grid; gap: calc(var(--u) * .1); justify-items: center; }
+.feed .row { display: flex; align-items: center; gap: calc(var(--u) * .2); }
+.plate { min-width: calc(var(--u) * 1.6); min-height: calc(var(--u) * .5); padding: 6px 12px; border-radius: 99px; background: rgba(255, 255, 255, .92);
+  border: 4px solid var(--ink); display: flex; flex-wrap: wrap; gap: 2px; align-items: center; justify-content: center; max-width: calc(var(--u) * 3); }
+.tray { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-width: calc(var(--u) * 4.4); padding: 6px 10px; border-radius: 18px; background: rgba(255, 255, 255, .14); }
+.snack { font-size: min(calc(var(--u) * .4), 9vh); line-height: 1; padding: 2px; }
+.want { font-size: calc(var(--u) * .5); background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 50%;
+  width: 1.5em; height: 1.5em; display: grid; place-items: center; }
+.beam { display: grid; justify-items: center; gap: calc(var(--u) * .06); }
+.beam .word { font-size: calc(var(--u) * .7); letter-spacing: .1em; padding: 0 .4em; border-radius: 16px;
+  background: linear-gradient(rgba(140, 255, 200, .1), rgba(140, 255, 200, .5)); text-shadow: 0 0 14px #8cffc8; animation: rise .5s; }
+
+.choice, .chip, .board { color: var(--ink); }
+.choice.yum { background: var(--go); color: #fff; }
+.choice.right { box-shadow: 0 0 0 calc(var(--u) * .05) var(--gold); }
+#choices { position: absolute; left: 0; right: 0; bottom: 2.5%; z-index: 2; display: flex; justify-content: center; gap: calc(var(--u) * .2); padding: 0 16px; }
+
+/* home screen and planet picker */
+#start { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 1.6vh; text-align: center;
+  padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: linear-gradient(#0d1033, #2a1b5e 70%, #4a2a7a); }
+#start h1 { margin: 0; font-size: clamp(24px, 6.5vh, 72px); line-height: 1; text-wrap: balance; }
+#homeRocket { width: clamp(50px, 14vh, 130px); }
+#homeRocket svg { display: block; width: 100%; height: auto; overflow: visible; }
+#nextStop { font-size: clamp(14px, 3vh, 22px); font-weight: 500; }
+#menu { display: grid; justify-items: center; gap: 1.6vh; }
+#go { font-size: clamp(24px, 5vh, 44px); padding: .4em 1.3em; border-radius: 99px; background: var(--gold); color: var(--ink);
+  border: 5px solid var(--ink); box-shadow: 0 7px 0 #000; }
+#go:active { translate: 0 5px; box-shadow: 0 2px 0 #000; }
+#openPlanets { display: grid; justify-items: center; min-width: clamp(84px, 15vw, 132px); padding: 5px 10px; background: var(--paper); color: var(--ink);
+  border: 4px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 #000; font-size: clamp(13px, 2.4vh, 18px); }
+#openPlanets span { font-size: clamp(22px, 5.5vh, 46px); line-height: 1.1; }
+#start a { color: #fff; font-weight: 500; font-size: 15px; }
+#startMsg { margin: 0; font-weight: 500; }
+.sheet .board { color: var(--ink); width: min(92vw, 640px); max-height: 92%; display: grid; gap: 10px; overflow: hidden; box-sizing: border-box; }
+#planetList { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; overflow-y: auto; touch-action: pan-y; }
+.planet-tile { display: grid; justify-items: center; gap: 3px; padding: 10px 6px; background: #fff; border: 3px solid var(--guide); border-radius: 16px; font-size: 14px; font-weight: 500; color: var(--ink); }
+.planet-tile .ball { width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--ink); box-shadow: inset -8px -8px 0 rgba(0, 0, 0, .15); }
+.planet-tile b { font-size: 16px; }
+.planet-tile.on { border-color: var(--ink); background: #fff3c9; }
+.planet-tile:disabled .ball { filter: grayscale(.8); opacity: .5; }
+@media (prefers-reduced-motion: reduce) { .alien svg, .confetti { animation: none; } #rocket { transition-duration: .01s; } }

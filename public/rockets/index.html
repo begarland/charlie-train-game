@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Math Rockets</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1033">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<link rel="stylesheet" href="/shared/base.css">
+<link rel="stylesheet" href="/rockets/rockets.css">
+
+<div id="app">
+  <div class="ground"></div>
+  <div id="planetName"></div>
+  <div class="corner right">
+    <span class="chip" id="trialTag" hidden>Trial: not saved</span>
+    <button class="chip" id="home" aria-label="Home" hidden>🏠</button>
+  </div>
+
+  <button id="ask" aria-label="Hear the question"></button>
+  <div id="pad-area">
+    <div id="fuel" aria-label="Rocket fuel"></div>
+    <div id="rocket"></div>
+  </div>
+  <div id="stage"></div>
+  <div id="choices" hidden></div>
+  <div id="toast" hidden></div>
+
+  <div id="trace" hidden>
+    <div class="board">
+      <div class="hd">
+        <button class="chip" id="hear" aria-label="Hear it">🔊</button>
+        <span id="traceTitle"></span>
+        <button class="chip" id="closeTrace" aria-label="Close">✕</button>
+      </div>
+      <svg id="pad" viewBox="-15 -10 130 150" aria-label="Trace the letter"></svg>
+    </div>
+  </div>
+
+  <div id="start">
+    <div id="homeRocket"></div>
+    <h1 id="title">Math Rockets</h1>
+    <div id="nextStop"></div>
+    <p id="startMsg">Fuelling the rocket…</p>
+    <div id="menu" hidden>
+      <button id="go">▶ Blast off!</button>
+      <button id="openPlanets"><span>🪐</span>Planets</button>
+    </div>
+    <a id="games" href="/">← All games</a>
+    <a id="exit" href="/parents.html" hidden>← Back to the parent page</a>
+  </div>
+
+  <div id="planets" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span>Planets</span><button class="chip" id="closePlanets" aria-label="Close">✕</button></div>
+      <div id="planetList"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/rockets/main.js"></script>

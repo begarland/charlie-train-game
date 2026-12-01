@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Word Train</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Word Train">
+<meta name="theme-color" content="#8fd3f4">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<link rel="stylesheet" href="/shared/base.css">
+<link rel="stylesheet" href="/train/train.css">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="g-rainbow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5d5d"/><stop offset=".25" stop-color="#ffb347"/>
+    <stop offset=".5" stop-color="#ffe45c"/><stop offset=".7" stop-color="#5fd38d"/><stop offset=".85" stop-color="#5aa9ff"/><stop offset="1" stop-color="#a77bff"/></linearGradient>
+  <linearGradient id="g-glitter" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ac8"/><stop offset=".55" stop-color="#ffc2e6"/><stop offset="1" stop-color="#ffd76a"/></linearGradient>
+  <linearGradient id="g-galaxy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1464"/><stop offset=".6" stop-color="#6a3fae"/><stop offset="1" stop-color="#e05fb5"/></linearGradient>
+  <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#c48a12"/></linearGradient>
+  <pattern id="g-candy" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="16" height="16" fill="#fff"/><rect width="8" height="16" fill="#ff6b9d"/></pattern>
+</defs></svg>
+<div id="app">
+  <div class="sun"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div>
+  <div class="hill h1"></div><div class="hill h2"></div>
+  <div class="ground"></div>
+  <div class="track"></div>
+
+  <div class="corner right">
+    <span class="chip" id="trialTag" hidden>Trial: not saved</span>
+    <button class="chip" id="addCar" aria-label="Add a car" hidden>➕</button>
+    <button class="chip" id="skip" aria-label="Next train">⏭</button>
+    <button class="chip" id="home" aria-label="Home" hidden>🏠</button>
+  </div>
+
+  <button id="sign" aria-label="Hear the word">
+    <span class="pic"></span><span class="word"></span>
+  </button>
+
+  <div id="train" class="off-left"></div>
+  <div id="sidings" hidden>
+    <div id="lenTabs" role="group" aria-label="How long the words are"></div>
+    <div id="tracks"></div>
+  </div>
+  <div id="choices" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="stars" aria-label="Trains finished"></div>
+
+  <div id="trace" hidden>
+    <div class="board">
+      <div class="hd">
+        <button class="chip" id="hear" aria-label="Hear it">🔊</button>
+        <span id="traceTitle"></span>
+        <button class="chip" id="closeTrace" aria-label="Close">✕</button>
+      </div>
+      <svg id="pad" viewBox="-15 -10 130 150" aria-label="Trace the letter"></svg>
+    </div>
+  </div>
+
+  <div id="picker" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span>Pick a letter</span><button class="chip" id="closePicker" aria-label="Close">✕</button></div>
+      <div id="letters"></div>
+    </div>
+  </div>
+
+  <div id="start">
+    <div id="homeEngine"></div>
+    <h1 id="title">Word Train</h1>
+    <div id="homeStars"></div>
+    <div id="nextUnlock" hidden></div>
+    <p id="startMsg">Getting the train ready…</p>
+    <div id="menu" hidden>
+      <button id="go" data-play="swap">▶ All aboard!</button>
+      <div class="modes">
+        <button data-play="build"><span>🧩</span>Build it</button>
+        <button data-play="missing"><span>❓</span>Missing car</button>
+        <button data-play="depot"><span>🚉</span>Train depot</button>
+        <button data-play="yard"><span>🎨</span>Train yard</button>
+        <button class="extra" id="openDepot"><span>🚂</span>My engines</button>
+        <button class="extra" id="openRailway"><span>🗺️</span>My railway</button>
+      </div>
+    </div>
+    <a id="games" href="/">← All games</a>
+    <a id="exit" href="/parents.html" hidden>← Back to the parent page</a>
+    <a id="parentsLink" href="/parents.html">Parents</a>
+  </div>
+
+  <div id="depot" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span>My engines</span><button class="chip" data-close="depot" aria-label="Close">✕</button></div>
+      <div id="liveries"></div>
+    </div>
+  </div>
+
+  <div id="railway" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span id="railwayTitle">My railway</span><button class="chip" data-close="railway" aria-label="Close">✕</button></div>
+      <div class="scroller"><div id="line"></div></div>
+      <p id="railwayHint" style="margin:0; font-weight:500; text-align:center"></p>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/train/main.js"></script>

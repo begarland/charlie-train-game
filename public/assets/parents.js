@@ -56,6 +56,9 @@ function renderKids() {
         ${SETTINGS.map(([field, column, label, options]) => `<label>${label}
           <select data-setting="${field}" aria-label="${label} for ${esc(k.name)}">${Object.entries(options).map(([v, text]) =>
             `<option value="${v}"${k[column] === v ? ' selected' : ''}>${text}</option>`).join('')}</select></label>`).join('')}
+        <label>Rocket planet
+          <select data-setting="rocketLevel" aria-label="Rocket planet for ${esc(k.name)}">${state.planets.map((p, i) =>
+            `<option value="${i}"${k.rocket_level === i ? ' selected' : ''}>${esc(p.name)}: ${esc(p.skill)}</option>`).join('')}</select></label>
         <label class="check"><input type="checkbox" data-setting="smartPractice"${k.smart_practice ? ' checked' : ''}> Bring back tricky trains</label>
       </div>
       <details class="unlocks"><summary>Engine unlocks</summary>
@@ -108,7 +111,8 @@ $('kids').addEventListener('click', async e => {
 $('kids').addEventListener('change', async e => {
   const field = e.target.dataset?.setting; if (!field) return;
   const id = e.target.closest('[data-kid]').dataset.kid;
-  await api('kids/' + id, { method: 'PATCH', body: { [field]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } });
+  const value = e.target.type === 'checkbox' ? e.target.checked : field === 'rocketLevel' ? Number(e.target.value) : e.target.value;
+  await api('kids/' + id, { method: 'PATCH', body: { [field]: value } });
 });
 document.addEventListener('click', async e => {
   const link = e.target.dataset?.copy; if (!link) return;
@@ -120,7 +124,19 @@ async function showStats(id) {
   const s = await api(`kids/${id}/stats?tz=${encodeURIComponent(tz)}`);
   const secs = ms => ms == null ? '–' : (ms / 1000).toFixed(1) + ' s';
   $('statsH').textContent = `${s.kid.avatar} ${s.kid.name}'s progress`;
-  $('stats').innerHTML = !s.totals.words ? `<p class="muted">${esc(s.kid.name)} has not made any words yet.</p>` : `
+  const r = s.rockets;
+  const rocketHtml = `<h3>🚀 Math Rockets</h3>` + (!r.answered ? `<p class="muted">No Math Rockets answers yet.</p>` : `
+    <div class="tiles">
+      <div class="tile"><b>${r.answered}</b><span>Answers</span></div>
+      <div class="tile"><b>${r.first_try} of ${r.answered}</b><span>Right first try</span></div>
+      <div class="tile"><b>${r.flights}</b><span>Rocket flights</span></div>
+      <div class="tile"><b>${esc(r.planet)}</b><span>Furthest planet</span></div>
+    </div>
+    <div class="scroll"><table>
+      <tr><th>Planet</th><th>Skill</th><th class="num">Answers</th><th class="num">Right first try</th></tr>
+      ${r.planets.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.skill)}</td><td class="num">${p.answered}</td><td class="num">${p.first_try}</td></tr>`).join('')}
+    </table></div>`);
+  $('stats').innerHTML = (!s.totals.words ? `<h3>🚂 Word Train</h3><p class="muted">${esc(s.kid.name)} has not made any words yet.</p>` : `<h3>🚂 Word Train</h3>
     <div class="tiles">
       <div class="tile"><b>${s.totals.words}</b><span>Words made</span></div>
       <div class="tile"><b>${s.totals.trains}</b><span>Trains finished</span></div>
@@ -145,7 +161,7 @@ async function showStats(id) {
         <tr><th>Letter</th><th class="num">Times</th><th class="num">Average time</th></tr>
         ${s.letters.map(l => `<tr><td>${esc(l.letter)}</td><td class="num">${l.times}</td><td class="num">${secs(l.avg_ms)}</td></tr>`).join('')}
       </table></div></div>
-    </div>`;
+    </div>`) + rocketHtml;
   $('statsCard').hidden = false;
   $('statsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
