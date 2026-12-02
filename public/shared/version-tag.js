@@ -1,4 +1,4 @@
-// A small version label for the top of a screen, e.g. "v 98f1d23 · Dec 2, 2:32 PM".
+// A small version label for the top right of a screen, e.g. "v 98f1d23 · Dec 2, 2:32 PM".
 // It also asks the server which version is newest; if this screen is older, the label
 // turns into an "Update" button that reloads the page.
 import { VERSION } from '/version.js';
@@ -8,7 +8,7 @@ export function showVersion(into, { dark = false } = {}) {
   const when = VERSION.time ? new Date(VERSION.time).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   tag.textContent = `v ${VERSION.sha}${when ? ' · ' + when : ''}`;
   tag.setAttribute('aria-label', 'Version ' + tag.textContent);
-  tag.style.cssText = `position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:9;padding:2px 10px;border:0;border-radius:99px;
+  tag.style.cssText = `position:absolute;top:4px;right:max(8px, env(safe-area-inset-right, 0px));z-index:9;padding:2px 10px;border:0;border-radius:99px;
     font:500 12px/1.4 system-ui,sans-serif;white-space:nowrap;background:${dark ? 'rgba(255,255,255,.14)' : 'rgba(43,45,66,.08)'};color:${dark ? '#fff' : '#2b2d42'};opacity:.8;`;
   into.append(tag);
   fetch('/api/version').then(r => r.ok ? r.json() : null).then(latest => {
