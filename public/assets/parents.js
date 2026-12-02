@@ -43,8 +43,20 @@ async function load() {
       const mine = Object.keys(world.games).filter(g => acc.free.includes(`${w}:${g}`)).map(g => world.games[g]);
       return mine.length ? `${world.name} (${mine.join(', ')})` : null;
     }).filter(Boolean).join('; ') + '. The other games show a lock.';
-    $('upgradeLink').hidden = !acc.upgradeUrl;
+    // Offers from the shop when paying is set up; otherwise the plain link an admin set, if any.
+    $('offers').innerHTML = acc.offers.map(o => `<button type="button" class="primary" data-offer="${o.i}">${esc(o.label)}</button>`).join('');
+    $('upgradeLink').hidden = !acc.upgradeUrl || acc.offers.length > 0;
     if (acc.upgradeUrl) { $('upgradeLink').href = acc.upgradeUrl; $('upgradeLink').textContent = acc.upgradeText || 'Unlock all games'; }
+  }
+  // Paying in the shop: how, until when, and a way to cancel.
+  $('paidCard').hidden = !acc.paid || acc.plan !== 'full';
+  if (acc.paid) {
+    const until = acc.paid.until && new Date(acc.paid.until).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    $('paidText').textContent = acc.paid.kind === 'sub'
+      ? `You have a subscription. It renews by itself. If you cancel, you keep every game until ${until}.`
+      : until ? `You paid once. Every game is yours until ${until}.` : 'You paid once. Every game is yours to keep.';
+    $('manageLink').hidden = acc.paid.kind !== 'sub' || !acc.paid.manageUrl;
+    if (acc.paid.manageUrl) $('manageLink').href = acc.paid.manageUrl;
   }
   $('weekly').checked = me.weekly_email;
   $('emailNote').hidden = state.emailEnabled;
@@ -473,4 +485,12 @@ $('signOut').onclick = async () => { await post('auth/logout'); location.replace
 
 load();
 
+$('offers').addEventListener('click', async e => {
+  const i = e.target.dataset?.offer; if (i === undefined) return;
+  e.target.disabled = true; $('offerMsg').textContent = '';
+  try { location.href = (await post('billing/checkout', { offer: Number(i) })).url; }
+  catch (err) { $('offerMsg').textContent = err.message; e.target.disabled = false; }
+});
+// Back from paying in another tab: the shop tells us within a minute or so, so look again when this page is shown.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state?.access?.plan === 'limited') load(); });
 onSubmit($('redeem'), $('redeemMsg'), async body => { await post('family/redeem', body); $('redeem').reset(); await load(); });

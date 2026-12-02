@@ -202,12 +202,14 @@ function draw(d) {
       ['Own unlock levels', S.custom_tiers], ['Has a login link', S.with_ticket]].map(([label, value]) => ({ label, value, note: `${pct(value, S.kids)}%` })) });
 
   // ---- families ----
+  const how = f => f.full_via === 'shop' ? (f.pay_kind === 'sub' ? `subscription to ${C.short(f.paid_until.slice(0, 10))}` : f.paid_until ? `paid to ${C.short(f.paid_until.slice(0, 10))}` : 'paid once')
+    : ({ code: 'by code', admin: 'by hand', signup: 'at sign-up' }[f.full_via] || '');
   const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'never';
   $('families').innerHTML = `<table><tr><th>Family</th><th>Came from</th><th class="num">Joined</th><th class="num">Parents</th><th class="num">Kids</th><th class="num">Own trains</th>
     <th class="num">Answers</th><th class="num">Days played</th><th class="num">Play time</th><th class="num">Last played</th><th class="num">Time limits</th><th>Games</th></tr>
     ${d.families.map(f => `<tr><td>${esc(f.name)}</td><td>${esc(f.source || '–')}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.parents}</td><td class="num">${f.kids}</td><td class="num">${f.trains}</td>
       <td class="num">${C.num(f.answers)}</td><td class="num">${f.days_played}</td><td class="num">${hrs(f.seconds)}</td><td class="num">${when(f.last_played)}</td><td class="num">${f.gated ? f.gated + ' kid' + (f.gated === 1 ? '' : 's') : '–'}</td>
-      <td>${f.plan === 'limited' ? '🔒 some' : 'all'} <button class="small" data-family="${f.id}" data-plan="${f.plan === 'limited' ? 'full' : 'limited'}">${f.plan === 'limited' ? 'Give all' : 'Limit'}</button></td></tr>`).join('')}</table>
+      <td>${f.plan === 'limited' ? '🔒 some' : 'all'}${f.plan === 'full' ? ` <span class="muted">${how(f)}</span>` : ''} <button class="small" data-family="${f.id}" data-plan="${f.plan === 'limited' ? 'full' : 'limited'}">${f.plan === 'limited' ? 'Give all' : 'Limit'}</button></td></tr>`).join('')}</table>
     <p class="muted">Answers, days and play time are for the last ${span}.</p>`;
 
   // ---- site ----
@@ -249,7 +251,9 @@ $('codeAccess').onchange = () => { $('codeGames').hidden = $('codeAccess').value
 async function loadCodes() {
   let d; try { d = await api(`admin/codes?tz=${encodeURIComponent(tz)}`); } catch { return; }
   codeList = d.codes; catalog = d.catalog; defaultFree = d.defaultFree; shareDefault = d.shareDefault;
-  $('planTiles').innerHTML = tile(d.other.full, 'Families with every game') + tile(d.other.limited, 'Families with some games') + tile(d.other.upgraded, 'Unlocked after signing up');
+  $('planTiles').innerHTML = tile(d.other.full, 'Families with every game') + tile(d.other.limited, 'Families with some games') + tile(d.other.upgraded, 'Unlocked after signing up')
+    + tile(d.other.paying, 'Paying in the shop') + tile(money(d.shop.month, d.shop.currency), 'Paid in the last 30 days') + (d.shop.unmatched.length ? tile(d.shop.unmatched.length, '⚠️ Payments with no family') : '');
+  renderShop(d.shop);
   if (document.activeElement?.form !== $('upgradeForm')) { $('upgradeForm').url.value = d.upgradeUrl; $('upgradeForm').text.value = d.upgradeText; }
   const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'not yet';
   C.bars($('cSources'), { title: 'Where families came from', sub: 'Sign-ups by code, all time.',
@@ -285,7 +289,7 @@ async function loadCodes() {
         <p class="muted">Made ${when(c.created_at)}${c.expires_at ? `, ${new Date(c.expires_at) > new Date() ? 'stops' : 'stopped'} ${when(c.expires_at)}` : ''}.</p>
         ${c.families.length ? `<details><summary>${c.families.length} famil${c.families.length === 1 ? 'y' : 'ies'} signed up</summary><div class="scroll"><table>
           <tr><th>Family</th><th class="num">Joined</th><th class="num">Kids</th><th class="num">Answers</th><th class="num">Last played</th></tr>
-          ${c.families.map(f => `<tr><td>${esc(f.name)}${f.plan === 'limited' ? ' 🔒' : f.upgraded ? ' ⭐ unlocked' : ''}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.kids}</td><td class="num">${C.num(f.answers)}</td><td class="num">${f.last_played ? when(f.last_played) : 'never'}</td></tr>`).join('')}
+          ${c.families.map(f => `<tr><td>${esc(f.name)}${f.plan === 'limited' ? ' 🔒' : f.full_via === 'shop' ? ' 💳 paid' : f.upgraded ? ' ⭐ unlocked' : ''}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.kids}</td><td class="num">${C.num(f.answers)}</td><td class="num">${f.last_played ? when(f.last_played) : 'never'}</td></tr>`).join('')}
         </table></div></details>` : '<p class="muted">Nobody has signed up with this one yet.</p>'}
       </div></div>`;
   }).join('') || '<p class="muted">No codes yet. Make the first one above.</p>';
@@ -311,6 +315,30 @@ $('codes').addEventListener('click', async e => {
   if (act === 'toggle') { await api('admin/codes/' + c.code, { method: 'PATCH', body: { active: !c.active } }); loadCodes(); }
 });
 $('codes').addEventListener('change', e => { if (e.target.dataset?.field === 'access') e.target.closest('details').querySelector('[data-field=games]').hidden = e.target.value !== 'limited'; });
+// ---- paying in the shop ----
+const money = (n, cur) => n ? new Intl.NumberFormat(undefined, { style: 'currency', currency: cur || 'USD' }).format(n) : '–';
+function renderShop(s) {
+  const yes = ok => ok ? '✅' : '❌';
+  $('shopStatus').innerHTML = `Store ${s.domain ? esc(s.domain) : 'not set'} ${yes(s.domain)} · Storefront token ${yes(s.storefront)} · Webhook secret ${yes(s.webhook)}<br>
+    In Shopify, send <b>Order payment</b> and <b>Order cancellation</b> webhooks (JSON) to <code>${esc(s.webhookUrl)}</code>`;
+  if (document.activeElement?.form !== $('shopForm')) { $('shopForm').offers.value = s.offers; $('shopForm').manageUrl.value = s.manageUrl; }
+  if (s.unmatched.length) $('shopBox').open = true;
+  const opts = s.families.map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
+  $('unmatched').innerHTML = !s.unmatched.length ? '' : `<h3>⚠️ Payments with no family</h3>
+    <p class="muted">Nobody could be matched to these orders. Each got a one-use code that unlocks every game (emailed to the buyer if email is on).
+      Give the buyer the code, or put the payment on their family here.</p>
+    <table><tr><th>Order</th><th>Kind</th><th class="num">Amount</th><th class="num">Paid</th><th>Code</th><th>Family</th></tr>
+    ${s.unmatched.map(p => `<tr><td>${esc(p.order_name || '–')}</td><td>${p.kind === 'sub' ? 'subscription' : 'one-time'}</td><td class="num">${money(p.amount, p.currency)}</td>
+      <td class="num">${C.short(p.event_at.slice(0, 10))}</td><td><code>${esc(p.fallback_code || '–')}</code>${p.code_used ? ' (used)' : ''}</td>
+      <td><select data-payment="${p.id}"><option value="">Pick a family…</option>${opts}</select></td></tr>`).join('')}</table>`;
+}
+$('unmatched').addEventListener('change', async e => {
+  const id = e.target.dataset?.payment; if (!id || !e.target.value) return;
+  if (!confirm(`Put this payment on ${e.target.selectedOptions[0].textContent}? They get every game for as long as it covers.`)) { e.target.value = ''; return; }
+  try { await api('admin/payments/' + id, { method: 'PATCH', body: { familyId: e.target.value } }); } catch (err) { alert(err.message); }
+  load(); loadCodes();
+});
+onSubmit($('shopForm'), $('shopMsg'), async body => { const r = await api('admin/shop', { method: 'POST', body }); $('shopForm').offers.value = r.offers; }, 'Saved.');
 onSubmit($('upgradeForm'), $('upgradeMsg'), body => api('admin/upgrade', { method: 'POST', body }), 'Saved.');
 onSubmit($('addCode'), $('codeMsg'), async body => { delete body.game; if (body.access === 'limited') body.freeGames = pickedGames($('codeGames')); await api('admin/codes', { method: 'POST', body }); $('codeGames').hidden = true; $('addCode').reset(); await loadCodes(); }, 'Made. It is the first one below.');
 

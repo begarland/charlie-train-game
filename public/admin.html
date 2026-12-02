@@ -44,6 +44,19 @@
           <div class="row"><button type="submit">Save</button><p class="msg" id="upgradeMsg"></p></div>
         </form>
       </details>
+      <details class="unlocks" id="shopBox"><summary>Paying in the shop</summary>
+        <p class="muted" id="shopStatus"></p>
+        <p class="muted">One offer per line: <b>name | variant id | selling plan id | days</b>. Each offer must be its own product variant.
+          Leave the selling plan empty for a one-time purchase, and days empty for "for good". Example:<br>
+          <code>$5 a month | 44123456789 | 690123456 | 31</code><br><code>Lifetime | 44123456790 | | </code><br>
+          When offers are set, they replace the link above.</p>
+        <form id="shopForm" class="settings">
+          <label class="wide">Offers <textarea name="offers" rows="3" spellcheck="false"></textarea></label>
+          <label class="wide">"Manage or cancel" link (optional) <input name="manageUrl" type="url" placeholder="https://your-store/account" maxlength="500"></label>
+          <div class="row"><button type="submit">Save</button><p class="msg" id="shopMsg"></p></div>
+        </form>
+        <div id="unmatched"></div>
+      </details>
       <div class="charts"><div id="cSources" class="wide"></div></div>
       <div id="codes" class="codes"></div>
     </section>

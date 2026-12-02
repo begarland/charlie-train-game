@@ -22,12 +22,19 @@
   <section class="card" id="planCard" hidden>
     <h2>🔒 Your family has <span id="planCount"></span> games</h2>
     <p class="muted" id="planList"></p>
+    <div class="row" id="offers"></div><p class="msg" id="offerMsg"></p>
     <div class="row"><a class="btn primary" id="upgradeLink" target="_blank" rel="noopener" hidden>Unlock all games</a></div>
     <form id="redeem" class="row">
       <label class="grow">Have a code? <input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" required></label>
       <button type="submit">Unlock</button>
       <p class="msg" id="redeemMsg"></p>
     </form>
+  </section>
+
+  <section class="card" id="paidCard" hidden>
+    <h2>⭐ Your family has every game</h2>
+    <p class="muted" id="paidText"></p>
+    <div class="row"><a class="btn small" id="manageLink" target="_blank" rel="noopener" hidden>Manage or cancel</a></div>
   </section>
 
   <section class="card" id="statsCard" aria-labelledby="statsH" hidden>
