@@ -369,8 +369,22 @@ function fuelStacks() {
   const pool = L <= 2 ? [2, 5, 10] : L <= 5 ? [2, 3, 4, 5, 10] : [2, 3, 4, 5, 6, 7, 8, 9, 10];
   const most = L <= 2 ? 5 : L <= 5 ? 6 : 10;
   const size = pick(pool), groups = rand(2, most), target = size * groups;
+  // Early planets: no sums yet. He loads real rods into stacks, so he sees what "3 stacks of 2" and "6 shared into 3" look like.
+  // Middle planets keep the sharing by hand as one of the turns.
+  const roll = Math.random();
+  if (L <= 2 || (L <= 5 && roll < .3)) {
+    const small = L <= 2, s2 = small ? pick([2, 2, 3, 4, 5]) : size, g2 = small ? rand(2, Math.max(2, Math.min(4, Math.floor(12 / s2)))) : Math.min(groups, 5), all = s2 * g2;
+    const guided = small && Math.random() < .55;
+    return guided
+      ? { mode: 'stacks', label: `load ${g2}x${s2}`, answer: String(all), submit: 'Load ✓', bay: { pile: all, stacks: g2, cap: s2, guided: true },
+          ask: `Load <span class="big">${g2}</span> stacks of <span class="big">${s2}</span>`, say: `Load ${g2} stacks of ${s2} fuel rods. Tap the rods to load them.`,
+          cheer: `Yes! ${g2} stacks of ${s2}.`, hint: () => `Keep loading. ${s2} rods in every stack.` }
+      : { mode: 'stacks', label: `share ${all}/${g2}`, answer: String(s2), submit: 'Load ✓', bay: { pile: all, stacks: g2, cap: null, guided: false },
+          ask: `Share <span class="big">${all}</span> rods into <span class="big">${g2}</span> stacks`, say: `Share ${all} fuel rods into ${g2} stacks. Tap a stack to put a rod in it. Make every stack the same.`,
+          cheer: `Yes! ${s2} in each stack.`, hint: b => b.pile ? 'Use all the rods.' : 'Every stack needs the same number. Tap a rod to take it back.' };
+  }
   // Some turns go the other way: the rods are already in equal stacks, and he works out how many are in each.
-  if (Math.random() < .4) {
+  if (roll > .6) {
     const stacks = Array.from({ length: groups }, () => `<span class="rods">${'<i></i>'.repeat(size)}</span>`).join('');
     const wrong = shuffle([size + 1, size - 1, size + 2, groups].filter(n => n > 0 && n !== size)).filter((n, i, all) => all.indexOf(n) === i).slice(0, 2);
     return { mode: 'stacks', label: `share ${target}/${groups}`, answer: String(size), choices: [size, ...wrong].sort((x, y) => x - y).map(String),
@@ -504,7 +518,19 @@ async function askQuestion(my, q) {
   setAsk(q.ask, q.say);
   let wrong = 0;
   $('stage').classList.toggle('show-total', !!q.showTotal);
-  if (q.submit) {   // put coins or blocks down, then press the button to check
+  if (q.bay) {   // load loose rods into stacks by hand, then press the button to check
+    bay = { ...q.bay, total: q.bay.pile, count: Array(q.bay.stacks).fill(0) }; renderBay();
+    $('choices').innerHTML = `<button class="choice yum" data-submit="1">${q.submit}</button>`;
+    $('choices').hidden = false;
+    for (;;) {
+      const pressed = await waitFor('submit', { expect: q.answer, bay: true });
+      if (!alive(my) || pressed === null) { bay = null; return null; }
+      if (bayDone()) break;
+      wrong++; sfx.boop(); wiggle($('stage').querySelector('.bay'));
+      say(q.hint(bay));
+    }
+    bay = null;
+  } else if (q.submit) {   // put coins or blocks down, then press the button to check
     tally = []; tallyOf = q; renderTally();
     $('choices').innerHTML = `<button class="choice yum" data-submit="1">${q.submit}</button>`;
     $('choices').hidden = false;
@@ -555,6 +581,28 @@ async function askQuestion(my, q) {
   return wrong;
 }
 
+// Fuel stacks by hand: loose rods in a pile on the left, stacks to load on the right.
+let bay = null, bayNag = 0;
+function renderBay() {
+  const rod = attr => `<i ${attr}></i>`, tallest = bay.cap || Math.max(2, ...bay.count, Math.ceil(bay.total / bay.count.length));
+  $('stage').innerHTML = `<div class="deal">
+    <div class="pile" aria-label="Rods to load">${rod('data-rod="1"').repeat(bay.pile)}</div>
+    <span class="op">→</span>
+    <div class="bay">${bay.count.map((n, i) => `<div class="frame" data-stack="${i}" role="button" aria-label="Stack ${i + 1}: ${n} rod${n === 1 ? '' : 's'}" style="--tall:${tallest}">
+      ${bay.guided ? rod('class="slot"').repeat(bay.cap - n) : ''}${rod(`data-back="${i}"`).repeat(n)}</div>`).join('')}</div></div>`;
+}
+function bayTap(e) {
+  const back = e.target.closest('[data-back]'), stack = e.target.closest('[data-stack]'), loose = e.target.closest('[data-rod]');
+  const room = i => bay.pile > 0 && (!bay.cap || bay.count[i] < bay.cap);
+  if (back) { bay.count[Number(back.dataset.back)]--; bay.pile++; sfx.tick(); }
+  else if (stack && room(Number(stack.dataset.stack))) { bay.count[Number(stack.dataset.stack)]++; bay.pile--; sfx.tick(bay.total - bay.pile); }
+  else if (loose && bay.guided) { const i = bay.count.findIndex((n, k) => room(k)); if (i >= 0) { bay.count[i]++; bay.pile--; sfx.tick(bay.total - bay.pile); } }
+  else if (loose && Date.now() - bayNag > 5000) { bayNag = Date.now(); say('Tap a stack to put a rod in it.'); wiggle($('stage').querySelector('.bay')); return; }
+  else return;
+  renderBay();
+}
+const bayDone = () => bay.pile === 0 && bay.count.every(n => n === bay.count[0]);
+
 // Coins or blocks put down so far in the shop and the builder.
 let tally = [], tallyOf = null;
 const tallySum = () => tally.reduce((sum, v) => sum + v, 0);
@@ -582,6 +630,7 @@ function explain(q) {
     return `One alien has ${things(big, 'eye')}. The other has ${small}. ${m[2] === '>' ? `${big} is more than ${small}` : `${small} is less than ${big}`}.`;
   }
   if ((m = label.match(/^tens (\d+)$/))) return `Count in tens: ${Array.from({ length: m[1] / 10 }, (_, i) => (i + 1) * 10).join(', ')}. There are ${m[1]} blocks.`;
+  if ((m = label.match(/^load (\d+)x(\d+)$/))) return `${things(+m[1], 'stack')} of ${m[2]} make ${m[1] * m[2]}. ${m[1]} times ${m[2]} is ${m[1] * m[2]}.`;
   if ((m = label.match(/^share (\d+)\/(\d+)$/))) return `${m[1]} shared into ${things(+m[2], 'stack')} is ${m[1] / m[2]} in each. ${m[2]} times ${m[1] / m[2]} is ${m[1]}.`;
   if ((m = label.match(/^stacks (\d+)$/)) && tally.length) return `${things(tally.length, 'stack')} of ${tally[0]} make ${m[1]}. ${tally.length} times ${tally[0]} is ${m[1]}.`;
   if ((m = label.match(/^(find|build) (\d+)$/))) return +m[2] >= 10 ? `${m[2]} is ${tensAndOnes(+m[2])}.` : `That is ${m[2]}.`;
@@ -619,6 +668,7 @@ $('stage').addEventListener('click', e => {
     sfx.tick($('plate').children.length * 3);
     return;
   }
+  if (pending?.what === 'submit' && bay) return bayTap(e);
   if (pending?.what === 'submit') {
     const add = e.target.closest('[data-add]'), take = e.target.closest('[data-take]');
     if (add && tallyOf.canAdd && !tallyOf.canAdd(tally, Number(add.dataset.add))) { sfx.boop(); wiggle($('tally')); tallyOf.refused?.(); }
@@ -874,5 +924,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // Lets an automated check see what the game is waiting for.
 window.__rockets = {
   get trace() { return tracer.state; },
-  get state() { return { playing, planet, fuel, level: rockets.level, shopLevel, shopReached: rockets.shopLevel, shopDone: rockets.shopDone, flights: rockets.flights, answers: rockets.answers, ship: ship.id, waiting: pending?.what || null, bonus: bonusWaiting(), expect: pending?.expect, tracing: !!tracer.state }; },
+  get state() { return { playing, planet, fuel, level: rockets.level, shopLevel, shopReached: rockets.shopLevel, shopDone: rockets.shopDone, flights: rockets.flights, answers: rockets.answers, ship: ship.id, waiting: pending?.what || null, bonus: bonusWaiting(), expect: pending?.expect, bay: bay && { pile: bay.pile, count: [...bay.count], cap: bay.cap, guided: bay.guided }, tracing: !!tracer.state }; },
 };
