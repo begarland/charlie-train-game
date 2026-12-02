@@ -26,7 +26,9 @@ const SETTINGS = [
 ];
 
 async function load() {
-  try { state = await api('family'); }
+  const now = new Date();
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  try { state = await api('family?day=' + day); state.day = day; }
   catch (err) { return location.replace('/login.html'); }
   const me = state.parents.find(p => p.id === state.me);
   $('familyName').textContent = '🚂 ' + state.family.name;
@@ -36,6 +38,24 @@ async function load() {
   renderKids(); renderTrains(); renderParents(); renderAvatars();
 }
 
+// The optional time gate: a daily limit, and the hours when play is allowed.
+const hhmm = minutes => minutes == null ? '' : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+function timeGate(k) {
+  const on = k.time_limit_min || k.play_from != null;
+  const played = Math.round(k.played_sec / 60), extra = Math.round(k.extra_sec / 60);
+  return `<details class="unlocks"${on ? ' open' : ''}><summary>Time limits${on ? '' : ' (off)'}</summary>
+    <p class="muted">Both are optional. When time is up, the games show a friendly "all done for today" screen. "Try it (not saved)" is never limited.</p>
+    <div class="settings">
+      <label>Daily play limit
+        <select data-setting="timeLimit" aria-label="Daily play limit for ${esc(k.name)}">${[['', 'no limit'], ...[...new Set([10, 15, 20, 30, 45, 60, 90, 120, k.time_limit_min].filter(Boolean))].sort((x, y) => x - y).map(m => [m, `${m} minutes`])]
+          .map(([v, text]) => `<option value="${v}"${(k.time_limit_min || '') === v ? ' selected' : ''}>${text}</option>`).join('')}</select></label>
+      <label>Play allowed from <input type="time" data-setting="playFrom" value="${hhmm(k.play_from)}" aria-label="Play allowed from, for ${esc(k.name)}"></label>
+      <label>until <input type="time" data-setting="playUntil" value="${hhmm(k.play_until)}" aria-label="Play allowed until, for ${esc(k.name)}"></label>
+    </div>
+    <div class="row"><span class="grow muted">Played today: ${played} min${k.time_limit_min ? ` of ${k.time_limit_min + extra}` : ''}${extra ? ` (includes ${extra} extra)` : ''}</span>
+      ${k.time_limit_min ? '<button class="small" data-act="moretime">+10 minutes today</button>' : ''}</div>
+  </details>`;
+}
 // Each game in a puzzle section has its own level. One row per game, plus a way to set them all at once.
 function questLevels(k, quest, word, levels, games) {
   const mine = k.quest_levels[quest];
@@ -82,6 +102,7 @@ function renderKids() {
         <button class="small" data-act="ticket">${k.has_ticket ? 'New login link' : 'Get login link'}</button>
       </div>
       <div class="settings">${setting(k, 'letterCase')}${setting(k, 'traceLevel')}${setting(k, 'math')}</div>
+      ${timeGate(k)}
       <div class="slot"></div>
 
       <div class="tabs" role="tablist" aria-label="Game">
@@ -141,6 +162,7 @@ $('kids').addEventListener('click', async e => {
   const box = e.target.closest('[data-kid]'), id = box.dataset.kid;
   const kid = state.kids.find(k => k.id === id);
   if (act === 'stats') return showStats(id, e.target.dataset.game);
+  if (act === 'moretime') { await post(`kids/${id}/time`, { day: state.day, minutes: 10 }); return load(); }
   if (act === 'tiers' || act === 'tiers-default') {
     const editor = e.target.closest('.unlocks'), field = editor.dataset.field;
     const msg = editor.querySelector('.msg');
@@ -184,6 +206,13 @@ $('kids').addEventListener('change', async e => {
     return;
   }
   const field = e.target.dataset?.setting; if (!field) return;
+  if (['timeLimit', 'playFrom', 'playUntil'].includes(field)) {   // the time gate: empty means "off"
+    const raw = e.target.value, id = e.target.closest('[data-kid]').dataset.kid;
+    const value = raw === '' ? null : field === 'timeLimit' ? Number(raw) : Number(raw.slice(0, 2)) * 60 + Number(raw.slice(3, 5));
+    await api('kids/' + id, { method: 'PATCH', body: { [field]: value } });
+    if (field === 'timeLimit') await load();
+    return;
+  }
   const id = e.target.closest('[data-kid]').dataset.kid;
   const value = e.target.type === 'checkbox' ? e.target.checked : ['rocketLevel', 'shopLevel', 'shipLevel', 'truckLevel'].includes(field) ? Number(e.target.value) : e.target.value;
   await api('kids/' + id, { method: 'PATCH', body: { [field]: value } });
@@ -230,7 +259,7 @@ async function showStats(id, game = 'train') {
       </table></div>` : '<p class="muted">None so far. Every car was picked first try.</p>'}</div>
       <div><h3>Games played</h3><div class="scroll"><table>
         <tr><th>Game</th><th class="num">Words</th></tr>
-        ${s.modes.map(m => `<tr><td>${{ swap: 'Swap a car', build: 'Build it', missing: 'Missing car', math: 'Math questions', depot: 'Train depot', yard: 'Train yard' }[m.mode] || esc(m.mode)}</td><td class="num">${m.words}</td></tr>`).join('')}
+        ${s.modes.map(m => `<tr><td>${{ swap: 'Swap a car', build: 'Build it', missing: 'Missing car', math: 'Math questions', depot: 'Train depot', yard: 'Train yard', name: 'My name' }[m.mode] || esc(m.mode)}</td><td class="num">${m.words}</td></tr>`).join('')}
       </table></div></div>
       <div><h3>Letters traced</h3><div class="scroll"><table>
         <tr><th>Letter</th><th class="num">Times</th><th class="num">Average time</th></tr>

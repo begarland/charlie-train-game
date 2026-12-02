@@ -29,6 +29,7 @@ const ROUTES = [
   ['POST', 'kids/:id/ticket', family.newTicket],
   ['GET', 'kids/:id/stats', family.kidStats],
   ['DELETE', 'kids/:id/progress', family.clearProgress],
+  ['POST', 'kids/:id/time', family.moreTime],
   ['POST', 'trains', family.addTrain],
   ['GET', 'trains/shared', family.sharedTrains],
   ['PATCH', 'trains/:id', family.updateTrain],
@@ -37,6 +38,7 @@ const ROUTES = [
   ['GET', 'game', game.playlist],
   ['POST', 'progress', game.progress],
   ['POST', 'style', game.style],
+  ['POST', 'playtime', game.playtime],
   ['GET', 'cron/weekly', cron.weekly],
   ['GET', 'speech', speech.speak],
 ];

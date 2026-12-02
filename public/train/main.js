@@ -9,6 +9,7 @@ import { audio, sfx, say, hush, useCloudVoice, playSound } from '/shared/audio.j
 import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
 import { WORDS } from '/shared/words.js';
+import { askAgain, dropAgain } from '/shared/again.js';
 
 // ---------- look and rewards ----------
 // Engines, in unlock order. The first is free; each of the rest unlocks at a number of words made
@@ -62,7 +63,8 @@ let words = 0, tiers = [];   // words made so far, and the words needed for each
 let signText = '';
 const trainEl = $('train'), signEl = $('sign'), app = $('app');
 const alive = my => my === run;
-const show = label => lower ? label.toLowerCase() : label;
+let exact = false;   // the name game shows letters exactly as written ("Charlie"), whatever the capitals setting
+const show = label => exact ? label : lower ? label.toLowerCase() : label;
 
 function waitFor(what, extra = {}) {
   return new Promise(resolve => {
@@ -201,6 +203,8 @@ async function finishTrain(my, saved) {
   const result = await saved;
   const at = G.trains.findIndex(t => t.key === result?.nextTrain);
   trainIdx = at >= 0 ? at : (trainIdx + 1) % G.trains.length;
+  await askAgain(app);
+  if (!alive(my)) return;
   PLAY[mode]();
 }
 
@@ -640,7 +644,8 @@ async function playDepot(wanted) {
     setSign(pictures.get(target), carsOf(target, 'word'), { done: true, speak: target });
     sfx.toot();
     train.classList.remove('glow'); train.classList.add('leaving');
-    if (++found % 5 === 0) confetti();
+    const cleared = ++found % 5 === 0;
+    if (cleared) confetti();
     await wait(700);
     if (!alive(my)) return;
     say(target.toLowerCase());
@@ -649,6 +654,7 @@ async function playDepot(wanted) {
     // A new train rolls onto the empty siding (or the same word comes back if the yard has no more).
     if (pool.length) { pool.push(target); parked[slot] = pool.shift(); }
     train.replaceWith(miniTrain(parked[slot], slot));
+    if (cleared) { await askAgain(app); if (!alive(my)) return; }
   }
 }
 $('tracks').addEventListener('click', e => {
@@ -656,19 +662,69 @@ $('tracks').addEventListener('click', e => {
   if (el && pending?.what === 'siding' && !el.classList.contains('leaving')) { audio(); pending.resolve(el); }
 });
 
-const PLAY = { swap: playSwap, build: playBuild, missing: playMissing, yard: playYard, depot: playDepot };
+// ---------- game: spell my name ----------
+// The train's cars spell the kid's name, one empty car at a time: tap the next car, trace its letter.
+function nameCars() {
+  const letters = [...G.kid.name].filter(ch => /[a-z]/i.test(ch)).slice(0, 10);
+  if (!letters.length) return [...'NAME'];
+  // Capitals setting: ALL CAPITALS. Otherwise the way a name is written: a capital, then small letters.
+  return G.kid.letterCase === 'upper' ? letters.map(ch => ch.toUpperCase()) : letters.map((ch, i) => i ? ch.toLowerCase() : ch.toUpperCase());
+}
+async function playName() {
+  const my = begin('name');
+  kind = 'word'; exact = true;
+  const cars = nameCars(), name = cars.join('');
+  setSign('✍️', cars, { speak: name });
+  await arrive(my, cars.map(() => ''));
+  if (!alive(my)) return;
+  say(`Let's spell your name. ${name}.`);
+  await wait(1400);
+  const started = performance.now();
+  let wrongTaps = 0;
+  for (let i = 0; i < cars.length && alive(my); i++) {
+    setSign('✍️', cars, { highlight: i, speak: name });
+    hintCar(i);
+    for (let traced = null; traced === null;) {
+      const tapped = await waitFor('car', { expect: i });
+      if (!alive(my) || tapped === null) return;
+      if (tapped !== i) { wiggle(carAt(tapped)); sfx.boop(); wrongTaps++; continue; }
+      traced = await trace(cars[i]);
+      if (!alive(my)) return;
+    }
+    clearHint();
+    setCar(i, cars[i]);
+    sfx.win();
+    await wait(500);
+  }
+  if (!alive(my)) return;
+  report({ from: name.toUpperCase(), to: name.toUpperCase(), letter: '', wrongTaps, traceMs: performance.now() - started, trainKey: 'name' });
+  setSign('🌟', cars, { done: true, speak: name });
+  confetti(); sfx.toot();
+  await say(`${cars.map(c => c.toLowerCase()).join(', ')}. ${name}! You spelled your name!`);
+  await wait(800);
+  if (!alive(my)) return;
+  await depart(my);
+  if (!alive(my)) return;
+  await askAgain(app);
+  if (!alive(my)) return;
+  playName();
+}
+
+const PLAY = { swap: playSwap, build: playBuild, missing: playMissing, yard: playYard, depot: playDepot, name: playName };
 
 // Starts a game: leaves whatever was running and sets up the corner buttons.
 function begin(newMode) {
   run++;
   if (pending) pending.resolve(null);
   mode = newMode;
+  exact = false;
+  dropAgain();
   closeTrace();
   for (const id of ['choices', 'picker', 'depot', 'railway', 'abc', 'start', 'sidings']) $(id).hidden = true;
   app.classList.toggle('depot-mode', mode === 'depot');
   $('addCar').hidden = mode !== 'yard';
   $('sendOff').hidden = true;
-  $('skip').hidden = mode === 'yard' || mode === 'depot';
+  $('skip').hidden = mode === 'yard' || mode === 'depot' || mode === 'name';
   $('home').hidden = false;
   clearHint();
   return run;
@@ -678,7 +734,7 @@ function goHome() {
   if (pending) pending.resolve(null);
   mode = null;
   closeTrace();
-  hush();
+  hush(); dropAgain();
   for (const id of ['choices', 'picker', 'depot', 'railway', 'sidings']) $(id).hidden = true;
   app.classList.remove('depot-mode');
   $('home').hidden = $('addCar').hidden = $('sendOff').hidden = true;
@@ -834,7 +890,7 @@ document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click'
 }));
 $('home').addEventListener('click', goHome);
 $('skip').addEventListener('click', async () => {
-  if (!mode || mode === 'yard' || mode === 'depot') return;
+  if (!mode || mode === 'yard' || mode === 'depot' || mode === 'name') return;
   const next = PLAY[mode];
   const my = begin(mode);
   await depart(my);

@@ -6,6 +6,7 @@ import { audio, sfx, say, hush, useCloudVoice } from '/shared/audio.js';
 import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
 import { maybeBonus, cancelBonus, bonusWaiting } from '/shared/bonus.js';
+import { askAgain, dropAgain } from '/shared/again.js';
 
 const FUEL_TO_LAUNCH = 5;
 const SPELL_EVERY = 4;          // every 4th turn an alien beams down a word to trace instead
@@ -714,6 +715,8 @@ async function launch(my, saved) {
   fuel = 0; renderFuel();
   $('rocket').classList.replace('liftoff', 'landing'); void $('rocket').offsetWidth; $('rocket').classList.remove('landing');
   await wait(2000);
+  if (!alive(my)) return;
+  await askAgain(app);
 }
 
 // ---------- home screen and planets ----------
@@ -729,7 +732,7 @@ function goHome() {
   run++;
   if (pending) pending.resolve(null);
   playing = false;
-  cancelBonus();
+  cancelBonus(); dropAgain();
   tracer.close(); hush();
   $('choices').hidden = $('home').hidden = $('levelTabs').hidden = true;
   $('stage').textContent = '';

@@ -59,6 +59,11 @@ column in `lib/schema.js`; add a door to `public/index.html` and a tab in `publi
 For a different kind of game, build on the other modules in `shared/` and send answers through `createReporter()`
 with your own `game` name.
 
+## For parents
+
+On the family page each kid has: letters and tracing settings, bonus rounds (all games), optional time limits (a daily
+limit and play hours, counted on the server), and a tab per game with its progress, levels and unlocks.
+
 ## Running it
 
 Hosted on Vercel with a Neon Postgres database (`DATABASE_URL`).

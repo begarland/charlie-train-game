@@ -12,6 +12,7 @@ import { $, wait, pick, wiggle, confetti, lockGestures } from './core.js';
 import { audio, sfx, say, hush, useCloudVoice } from './audio.js';
 import { loadKid, createReporter, withQuery } from './session.js';
 import { maybeBonus, cancelBonus, bonusWaiting } from './bonus.js';
+import { askAgain, dropAgain } from './again.js';
 
 let cfg = null;
 const G = { kid: null, trial: false };
@@ -169,6 +170,10 @@ async function arrive(my, saved) {
     $('gameName').textContent = gameLabel();
   }
   await wait(1800);
+  if (!alive(my)) return;
+  await askAgain($('app'));
+  if (!alive(my)) return;
+  stage.textContent = '';
   trip = 0; renderRoute();
 }
 
@@ -187,7 +192,7 @@ function goHome() {
   run++;
   if (pending) pending.resolve(null);
   playing = false; solution = [];
-  cancelBonus();
+  cancelBonus(); dropAgain();
   hush();
   stage.textContent = ''; $('controls').textContent = '';
   $('home').hidden = true;

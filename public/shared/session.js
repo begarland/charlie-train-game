@@ -1,5 +1,6 @@
 // Who is playing, and saving what they do. Shared by every game.
 import { store } from './core.js';
+import { startGate, localDay } from './gate.js';
 
 // Loads the kid, their settings and their trains. Sends signed-out visitors to the right page.
 // Falls back to the copy saved last time when there is no connection.
@@ -9,7 +10,7 @@ export async function loadKid() {
   const cacheKey = 'wt.game.' + (asKid || 'me');
   let data;
   try {
-    const res = await fetch('/api/game' + (asKid ? '?kid=' + encodeURIComponent(asKid) : ''), { credentials: 'same-origin' });
+    const res = await fetch(`/api/game?day=${localDay()}` + (asKid ? '&kid=' + encodeURIComponent(asKid) : ''), { credentials: 'same-origin' });
     if (res.status === 401) { location.replace('/login.html'); return null; }
     if (!res.ok) { location.replace('/parents.html'); return null; }
     data = await res.json();
@@ -20,6 +21,7 @@ export async function loadKid() {
   }
   // Only a signed-in parent can use trial mode; a kid's device always saves.
   data.trial = data.canExit && params.has('trial');
+  startGate(data);   // the optional daily limit and play hours
   return data;
 }
 
