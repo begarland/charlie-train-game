@@ -165,12 +165,14 @@ function renderKids() {
           <button class="primary small" data-act="stats" data-game="ships">See progress</button></div>
         ${questLevels(k, 'ships', 'sea', state.seas, state.shipGames)}
         <div class="settings">${pickList(k, 'shipRead', 'ship_read', 'Reading the sentences aloud', { tap: 'only when tapped (so they read first)', always: 'always read aloud' }, 'wide')}</div>
+        ${unlockEditor(k, 'boatTiers', 'Boat unlocks', state.boats, k.boat_tiers || state.defaultTiers, 'Puzzle Ships puzzles')}
       </div>
       <div class="panel" data-panel="trucks"${tab === 'trucks' ? '' : ' hidden'}>
         <div class="row"><span class="grow muted">${k.truck_answers} puzzles solved · ${k.truck_jobs} jobs done</span>
           <button class="primary small" data-act="stats" data-game="trucks">See progress</button></div>
         ${questLevels(k, 'trucks', 'site', state.sites, state.truckGames)}
         <div class="settings"><label class="check wide"><input type="checkbox" data-setting="explainTrucks"${k.explain_trucks ? ' checked' : ''}> Explain why after each right answer</label></div>
+        ${unlockEditor(k, 'truckTiers', 'Truck unlocks', state.rigs, k.truck_tiers || state.defaultTiers, 'Physics Trucks puzzles')}
       </div>
 
       <div class="row danger-row">
@@ -196,12 +198,12 @@ $('kids').addEventListener('click', async e => {
   if (act === 'tiers' || act === 'tiers-default') {
     const editor = e.target.closest('.unlocks'), field = editor.dataset.field;
     const msg = editor.querySelector('.msg');
-    const defaults = field === 'unlockTiers' ? state.defaultTiers : state.defaultShipTiers;
+    const defaults = state.defaultTiers;   // the same usual numbers for engines, rockets, boats and trucks
     const tiers = act === 'tiers' ? [...editor.querySelectorAll('[data-tier]')].map(i => Number(i.value)) : null;
     try {
       await api('kids/' + id, { method: 'PATCH', body: { [field]: tiers } });
       if (!tiers) editor.querySelectorAll('[data-tier]').forEach((i, n) => { i.value = defaults[n]; });
-      kid[field === 'unlockTiers' ? 'unlock_tiers' : 'rocket_tiers'] = tiers;
+      kid[{ unlockTiers: 'unlock_tiers', rocketTiers: 'rocket_tiers', boatTiers: 'boat_tiers', truckTiers: 'truck_tiers' }[field]] = tiers;
       msg.className = 'msg ok'; msg.textContent = 'Saved';
     } catch (err) { msg.className = 'msg'; msg.textContent = err.message; }
     return;

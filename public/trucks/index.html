@@ -30,10 +30,18 @@
   <div id="controls"></div>
   <div id="toast" hidden></div>
 
+  <div id="looks" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span>My trucks</span><button class="chip" id="closeLooks" aria-label="Close">✕</button></div>
+      <div id="lookList"></div>
+    </div>
+  </div>
+
   <div id="start">
     <div id="homeArt"></div>
     <h1 id="title">Physics Trucks</h1>
     <div id="tally"></div>
+    <div id="nextUnlock" hidden></div>
     <p id="startMsg">Starting the engines…</p>
     <div id="menu" hidden>
       <button id="go">🚧 Start work!</button>
@@ -47,6 +55,7 @@
         <button class="menu-btn" data-game="magnet"><span>🧲</span>Magnet crane</button>
       </div>
       <div class="row below">
+        <button class="menu-btn extra" id="openLooks"><span>🚚</span>My trucks</button>
         <a class="menu-btn extra" id="games" href="/"><span>🎮</span>All games</a>
       </div>
     </div>

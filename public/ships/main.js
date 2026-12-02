@@ -5,6 +5,7 @@
 //
 // A puzzle is a plain object:
 // The engine (notes, voyages, levels, saving) is shared with the other puzzle sections: see /shared/quest.js.
+import { boatArt } from '/shared/paints.js';
 import { $, wait, shuffle, pick, rand, wiggle } from '/shared/core.js';
 import { sfx, say } from '/shared/audio.js';
 import { startQuest, stage, tap, alive, miss, pickPuzzle } from '/shared/quest.js';
@@ -293,6 +294,9 @@ startQuest({
   cheers: ['Aye aye!', 'Well done, sailor!', 'Yes! Good thinking.', 'Shipshape!'],
   arrival: { art: '🏝️💎', text: 'Land ho! You found the treasure!', confetti: ['💎', '⭐', '⛵', '🏝️', '🐚'], unlocked: 'New sea' },
   homeArt: () => shipSvg({ hull: 'red', sails: 2, flag: 'yellow' }),
+  // His own boat, in sixteen looks earned by solving puzzles (names in step with lib/paints.js).
+  styles: { field: 'boat', noun: 'boat', pick: 'Tap to sail', art: boatArt,
+    names: ['Red Sailboat', 'Blue Wave', 'Rainbow Boat', 'Glitter Boat', 'Galaxy Ship', 'Christmas Boat', 'Candy Boat', 'Golden Galleon', 'Jungle Boat', 'Tiger Boat', 'Dolphin Boat', 'Dino Boat', 'Fire Boat', 'Ice Breaker', 'Unicorn Boat', 'Robot Boat'] },
   tally: n => `🏝️ ${n} voyage${n === 1 ? '' : 's'}`,
   offline: 'The ship cannot reach the harbor. Check the internet, then reload.',
   // Reading and logic here, so the bonus rounds are quick sums.

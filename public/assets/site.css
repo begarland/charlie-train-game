@@ -140,3 +140,8 @@ fieldset.games input { width: auto; }
 .credit { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 700; }
 .credit img { height: 32px; width: auto; display: block; }
 #shopBox code { overflow-wrap: anywhere; white-space: normal; } #shopBox > * { min-width: 0; }
+/* Unlock editors: room between the last number box and the buttons, and between the two buttons. */
+.unlocks > p { margin-top: 8px; }
+.unlocks > .settings { margin-top: 10px; gap: 12px 14px; }
+.unlocks > .row { margin-top: 18px; gap: 10px 12px; }
+.unlocks > form { margin-top: 10px; }

@@ -30,10 +30,18 @@
   <div id="controls"></div>
   <div id="toast" hidden></div>
 
+  <div id="looks" class="sheet" hidden>
+    <div class="board">
+      <div class="hd"><span>My boats</span><button class="chip" id="closeLooks" aria-label="Close">✕</button></div>
+      <div id="lookList"></div>
+    </div>
+  </div>
+
   <div id="start">
     <div id="homeArt"></div>
     <h1 id="title">Puzzle Ships</h1>
     <div id="tally"></div>
+    <div id="nextUnlock" hidden></div>
     <p id="startMsg">Hoisting the sails…</p>
     <div id="menu" hidden>
       <button id="go">⚓ Set sail!</button>
@@ -47,6 +55,7 @@
         <button class="menu-btn" data-game="who"><span>🐱</span>Who goes where?</button>
       </div>
       <div class="row below">
+        <button class="menu-btn extra" id="openLooks"><span>⛵</span>My boats</button>
         <a class="menu-btn extra" id="games" href="/"><span>🎮</span>All games</a>
       </div>
     </div>

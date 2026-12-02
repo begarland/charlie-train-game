@@ -8,6 +8,8 @@ import { createTracer } from '/shared/trace.js';
 import { maybeBonus, cancelBonus, bonusWaiting } from '/shared/bonus.js';
 import { askAgain, dropAgain } from '/shared/again.js';
 import { freeOf } from '/shared/access.js';
+import { installPaints } from '/shared/paints.js';
+installPaints();   // the gradients the newer rockets are painted with
 
 const FUEL_TO_LAUNCH = 5;
 const SPELL_EVERY = 4;          // every 4th turn an alien beams down a word to trace instead
@@ -47,6 +49,14 @@ const SHIPS = [
   { id: 'christmas', name: 'Christmas Rocket', deco: '🎄', body: '#f7f3e8', trim: '#1f8f4e', glass: '#e5484d', flame: '#ffd166' },
   { id: 'candy', name: 'Candy Rocket', deco: '🍭', body: 'url(#g-candy)', trim: '#ff6b9d', glass: '#c8f0e0', flame: '#ffd1e0' },
   { id: 'gold', name: 'Golden Rocket', deco: '👑', sparkle: true, body: 'url(#g-gold)', trim: '#c48a12', glass: '#fff', flame: '#fff0a8' },
+  { id: 'jungle', name: 'Jungle Jet', deco: '🌴', body: 'url(#g-jungle)', trim: '#1c6b3c', glass: '#ffe9a8', flame: '#ffb347' },
+  { id: 'tiger', name: 'Tiger Rocket', deco: '🐯', body: 'url(#g-tiger)', trim: '#c2570c', glass: '#fff1d6', flame: '#ffd23f' },
+  { id: 'ocean', name: 'Ocean Rocket', deco: '🐬', body: 'url(#g-ocean)', trim: '#14507a', glass: '#d6f6ff', flame: '#7ff0d0' },
+  { id: 'dino', name: 'Dino Rocket', deco: '🦖', body: 'url(#g-dino)', trim: '#3c7d2a', glass: '#f5e663', flame: '#ff8a3d' },
+  { id: 'fire', name: 'Fire Rocket', deco: '🔥', body: 'url(#g-fire)', trim: '#9d0208', glass: '#ffe9a8', flame: '#ffd23f' },
+  { id: 'ice', name: 'Ice Rocket', deco: '❄️', sparkle: true, body: 'url(#g-ice)', trim: '#4a90c2', glass: '#fff', flame: '#c9f0ff' },
+  { id: 'unicorn', name: 'Unicorn Rocket', deco: '🦄', sparkle: true, body: 'url(#g-unicorn)', trim: '#b28dff', glass: '#fff', flame: '#ffe066' },
+  { id: 'robot', name: 'Robot Rocket', deco: '🤖', body: 'url(#g-robot)', trim: '#4b5563', glass: '#7ff0d0', flame: '#ff5d5d' },
 ];
 const rocketSvg = (ship = SHIPS[0]) => `<svg viewBox="0 0 80 150" aria-hidden="true">
   <path class="flame" d="M28 118 Q40 165 52 118 Z" style="fill:${ship.flame}" stroke="#ff6b35" stroke-width="3"/>

@@ -14,6 +14,7 @@ import { loadKid, createReporter, withQuery } from './session.js';
 import { maybeBonus, cancelBonus, bonusWaiting } from './bonus.js';
 import { askAgain, dropAgain } from './again.js';
 import { freeOf } from './access.js';
+import { PAINTS, paint, installPaints } from './paints.js';
 
 let cfg = null;
 const G = { kid: null, trial: false };
@@ -82,8 +83,42 @@ export function setNote(text) {
   note.classList.remove('pop'); void note.offsetWidth; note.classList.add('pop');
   noteText = text;
 }
+// ---------- the kid's own boat or truck: sixteen looks, each earned at a number of puzzles solved ----------
+const looks = () => cfg.styles ? PAINTS.map((p, n) => ({ ...p, name: cfg.styles.names[n] })) : [];
+const lookCost = n => n === 0 ? 0 : (progress.styleTiers || [])[n - 1] ?? Infinity;
+const lookOpen = n => G.trial || (progress.answers || 0) >= lookCost(n);
+const myLook = () => { const all = looks(), n = all.findIndex(l => l.id === progress.style); return n >= 0 && lookOpen(n) ? all[n] : all[0]; };
+const lookArt = (l = myLook()) => `<span class="look${l.sparkle ? ' sparkle' : ''}">${cfg.styles.art(l)}${l.deco ? `<span class="deco">${l.deco}</span>` : ''}</span>`;
+const bar = (have, need) => `<span class="bar"><i style="width:${Math.min(100, Math.round(100 * have / need))}%"></i></span>`;
+// Called after each saved answer: say so the moment a new look is earned.
+function countAnswer() {
+  if (!cfg.styles || G.trial) return;
+  progress.answers = (progress.answers || 0) + 1;
+  const earned = looks().filter((l, n) => n > 0 && lookCost(n) === progress.answers);
+  if (earned.length) { toast(`🎉 New ${cfg.styles.noun}: ${earned.map(l => `${l.name} ${l.deco || ''}`).join(', ')}`); confetti($('app'), ['⭐', '✨', '🎉']); }
+}
+function openLooks() {
+  const list = $('lookList'), mine = myLook(), have = progress.answers || 0;
+  list.textContent = '';
+  looks().forEach((l, n) => {
+    const locked = !lookOpen(n), need = lookCost(n);
+    const b = document.createElement('button');
+    b.className = 'look-tile' + (l.id === mine.id ? ' on' : '') + (locked ? ' locked' : '');
+    b.disabled = locked; b.dataset.look = l.id;
+    b.innerHTML = `<span class="mini">${cfg.styles.art(l)}</span><b>${l.name} ${l.deco || ''}</b>`
+      + (locked ? `${bar(have, need)}<span>🔒 ${have} of ${need} puzzles</span>` : `<span>${l.id === mine.id ? 'Yours' : cfg.styles.pick}</span>`);
+    b.addEventListener('click', () => {
+      progress.style = l.id; sfx.toot(); renderHome(); openLooks();
+      if (!G.trial) fetch('/api/style', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kid: G.kid.id, [cfg.styles.field]: l.id }) }).catch(() => {});
+    });
+    list.append(b);
+  });
+  $('looks').hidden = false;
+}
+
 function renderRoute() {
-  $('route').innerHTML = cfg.route[0] + Array.from({ length: cfg.steps }, (_, i) => `<i class="${i < trip ? 'done' : ''}"></i>`).join('') + cfg.route[1];
+  $('route').innerHTML = (cfg.styles ? `<span class="route-look">${cfg.styles.art(myLook())}</span>` : cfg.route[0]) + Array.from({ length: cfg.steps }, (_, i) => `<i class="${i < trip ? 'done' : ''}"></i>`).join('') + cfg.route[1];
 }
 function toast(text) {
   const el = $('toast');
@@ -134,7 +169,7 @@ async function playGame(kind, at = reached(kind)) {
     const landed = trip >= cfg.steps;
     const saved = G.trial ? Promise.resolve(null)
       : reporter.send({ kid: G.kid.id, game: cfg.id, activity: kind, level, from: q.label, wrongTaps: wrong, heard, landed });
-    renderRoute(); sfx.win();
+    renderRoute(); sfx.win(); countAnswer();
     const why = q.why && progress.explain !== false ? q.why : null;
     if (why) setNote(why);
     await say(why ? `That's right! ${why}` : pick(cfg.cheers));
@@ -147,6 +182,7 @@ async function playGame(kind, at = reached(kind)) {
     if (!alive(my)) return;
     if (bonus) {
       if (!G.trial) reporter.send({ kid: G.kid.id, game: cfg.id, activity: 'bonus', level, from: bonus.label, wrongTaps: bonus.wrong });
+      countAnswer();
       setNote(bonus.why);
       await say(`That's right! ${bonus.why}`);
       await wait(700);
@@ -163,7 +199,7 @@ async function arrive(my, saved) {
   await say(cfg.arrival.text);
   if (!alive(my)) return;
   const result = await saved, before = reached(game);
-  if (result?.[cfg.id]) progress = result[cfg.id]; else if (!G.trial) progress.voyages++;
+  if (result?.[cfg.id]) progress = { ...result[cfg.id], style: progress.style, answers: Math.max(result[cfg.id].answers || 0, progress.answers || 0) }; else if (!G.trial) progress.voyages++;
   renderLevels();
   if (reached(game) > before) {   // this game's next level just opened: carry on there
     level = reached(game);
@@ -181,7 +217,12 @@ async function arrive(my, saved) {
 
 function renderHome() {
   $('title').textContent = document.title = `${G.kid.name}'s ${cfg.title}`;
-  $('homeArt').innerHTML = cfg.homeArt();
+  $('homeArt').innerHTML = cfg.styles ? lookArt() : cfg.homeArt();
+  if (cfg.styles) {   // progress toward the next look he has not earned yet
+    const all = looks(), next = all.findIndex((l, n) => !lookOpen(n)), have = progress.answers || 0;
+    $('nextUnlock').hidden = next < 0;
+    if (next >= 0) $('nextUnlock').innerHTML = `<span>🔒 ${all[next].name} ${all[next].deco || ''}: ${have} of ${lookCost(next)} puzzles</span>${bar(have, lookCost(next))}`;
+  }
   $('tally').textContent = progress.voyages ? cfg.tally(progress.voyages) : '';
   // Each game's tile shows the level that game has reached.
   document.querySelectorAll('[data-game]').forEach(tile => {
@@ -214,6 +255,11 @@ export async function startQuest(config) {
   $('go').addEventListener('click', () => { audio(); say(' '); playGame(pick(freeOf(Object.keys(cfg.games)))); });
   document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { audio(); say(' '); playGame(b.dataset.game); }));
   $('home').addEventListener('click', goHome);
+  if (cfg.styles) {
+    installPaints();
+    $('openLooks').addEventListener('click', () => { audio(); openLooks(); });
+    $('closeLooks').addEventListener('click', () => { $('looks').hidden = true; });
+  }
   lockGestures();
   // Lets an automated check see what the game is waiting for and how to solve the puzzle on screen.
   window['__' + cfg.id] = {

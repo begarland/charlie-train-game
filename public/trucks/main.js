@@ -2,6 +2,7 @@
 // what really happens, so a wrong guess still teaches: he watches, then tries again.
 // Each game takes one idea: slopes and friction, pulleys, pendulums, levers, momentum, bridges, magnets.
 // The engine (notes, jobs, levels, saving) is shared with Puzzle Ships: see /shared/quest.js.
+import { truckArt } from '/shared/paints.js';
 import { $, wait, shuffle, pick, rand } from '/shared/core.js';
 import { sfx, say } from '/shared/audio.js';
 import { startQuest, stage, tap, alive, miss, pickPuzzle, predictPuzzle } from '/shared/quest.js';
@@ -305,6 +306,9 @@ startQuest({
   cheers: ['Good work!', 'Yes! Nice thinking.', 'That is right!', 'Great job, builder!'],
   arrival: { art: '🏢🎉', text: 'Job done! The building is finished!', confetti: ['🧱', '⭐', '🚚', '🏗️', '🔩'], unlocked: 'New site' },
   homeArt: () => '🚚🏗️',
+  // His own truck, in sixteen looks earned by solving puzzles (names in step with lib/paints.js).
+  styles: { field: 'truck', noun: 'truck', pick: 'Tap to drive', art: truckArt,
+    names: ['Red Dump Truck', 'Blue Hauler', 'Rainbow Truck', 'Glitter Truck', 'Galaxy Truck', 'Christmas Truck', 'Candy Truck', 'Golden Digger', 'Jungle Truck', 'Tiger Truck', 'Ocean Truck', 'Dino Truck', 'Fire Truck', 'Ice Truck', 'Unicorn Truck', 'Robot Truck'] },
   tally: n => `🏢 ${n} job${n === 1 ? '' : 's'} done`,
   offline: 'The trucks cannot reach the site. Check the internet, then reload.',
   // Physics here, so the bonus rounds mix in sums and words.

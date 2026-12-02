@@ -11,6 +11,8 @@ import { createTracer } from '/shared/trace.js';
 import { WORDS } from '/shared/words.js';
 import { askAgain, dropAgain } from '/shared/again.js';
 import { freeOf } from '/shared/access.js';
+import { installPaints } from '/shared/paints.js';
+installPaints();   // the gradients the newer engines are painted with
 
 // ---------- look and rewards ----------
 // Engines, in unlock order. The first is free; each of the rest unlocks at a number of words made
@@ -31,6 +33,22 @@ const LIVERIES = [
     cars: ['repeating-linear-gradient(45deg, #ffd1e0 0 12px, #fff 12px 24px)', 'repeating-linear-gradient(45deg, #c8f0e0 0 12px, #fff 12px 24px)', 'repeating-linear-gradient(45deg, #ffe9b0 0 12px, #fff 12px 24px)'] },
   { id: 'gold', name: 'Golden Arrow', deco: '👑', sparkle: true, puff: '#ffe9a8', eng: 'url(#g-gold)', dark: '#c48a12',
     cars: ['linear-gradient(#fff3bf, #f2b632)', 'linear-gradient(#ffe7a0, #e0a520)', 'linear-gradient(#fff3bf, #f2b632)'] },
+  { id: 'jungle', name: 'Jungle Train', deco: '🌴', puff: '#d7f5c4', eng: 'url(#g-jungle)', dark: '#1c6b3c',
+    cars: ['linear-gradient(135deg, #b9eb9a, #5dbb63)', '#ffd27a', 'linear-gradient(135deg, #8fd96b, #2fa35f)', '#ffb347'] },
+  { id: 'tiger', name: 'Tiger Train', deco: '🐯', eng: 'url(#g-tiger)', dark: '#c2570c',
+    cars: ['repeating-linear-gradient(115deg, #ffc27a 0 18px, #ff9a2e 18px 24px)', '#fff1d6', 'repeating-linear-gradient(65deg, #ffc27a 0 18px, #ff9a2e 18px 24px)'] },
+  { id: 'ocean', name: 'Ocean Express', deco: '🐬', puff: '#c9f0ff', eng: 'url(#g-ocean)', dark: '#14507a',
+    cars: ['linear-gradient(#9fe8f0, #35b8e0)', 'linear-gradient(#c9f7ee, #5fd6c0)', 'linear-gradient(#b5d8ff, #5d9bff)'] },
+  { id: 'dino', name: 'Dino Train', deco: '🦖', eng: 'url(#g-dino)', dark: '#3c7d2a',
+    cars: ['radial-gradient(circle at 25% 30%, #3c7d2a 0 6px, transparent 7px), radial-gradient(circle at 75% 70%, #f5e663 0 5px, transparent 6px), #8fd96b', '#f5e663', '#ffb07a'] },
+  { id: 'fire', name: 'Fire Train', deco: '🔥', puff: '#ffd9b0', eng: 'url(#g-fire)', dark: '#9d0208',
+    cars: ['linear-gradient(#ffe066, #ff8a3d)', 'linear-gradient(#ffb347, #ef4444)', 'linear-gradient(#ffe066, #ff8a3d)'] },
+  { id: 'ice', name: 'Ice Train', deco: '❄️', sparkle: true, puff: '#e8fbff', eng: 'url(#g-ice)', dark: '#4a90c2',
+    cars: ['linear-gradient(135deg, #fff, #c9f0ff)', 'linear-gradient(135deg, #e8fbff, #a6dcf7)', 'linear-gradient(135deg, #fff, #d4e9ff)'] },
+  { id: 'unicorn', name: 'Unicorn Train', deco: '🦄', sparkle: true, puff: '#ffe3f4', eng: 'url(#g-unicorn)', dark: '#b28dff',
+    cars: ['linear-gradient(135deg, #ffc6e6, #fff)', 'linear-gradient(135deg, #d4c1ff, #fff)', 'linear-gradient(135deg, #b8e6ff, #fff)', 'linear-gradient(135deg, #c8f7dc, #fff)'] },
+  { id: 'robot', name: 'Robot Train', deco: '🤖', eng: 'url(#g-robot)', dark: '#4b5563',
+    cars: ['linear-gradient(#e6ebf0, #aab4bf)', '#7ff0d0', 'linear-gradient(#e6ebf0, #aab4bf)', '#ff8f8f'] },
 ];
 // One piece of scenery joins the railway for every finished train.
 const SCENERY = ['🌳', '🏠', '🌲', '🌻', '🏡', '🐄', '⛪', '🌳', '🏫', '⛲', '🐑', '🎡', '🌴', '🏰', '🚦', '🌈', '🗼', '🎪', '🌵', '🏝️'];
