@@ -67,6 +67,8 @@
 <script type="module">
 import { $ } from '/shared/core.js';
 import { loadKid, withQuery } from '/shared/session.js';
+import { showVersion } from '/shared/version-tag.js';
+showVersion($('hub'));
 import { englishVoices, chosenVoice, setVoice, say } from '/shared/audio.js';
 
 // Parents can pick which of the device's voices reads the games aloud. The choice is kept on this device.

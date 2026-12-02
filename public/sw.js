@@ -1,10 +1,10 @@
 // Keeps the game opening and playable on a patchy connection: pages, scripts and sounds are
 // fetched fresh when online and served from the saved copy when not. API calls are never cached here.
-const CACHE = 'word-train-v21';
+const CACHE = 'word-train-dev';   // the build step swaps "dev" for the commit, so every deploy gets a fresh cache
 const SOUNDS = [...'abcdefghijklmnopqrstuvwxyz', 'sh', 'ch', 'th'].map(s => `/sounds/${s}.mp3`);
-const SHARED = ['core.js', 'audio.js', 'session.js', 'trace.js', 'letters.js', 'words.js', 'base.css'].map(f => '/shared/' + f);
+const SHARED = ['core.js', 'audio.js', 'session.js', 'trace.js', 'letters.js', 'words.js', 'version-tag.js', 'base.css'].map(f => '/shared/' + f);
 const CORE = ['/', '/train/', '/train/main.js', '/train/train.css', '/rockets/', '/rockets/main.js', '/rockets/rockets.css',
-  ...SHARED, '/manifest.webmanifest', '/icons/icon-192.png?v=2', ...SOUNDS];
+  ...SHARED, '/version.js', '/manifest.webmanifest', '/icons/icon-192.png?v=2', ...SOUNDS];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).catch(() => {}).then(() => self.skipWaiting()));

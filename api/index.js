@@ -8,6 +8,7 @@ import * as speech from '../lib/routes/speech.js';
 
 // method, path pattern (":id" is a parameter), handler
 const ROUTES = [
+  ['GET', 'version', () => ({ sha: (process.env.VERCEL_GIT_COMMIT_SHA || 'dev').slice(0, 7) })],
   ['GET', 'me', auth.me],
   ['PATCH', 'me', auth.updateMe],
   ['POST', 'auth/signup', auth.signup],
