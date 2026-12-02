@@ -13,6 +13,7 @@ import { audio, sfx, say, hush, useCloudVoice } from './audio.js';
 import { loadKid, createReporter, withQuery } from './session.js';
 import { maybeBonus, cancelBonus, bonusWaiting } from './bonus.js';
 import { askAgain, dropAgain } from './again.js';
+import { freeOf } from './access.js';
 
 let cfg = null;
 const G = { kid: null, trial: false };
@@ -209,7 +210,7 @@ export async function startQuest(config) {
   });
   $('note').addEventListener('click', () => { audio(); if (noteText) { heard = true; say(noteText); } });
   // The big button picks one of the games at random.
-  $('go').addEventListener('click', () => { audio(); say(' '); playGame(pick(Object.keys(cfg.games))); });
+  $('go').addEventListener('click', () => { audio(); say(' '); playGame(pick(freeOf(Object.keys(cfg.games)))); });
   document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { audio(); say(' '); playGame(b.dataset.game); }));
   $('home').addEventListener('click', goHome);
   lockGestures();

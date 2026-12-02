@@ -46,6 +46,9 @@ const ROUTES = [
   ['GET', 'admin/codes', admin.codes],
   ['POST', 'admin/codes', admin.addCode],
   ['PATCH', 'admin/codes/:code', admin.updateCode],
+  ['PATCH', 'admin/families/:id', admin.setFamilyPlan],
+  ['POST', 'admin/upgrade', admin.setUpgrade],
+  ['POST', 'family/redeem', family.redeem],
   ['POST', 'auth/code', auth.checkCode],
 ];
 

@@ -30,9 +30,20 @@
         <label>Name <input name="label" required maxlength="40" placeholder="School"></label>
         <label>Most families (optional) <input name="maxUses" type="number" min="1" inputmode="numeric" placeholder="no limit"></label>
         <label>Stops after days (optional) <input name="days" type="number" min="1" inputmode="numeric" placeholder="never"></label>
+        <label>What they get <select name="access" id="codeAccess"><option value="full">All games free</option><option value="limited">Some games free</option></select></label>
+        <div class="wide" id="codeGames" hidden></div>
         <div class="row"><button type="submit" class="primary">Make code</button></div>
         <p class="msg wide" id="codeMsg"></p>
       </form>
+      <div class="tiles" id="planTiles"></div>
+      <details class="unlocks"><summary>Where parents go to unlock everything</summary>
+        <p class="muted">Families with only some games see an "Unlock all games" button on their family page that opens this link (your shop page, for example). Leave it empty for no button. You can also give anyone everything by hand in the Families table, or send them a full-access code to type in.</p>
+        <form id="upgradeForm" class="settings">
+          <label class="wide">Link <input name="url" type="url" placeholder="https://" maxlength="500"></label>
+          <label class="wide">Words on the button <input name="text" maxlength="120" placeholder="Unlock all games"></label>
+          <div class="row"><button type="submit">Save</button><p class="msg" id="upgradeMsg"></p></div>
+        </form>
+      </details>
       <div class="charts"><div id="cSources" class="wide"></div></div>
       <div id="codes" class="codes"></div>
     </section>

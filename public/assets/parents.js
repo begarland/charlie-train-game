@@ -34,6 +34,18 @@ async function load() {
   $('familyName').textContent = '🚂 ' + state.family.name;
   $('signedIn').textContent = `Signed in as ${me.name} (${me.email})`;
   $('adminLink').hidden = !state.isAdmin;
+  // On the limited plan: say what is included and how to get the rest.
+  const acc = state.access;
+  $('planCard').hidden = acc.plan !== 'limited';
+  if (acc.plan === 'limited') {
+    $('planCount').textContent = `${acc.free.length} of the ${acc.total}`;
+    $('planList').textContent = 'Free to play: ' + Object.entries(acc.catalog).map(([w, world]) => {
+      const mine = Object.keys(world.games).filter(g => acc.free.includes(`${w}:${g}`)).map(g => world.games[g]);
+      return mine.length ? `${world.name} (${mine.join(', ')})` : null;
+    }).filter(Boolean).join('; ') + '. The other games show a lock.';
+    $('upgradeLink').hidden = !acc.upgradeUrl;
+    if (acc.upgradeUrl) { $('upgradeLink').href = acc.upgradeUrl; $('upgradeLink').textContent = acc.upgradeText || 'Unlock all games'; }
+  }
   $('weekly').checked = me.weekly_email;
   $('emailNote').hidden = state.emailEnabled;
   renderKids(); renderTrains(); renderParents(); renderAvatars();
@@ -460,3 +472,5 @@ onSubmit($('changePw'), $('pwMsg'), async body => { await post('auth/password', 
 $('signOut').onclick = async () => { await post('auth/logout'); location.replace('/login.html'); };
 
 load();
+
+onSubmit($('redeem'), $('redeemMsg'), async body => { await post('family/redeem', body); $('redeem').reset(); await load(); });

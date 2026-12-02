@@ -128,3 +128,9 @@ main.wide { max-width: 1180px; }
 .code .who { font-size: 20px; } .code details summary { font-weight: 700; cursor: pointer; }
 .settings .msg.wide { grid-column: 1 / -1; min-height: 0; }
 @media (max-width: 560px) { .code { grid-template-columns: 1fr; } .code .qr { max-width: 220px; } }
+fieldset.games { border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 4px 16px; background: #fff; min-width: 0; }
+fieldset.games legend { font-weight: 700; font-size: 14px; padding: 0 6px; }
+fieldset.games label.check { display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: 15px; }
+fieldset.games input { width: auto; }
+.edit-access[open] { display: grid; gap: 8px; }
+.settings > .wide { grid-column: 1 / -1; min-width: 0; }

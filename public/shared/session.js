@@ -1,6 +1,7 @@
 // Who is playing, and saving what they do. Shared by every game.
 import { store } from './core.js';
 import { startGate, localDay } from './gate.js';
+import { applyAccess } from './access.js';
 
 // Loads the kid, their settings and their trains. Sends signed-out visitors to the right page.
 // Falls back to the copy saved last time when there is no connection.
@@ -22,6 +23,7 @@ export async function loadKid() {
   // Only a signed-in parent can use trial mode; a kid's device always saves.
   data.trial = data.canExit && params.has('trial');
   startGate(data);   // the optional daily limit and play hours
+  applyAccess(data); // locks on games this family does not have
   return data;
 }
 

@@ -10,6 +10,7 @@ import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
 import { WORDS } from '/shared/words.js';
 import { askAgain, dropAgain } from '/shared/again.js';
+import { freeOf } from '/shared/access.js';
 
 // ---------- look and rewards ----------
 // Engines, in unlock order. The first is free; each of the rest unlocks at a number of words made
@@ -883,7 +884,7 @@ $('abcGrid').addEventListener('click', e => {
 });
 document.querySelectorAll('[data-abc]').forEach(t => t.addEventListener('click', () => { abcHow = t.dataset.abc; openAbc(); }));
 // "All aboard!" picks one of the word games at random (not the free-play yard).
-$('go').addEventListener('click', () => { audio(); say(' '); PLAY[pick(['swap', 'build', 'missing', 'depot'])](); });
+$('go').addEventListener('click', () => { audio(); say(' '); const main = freeOf(['swap', 'build', 'missing', 'depot']); PLAY[pick(main.length ? main : freeOf(['yard', 'name']))]();  });
 document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => {
   audio(); say(' ');
   PLAY[b.dataset.play]();

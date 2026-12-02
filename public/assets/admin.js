@@ -132,9 +132,10 @@ function draw(d) {
   // ---- families ----
   const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'never';
   $('families').innerHTML = `<table><tr><th>Family</th><th>Came from</th><th class="num">Joined</th><th class="num">Parents</th><th class="num">Kids</th><th class="num">Own trains</th>
-    <th class="num">Answers</th><th class="num">Days played</th><th class="num">Play time</th><th class="num">Last played</th><th class="num">Time limits</th></tr>
+    <th class="num">Answers</th><th class="num">Days played</th><th class="num">Play time</th><th class="num">Last played</th><th class="num">Time limits</th><th>Games</th></tr>
     ${d.families.map(f => `<tr><td>${esc(f.name)}</td><td>${esc(f.source || '–')}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.parents}</td><td class="num">${f.kids}</td><td class="num">${f.trains}</td>
-      <td class="num">${C.num(f.answers)}</td><td class="num">${f.days_played}</td><td class="num">${hrs(f.seconds)}</td><td class="num">${when(f.last_played)}</td><td class="num">${f.gated ? f.gated + ' kid' + (f.gated === 1 ? '' : 's') : '–'}</td></tr>`).join('')}</table>
+      <td class="num">${C.num(f.answers)}</td><td class="num">${f.days_played}</td><td class="num">${hrs(f.seconds)}</td><td class="num">${when(f.last_played)}</td><td class="num">${f.gated ? f.gated + ' kid' + (f.gated === 1 ? '' : 's') : '–'}</td>
+      <td>${f.plan === 'limited' ? '🔒 some' : 'all'} <button class="small" data-family="${f.id}" data-plan="${f.plan === 'limited' ? 'full' : 'limited'}">${f.plan === 'limited' ? 'Give all' : 'Limit'}</button></td></tr>`).join('')}</table>
     <p class="muted">Answers, days and play time are for the last ${span}.</p>`;
 
   // ---- site ----
@@ -165,9 +166,18 @@ function qrPng(c) {
   g.font = '500 34px Fredoka, "Arial Rounded MT Bold", sans-serif'; g.fillText(`${location.host} · code ${c.code}`, size / 2, size + 100);
   const a = document.createElement('a'); a.download = `signup-${c.label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`; a.href = cv.toDataURL('image/png'); a.click();
 }
+let catalog = {}, defaultFree = [];
+const gamePicker = chosen => Object.entries(catalog).map(([w, world]) => `<fieldset class="games"><legend>${ICON[w]} ${esc(world.name)}</legend>
+  ${Object.entries(world.games).map(([g, name]) => `<label class="check"><input type="checkbox" name="game" value="${w}:${g}" ${chosen.includes(`${w}:${g}`) ? 'checked' : ''}> ${esc(name)}</label>`).join('')}</fieldset>`).join('');
+const pickedGames = box => [...box.querySelectorAll('input[name=game]:checked')].map(i => i.value);
+const describe = c => c.access !== 'limited' ? 'All games free' : `${c.free_games.length} of ${Object.values(catalog).reduce((n, w) => n + Object.keys(w.games).length, 0)} games free`;
+$('codeAccess').onchange = () => { $('codeGames').hidden = $('codeAccess').value !== 'limited'; if (!$('codeGames').hidden && !$('codeGames').innerHTML) $('codeGames').innerHTML = gamePicker(defaultFree); };
+
 async function loadCodes() {
   let d; try { d = await api(`admin/codes?tz=${encodeURIComponent(tz)}`); } catch { return; }
-  codeList = d.codes;
+  codeList = d.codes; catalog = d.catalog; defaultFree = d.defaultFree;
+  $('planTiles').innerHTML = tile(d.other.full, 'Families with every game') + tile(d.other.limited, 'Families with some games') + tile(d.other.upgraded, 'Unlocked after signing up');
+  if (document.activeElement?.form !== $('upgradeForm')) { $('upgradeForm').url.value = d.upgradeUrl; $('upgradeForm').text.value = d.upgradeText; }
   const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'not yet';
   C.bars($('cSources'), { title: 'Where families came from', sub: 'Sign-ups by code, all time.',
     rows: [...d.codes.map(c => ({ label: c.label, value: c.uses, note: c.scans ? `${Math.round(100 * c.uses / c.scans)}% of ${c.scans} opens` : 'no opens yet' })),
@@ -177,7 +187,7 @@ async function loadCodes() {
     return `<div class="code ${c.live ? '' : 'off'}" data-code="${esc(c.code)}">
       <div class="qr">${qrSvg(linkFor(c.code))}</div>
       <div class="stack">
-        <div class="row"><b class="who">${esc(c.label)}</b><span class="tag">${state}</span></div>
+        <div class="row"><b class="who">${esc(c.label)}</b><span class="tag">${state}</span><span class="tag">${c.access === 'limited' ? '🔒 ' : ''}${describe(c)}</span></div>
         <div class="tiles">
           <div class="tile"><b>${c.scans}</b><span>Opened</span></div>
           <div class="tile"><b>${c.uses}${c.max_uses != null ? ' of ' + c.max_uses : ''}</b><span>Signed up</span></div>
@@ -186,10 +196,16 @@ async function loadCodes() {
         <input readonly value="${esc(linkFor(c.code))}" aria-label="Sign-up link for ${esc(c.label)}" onfocus="this.select()">
         <div class="row"><button class="small" data-do="copy">Copy link</button><button class="small" data-do="png">Save QR picture</button>
           <button class="small ${c.active ? 'danger' : ''}" data-do="toggle">${c.active ? 'Pause' : 'Switch back on'}</button></div>
+        <details class="edit-access"><summary>Change what this code gives</summary>
+          <p class="muted">The free games apply straight away to every family that came in on this code and has not unlocked everything. Switching between "every game" and "some games" only affects new sign-ups.</p>
+          <label>What they get <select data-field="access"><option value="full" ${c.access !== 'limited' ? 'selected' : ''}>All games free</option><option value="limited" ${c.access === 'limited' ? 'selected' : ''}>Some games free</option></select></label>
+          <div data-field="games" ${c.access === 'limited' ? '' : 'hidden'}>${gamePicker(c.free_games.length ? c.free_games : defaultFree)}</div>
+          <div class="row"><button class="small primary" data-do="saveAccess">Save</button><p class="msg"></p></div>
+        </details>
         <p class="muted">Made ${when(c.created_at)}${c.expires_at ? `, ${new Date(c.expires_at) > new Date() ? 'stops' : 'stopped'} ${when(c.expires_at)}` : ''}.</p>
         ${c.families.length ? `<details><summary>${c.families.length} famil${c.families.length === 1 ? 'y' : 'ies'} signed up</summary><div class="scroll"><table>
           <tr><th>Family</th><th class="num">Joined</th><th class="num">Kids</th><th class="num">Answers</th><th class="num">Last played</th></tr>
-          ${c.families.map(f => `<tr><td>${esc(f.name)}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.kids}</td><td class="num">${C.num(f.answers)}</td><td class="num">${f.last_played ? when(f.last_played) : 'never'}</td></tr>`).join('')}
+          ${c.families.map(f => `<tr><td>${esc(f.name)}${f.plan === 'limited' ? ' 🔒' : f.upgraded ? ' ⭐ unlocked' : ''}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.kids}</td><td class="num">${C.num(f.answers)}</td><td class="num">${f.last_played ? when(f.last_played) : 'never'}</td></tr>`).join('')}
         </table></div></details>` : '<p class="muted">Nobody has signed up with this one yet.</p>'}
       </div></div>`;
   }).join('') || '<p class="muted">No codes yet. Make the first one above.</p>';
@@ -199,10 +215,23 @@ $('codes').addEventListener('click', async e => {
   const c = codeList.find(x => x.code === e.target.closest('.code').dataset.code);
   if (act === 'png') return qrPng(c);
   if (act === 'copy') { try { await navigator.clipboard.writeText(linkFor(c.code)); e.target.textContent = 'Copied'; } catch { e.target.closest('.code').querySelector('input').select(); } return; }
+  if (act === 'saveAccess') {
+    const box = e.target.closest('details'), msg = box.querySelector('.msg'), access = box.querySelector('[data-field=access]').value;
+    try { await api('admin/codes/' + c.code, { method: 'PATCH', body: { access, ...(access === 'limited' ? { freeGames: pickedGames(box) } : {}) } }); await loadCodes(); }
+    catch (err) { msg.textContent = err.message; }
+    return;
+  }
   if (act === 'toggle') { await api('admin/codes/' + c.code, { method: 'PATCH', body: { active: !c.active } }); loadCodes(); }
 });
-onSubmit($('addCode'), $('codeMsg'), async body => { await api('admin/codes', { method: 'POST', body }); $('addCode').reset(); await loadCodes(); }, 'Made. It is the first one below.');
+$('codes').addEventListener('change', e => { if (e.target.dataset?.field === 'access') e.target.closest('details').querySelector('[data-field=games]').hidden = e.target.value !== 'limited'; });
+onSubmit($('upgradeForm'), $('upgradeMsg'), body => api('admin/upgrade', { method: 'POST', body }), 'Saved.');
+onSubmit($('addCode'), $('codeMsg'), async body => { delete body.game; if (body.access === 'limited') body.freeGames = pickedGames($('codeGames')); await api('admin/codes', { method: 'POST', body }); $('codeGames').hidden = true; $('addCode').reset(); await loadCodes(); }, 'Made. It is the first one below.');
 
+$('families').addEventListener('click', async e => {
+  const id = e.target.dataset?.family; if (!id) return;
+  if (e.target.dataset.plan === 'limited' && !confirm('Lock most games for this family? They keep only the free games.')) return;
+  await api('admin/families/' + id, { method: 'PATCH', body: { plan: e.target.dataset.plan } }); load(); loadCodes();
+});
 document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => {
   range = Number(b.dataset.days);
   document.querySelectorAll('[data-days]').forEach(x => x.setAttribute('aria-pressed', x === b));

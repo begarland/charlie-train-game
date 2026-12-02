@@ -7,6 +7,7 @@ import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
 import { maybeBonus, cancelBonus, bonusWaiting } from '/shared/bonus.js';
 import { askAgain, dropAgain } from '/shared/again.js';
+import { freeOf } from '/shared/access.js';
 
 const FUEL_TO_LAUNCH = 5;
 const SPELL_EVERY = 4;          // every 4th turn an alien beams down a word to trace instead
@@ -759,7 +760,7 @@ function openPlanets() {
 // "Blast off!" picks one of the math games at random; "Planet trip" is the planet ladder itself.
 $('go').addEventListener('click', () => {
   audio(); say(' ');
-  const choice = pick(['trip', ...Object.keys(GAMES)]);
+  const choice = pick(freeOf(['trip', ...Object.keys(GAMES)]));
   if (choice === 'trip') play(lastReached()); else playGame(choice);
 });
 $('flight').addEventListener('click', () => { audio(); say(' '); play(lastReached()); });

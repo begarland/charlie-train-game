@@ -19,6 +19,17 @@
     <div class="row"><a id="adminLink" class="btn small" href="/admin.html" hidden>📊 Admin</a><button id="signOut" class="small">Sign out</button></div>
   </div>
 
+  <section class="card" id="planCard" hidden>
+    <h2>🔒 Your family has <span id="planCount"></span> games</h2>
+    <p class="muted" id="planList"></p>
+    <div class="row"><a class="btn primary" id="upgradeLink" target="_blank" rel="noopener" hidden>Unlock all games</a></div>
+    <form id="redeem" class="row">
+      <label class="grow">Have a code? <input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" required></label>
+      <button type="submit">Unlock</button>
+      <p class="msg" id="redeemMsg"></p>
+    </form>
+  </section>
+
   <section class="card" id="statsCard" aria-labelledby="statsH" hidden>
     <div class="top pinned"><h2 id="statsH">Progress</h2><button id="closeStats" class="small" aria-label="Close progress">✕ Close</button></div>
     <div id="stats" class="stack"></div>
