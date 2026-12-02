@@ -33,6 +33,7 @@ async function load() {
   const me = state.parents.find(p => p.id === state.me);
   $('familyName').textContent = '🚂 ' + state.family.name;
   $('signedIn').textContent = `Signed in as ${me.name} (${me.email})`;
+  $('adminLink').hidden = !state.isAdmin;
   $('weekly').checked = me.weekly_email;
   $('emailNote').hidden = state.emailEnabled;
   renderKids(); renderTrains(); renderParents(); renderAvatars();
@@ -288,9 +289,72 @@ async function showStats(id, game = 'train') {
   const truckHtml = questHtml(s.trucks, { title: 'Physics Trucks', trips: 'Jobs done', furthest: 'Furthest site', level: 'Site' });
   const parts = { train: trainHtml, rockets: rocketHtml, ships: shipHtml, trucks: truckHtml };
   // "View all progress" stacks the four games, each under its own heading.
-  $('stats').innerHTML = game === 'all' ? Object.keys(parts).map(g => `<h3 class="game-head">${NAMES[g]}</h3>${parts[g]}`).join('') : parts[game] || trainHtml;
+  $('stats').innerHTML = `<h3 class="game-head">📈 Trends</h3><div id="trends" class="stack"></div>` +
+    (game === 'all' ? Object.keys(parts).map(g => `<h3 class="game-head">${NAMES[g]}</h3>${parts[g]}`).join('') : `<h3 class="game-head">Totals</h3>` + (parts[game] || trainHtml));
   $('statsCard').hidden = false;
+  renderTrends($('trends'), s, game);
   $('statsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Trends: is it getting better? The last 7 days against the 7 before, accuracy week by week, how much play, and each skill now against before.
+function renderTrends(box, s, game) {
+  const t = s.trends, C = Charts, games = game === 'all' ? Object.keys(C.GAME) : [game];
+  const pct = (right, n) => n ? Math.round(100 * right / n) : null;
+  if (!t.days.length && !t.weeks.some(w => games.includes(w.game)) && !t.minutes.length) {
+    box.innerHTML = `<p class="muted">Trends show up here after ${esc(s.kid.name)} has played on a few different days.</p>`; return;
+  }
+  // --- this week against last week ---
+  const days = C.lastDays(14), sum = (from, to, f) => days.slice(from, to).reduce((n, d) => n + f(d), 0);
+  const on = (d, key) => t.days.filter(r => r.day === d && games.includes(r.game)).reduce((n, r) => n + r[key], 0);
+  const mins = d => (t.minutes.find(r => r.day === d)?.seconds || 0) / 60;
+  const now = { n: sum(7, 14, d => on(d, 'answered')), right: sum(7, 14, d => on(d, 'first_try')), min: sum(7, 14, mins), days: sum(7, 14, d => on(d, 'answered') ? 1 : 0) };
+  const was = { n: sum(0, 7, d => on(d, 'answered')), right: sum(0, 7, d => on(d, 'first_try')), min: sum(0, 7, mins), days: sum(0, 7, d => on(d, 'answered') ? 1 : 0) };
+  const delta = (a, b, unit) => b == null || a == null ? '<span class="delta">no week before to compare</span>'
+    : a === b ? '<span class="delta">same as the week before</span>'
+    : `<span class="delta ${a > b ? 'up' : 'down'}">${a > b ? '▲' : '▼'} ${Math.abs(a - b)}${unit} ${a > b ? 'more' : 'less'} than the week before</span>`;
+  const pNow = pct(now.right, now.n), pWas = pct(was.right, was.n), had = was.n > 0 || was.min > 0;
+  const tiles = `<div class="tiles">
+    <div class="tile"><b>${pNow == null ? '–' : pNow + '%'}</b><span>Right first try, last 7 days</span>${delta(pNow, pWas, ' points')}</div>
+    <div class="tile"><b>${now.n}</b><span>Answers, last 7 days</span>${delta(now.n, had ? was.n : null, '')}</div>
+    <div class="tile"><b>${now.days}</b><span>Days played, last 7 days</span>${delta(now.days, had ? was.days : null, '')}</div>
+    <div class="tile"><b>${Math.round(now.min)}</b><span>Minutes played, all games</span>${delta(Math.round(now.min), had ? Math.round(was.min) : null, ' min')}</div>
+  </div>`;
+  // --- each skill: the last two weeks against everything before ---
+  const skills = t.skills.filter(r => games.includes(r.game) && r.now_n + r.before_n > 0).map(r => {
+    const a = pct(r.now_right, r.now_n), b = pct(r.before_right, r.before_n);
+    return { ...r, a, b, change: r.now_n >= 5 && r.before_n >= 5 ? a - b : null };
+  }).sort((x, y) => (y.change ?? -999) - (x.change ?? -999) || y.now_n - x.now_n);
+  const better = skills.filter(r => r.change >= 5).slice(0, 3), worse = skills.filter(r => r.change != null && r.change <= -5).slice(-3).reverse();
+  const icon = { train: '🚂', rockets: '🚀', ships: '⛵', trucks: '🚚' };
+  const list = rows => rows.map(r => `${icon[r.game]} ${esc(r.name)} (${r.b}% → ${r.a}%)`).join(', ');
+  const headline = (better.length ? `<p><b>Getting better:</b> ${list(better)}</p>` : '') + (worse.length ? `<p><b>Could use practice:</b> ${list(worse)}</p>` : '');
+  const cell = (p, n) => `<td class="num">${p == null ? '–' : `<b>${p}%</b> <span class="muted">of ${n}</span>`}</td>`;
+  const changeCell = r => r.change == null ? `<span class="muted">${!r.before_n ? 'new' : !r.now_n ? 'not played lately' : 'too few to tell'}</span>`
+    : Math.abs(r.change) < 5 ? 'steady' : `<span class="delta ${r.change > 0 ? 'up' : 'down'}">${r.change > 0 ? '▲' : '▼'} ${Math.abs(r.change)} points</span>`;
+  const skillTable = !skills.length ? '' : `<div><h3>Each skill: last 2 weeks against before</h3>
+    <p class="muted">Right first try. A change needs at least 5 answers on each side.</p>
+    <div class="scroll"><table><tr><th>Skill</th><th class="num">Before</th><th class="num">Last 2 weeks</th><th>Change</th></tr>
+    ${skills.map(r => `<tr><td>${icon[r.game]} ${esc(r.name)}</td>${cell(r.b, r.before_n)}${cell(r.a, r.now_n)}<td>${changeCell(r)}</td></tr>`).join('')}</table></div></div>`;
+  box.innerHTML = tiles + headline + `<div class="charts"><div id="tAcc"></div><div id="tAns"></div><div id="tMin"></div><div id="tTrace"></div></div>` + skillTable;
+
+  // --- week by week (starting at the first week with anything in it) ---
+  let weeks = C.lastWeeks(12);
+  const first = weeks.findIndex(w => t.weeks.some(r => r.week === w && games.includes(r.game)) || t.tracing.some(r => r.week === w));
+  weeks = weeks.slice(Math.max(0, Math.min(first < 0 ? 8 : first, 8)));
+  const wk = (w, g) => t.weeks.find(r => r.week === w && r.game === g);
+  C.line($('tAcc'), { title: 'Right first try, week by week', sub: 'Higher is better. Each point is one week (starting Monday).', xName: 'Week of', percent: true, fmt: v => Math.round(v) + '%',
+    x: weeks.map(C.short), series: games.map(g => ({ name: C.GAME_NAMES[g], color: C.GAME[g],
+      values: weeks.map(w => { const r = wk(w, g); return r ? 100 * r.first_try / r.answered : null; }), counts: weeks.map(w => { const r = wk(w, g); return r ? r.answered + ' answers' : null; }) })) });
+  const d30 = C.lastDays(30);
+  C.columns($('tAns'), { title: 'Answers each day, last 30 days', xName: 'Day', x: d30.map(C.short),
+    series: games.map(g => ({ name: C.GAME_NAMES[g], color: C.GAME[g], values: d30.map(d => t.days.find(r => r.day === d && r.game === g)?.answered || 0) })) });
+  C.columns($('tMin'), { title: 'Minutes played each day, last 30 days', sub: 'All four games together.', xName: 'Day', x: d30.map(C.short), fmt: v => String(Math.round(v)),
+    series: [{ name: 'Minutes', color: C.BLUE, values: d30.map(d => Math.round(mins(d))) }], empty: 'No play time counted in the last 30 days.' });
+  if (games.includes('train')) C.line($('tTrace'), { title: 'Time to trace a letter, week by week', sub: 'Lower is better: the average seconds per letter in Word Trains.', xName: 'Week of',
+    fmt: v => v.toFixed(1) + ' s', x: weeks.map(C.short), empty: 'No letters traced in the last 12 weeks.',
+    series: [{ name: 'Seconds per letter', color: C.BLUE, values: weeks.map(w => { const r = t.tracing.find(x => x.week === w); return r ? r.avg_ms / 1000 : null; }),
+      counts: weeks.map(w => { const r = t.tracing.find(x => x.week === w); return r ? r.letters + ' letters' : null; }) }] });
+  else $('tTrace').remove();
 }
 $('closeStats').onclick = () => { $('statsCard').hidden = true; };
 

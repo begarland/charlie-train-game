@@ -5,6 +5,7 @@ import * as family from '../lib/routes/family.js';
 import * as game from '../lib/routes/game.js';
 import * as cron from '../lib/routes/cron.js';
 import * as speech from '../lib/routes/speech.js';
+import * as admin from '../lib/routes/admin.js';
 
 // method, path pattern (":id" is a parameter), handler
 const ROUTES = [
@@ -41,6 +42,7 @@ const ROUTES = [
   ['POST', 'playtime', game.playtime],
   ['GET', 'cron/weekly', cron.weekly],
   ['GET', 'speech', speech.speak],
+  ['GET', 'admin/stats', admin.stats],
 ];
 
 function match(method, path) {
