@@ -45,7 +45,7 @@
 </style>
 
 <div id="hub">
-  <h1 id="title">Which game?</h1>
+  <h1 id="title">Which world do you want to play?</h1>
   <div id="doors" hidden>
     <a class="door train" id="toTrain" href="/train/"><span class="pic">🚂</span>Word Trains<small>letters, words and sentences</small></a>
     <a class="door rockets" id="toRockets" href="/rockets/"><span class="pic">🚀</span>Math Rockets<small>counting, adding and taking away</small></a>
@@ -92,7 +92,7 @@ if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschang
 try {
   const data = await loadKid();
   if (data) {
-    $('title').textContent = `${data.kid.avatar} ${data.kid.name}, which game?`;
+    $('title').textContent = `${data.kid.avatar} Hello ${data.kid.name}! Which world do you want to play?`;
     document.title = `${data.kid.name}'s games`;
     $('toTrain').href = withQuery('/train/');
     $('toRockets').href = withQuery('/rockets/');
