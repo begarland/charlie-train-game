@@ -95,7 +95,8 @@ body { background: #ffe9b8; }
 
 /* magnet crane */
 .scrapyard { display: grid; justify-items: center; gap: calc(var(--u) * .1); }
-.magnet { font-size: calc(var(--u) * .7); line-height: 1; rotate: 180deg; }
+/* Drawn, not an emoji: the emoji points a different way on each kind of device. The poles face down at the scrap. */
+.magnet { width: calc(var(--u) * .78); height: auto; display: block; }
 .scrap { display: flex; gap: calc(var(--u) * .12); flex-wrap: wrap; justify-content: center; max-width: calc(var(--u) * 5.6); }
 .item { font-size: calc(var(--u) * .62); line-height: 1.15; padding: 2px 6px; border-radius: 14px; background: rgba(255, 255, 255, .45); border: 3px solid transparent; }
 .item.on { border-color: var(--ink); background: var(--gold); }

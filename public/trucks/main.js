@@ -267,7 +267,7 @@ function makeMagnet(L) {
   const text = 'Tap everything the magnet can pick up. Then tap lift.';
   const q = { label: `magnet ${steel.map(i => i[0]).join(' ')}`, text, say: text,
     why: `Magnets pull iron and steel, like the ${steel.map(i => i[0]).join(' and the ')}. They do not pull things like the ${other[0][0]}.`,
-    stage: `<div class="scrapyard"><span class="magnet" id="magnet">🧲</span><div class="scrap">${items.map((it, i) =>
+    stage: `<div class="scrapyard"><svg class="magnet" id="magnet" viewBox="0 0 100 104" aria-hidden="true"><path d="M12 98V46a38 38 0 0 1 76 0v52H62V46a12 12 0 0 0-24 0v52z" fill="#e2483d" stroke="#2b2d42" stroke-width="5" stroke-linejoin="round"/><path d="M12 98V76h26v22zM62 98V76h26v22z" fill="#d7dde3" stroke="#2b2d42" stroke-width="5" stroke-linejoin="round"/></svg><div class="scrap">${items.map((it, i) =>
       `<button class="item" data-item="${i}" aria-label="${it[0]}">${it[1]}</button>`).join('')}</div></div>`,
     controls: '<button class="go" data-go="1">Lift ✓</button>',
     solution: [...items.map((it, i) => it[2] ? `[data-item="${i}"]` : null).filter(Boolean), '[data-go]'],
