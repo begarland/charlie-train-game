@@ -19,6 +19,11 @@
     <button id="signOut" class="small">Sign out</button>
   </div>
 
+  <section class="card" id="statsCard" aria-labelledby="statsH" hidden>
+    <div class="top pinned"><h2 id="statsH">Progress</h2><button id="closeStats" class="small" aria-label="Close progress">✕ Close</button></div>
+    <div id="stats" class="stack"></div>
+  </section>
+
   <section class="card" aria-labelledby="kidsH">
     <h2 id="kidsH">Kids</h2>
     <div id="kids" class="stack"><p class="muted">Loading…</p></div>
@@ -32,10 +37,6 @@
     </form>
   </section>
 
-  <section class="card" id="statsCard" aria-labelledby="statsH" hidden>
-    <div class="top"><h2 id="statsH">Progress</h2><button id="closeStats" class="small">Close</button></div>
-    <div id="stats" class="stack"></div>
-  </section>
 
   <section class="card" aria-labelledby="trainsH">
     <h2 id="trainsH">Word trains</h2>

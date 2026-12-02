@@ -75,3 +75,9 @@ select { text-overflow: ellipsis; }
 .settings { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .settings label.check.wide { grid-column: 1 / -1; }
 .kid .tabs button { flex: 1 1 40%; }
+.top.pinned { flex-wrap: nowrap; align-items: flex-start; }
+.top.pinned h2 { min-width: 0; }
+.top.pinned button { flex: none; }
+.game-head { font-size: 20px; padding-top: 10px; border-top: 2px solid var(--line); }
+.game-head:first-child { border-top: 0; padding-top: 0; }
+.tile span { line-height: 1.25; display: block; }

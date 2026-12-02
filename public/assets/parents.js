@@ -100,6 +100,7 @@ function renderKids() {
         <a class="btn small primary" href="/?kid=${encodeURIComponent(k.id)}">Play on this device</a>
         <a class="btn small" href="/?kid=${encodeURIComponent(k.id)}&trial=1">Try it (not saved)</a>
         <button class="small" data-act="ticket">${k.has_ticket ? 'New login link' : 'Get login link'}</button>
+        <button class="small" data-act="stats" data-game="all">📊 View all progress</button>
       </div>
       <div class="settings">${setting(k, 'letterCase')}${setting(k, 'traceLevel')}${setting(k, 'math')}</div>
       ${timeGate(k)}
@@ -226,27 +227,32 @@ document.addEventListener('click', async e => {
 async function showStats(id, game = 'train') {
   const s = await api(`kids/${id}/stats?tz=${encodeURIComponent(tz)}`);
   const secs = ms => ms == null ? '–' : (ms / 1000).toFixed(1) + ' s';
-  $('statsH').textContent = `${s.kid.avatar} ${s.kid.name}: ${{ rockets: '🚀 Math Rockets', ships: '⛵ Puzzle Ships', trucks: '🚚 Physics Trucks' }[game] || '🚂 Word Trains'} progress`;
+  const pct = (right, total) => total ? Math.round(100 * right / total) + '%' : '–';
+  // Two cells: the percentage right first try, then the count behind it.
+  const firstTry = (right, total) => `<td class="num"><b>${pct(right, total)}</b></td><td class="num">${right}</td>`;
+  const NAMES = { train: '🚂 Word Trains', rockets: '🚀 Math Rockets', ships: '⛵ Puzzle Ships', trucks: '🚚 Physics Trucks' };
+  $('statsH').textContent = `${s.kid.avatar} ${s.kid.name}: ${game === 'all' ? 'all progress' : NAMES[game] + ' progress'}`;
   const r = s.rockets;
   const rocketHtml = (!r.answered ? `<p class="muted">No Math Rockets answers yet.</p>` : `
     <div class="tiles">
       <div class="tile"><b>${r.answered}</b><span>Answers</span></div>
-      <div class="tile"><b>${r.first_try} of ${r.answered}</b><span>Right first try</span></div>
+      <div class="tile"><b>${pct(r.first_try, r.answered)}</b><span>Right first try (${r.first_try} of ${r.answered})</span></div>
       <div class="tile"><b>${r.flights}</b><span>Rocket flights</span></div>
       <div class="tile"><b>${esc(r.planet)}</b><span>Furthest planet</span></div>
     </div>
     <div class="scroll"><table>
-      <tr><th>Planet</th><th>Skill</th><th class="num">Answers</th><th class="num">Right first try</th></tr>
-      ${r.planets.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.skill)}</td><td class="num">${p.answered}</td><td class="num">${p.first_try}</td></tr>`).join('')}
-      ${r.games.map(g => `<tr><td>${esc(g.name)}</td><td>Side game</td><td class="num">${g.answered}</td><td class="num">${g.first_try}</td></tr>`).join('')}
+      <tr><th>Planet or game</th><th class="num">Answers</th><th class="num">% right</th><th class="num">First try</th><th>Skill</th></tr>
+      ${r.planets.map(p => `<tr><td>${esc(p.name)}</td><td class="num">${p.answered}</td>${firstTry(p.first_try, p.answered)}<td>${esc(p.skill)}</td></tr>`).join('')}
+      ${r.games.map(g => `<tr><td>${esc(g.name)}</td><td class="num">${g.answered}</td>${firstTry(g.first_try, g.answered)}<td>Side game</td></tr>`).join('')}
     </table></div>`);
   const trainHtml = (!s.totals.words ? `<p class="muted">${esc(s.kid.name)} has not made any words yet.</p>` : `
     <div class="tiles">
       <div class="tile"><b>${s.totals.words}</b><span>Words made</span></div>
+      <div class="tile"><b>${pct(s.totals.first_try, s.totals.words)}</b><span>Right first try (${s.totals.first_try} of ${s.totals.words})</span></div>
       <div class="tile"><b>${s.totals.trains}</b><span>Trains finished</span></div>
       <div class="tile"><b>${s.totals.days}</b><span>Days played</span></div>
       <div class="tile"><b>${when(s.totals.last_played)}</b><span>Last played</span></div>
-      ${s.totals.math_asked ? `<div class="tile"><b>${s.totals.math_first_try} of ${s.totals.math_asked}</b><span>Math right first try</span></div>` : ''}
+      ${s.totals.math_asked ? `<div class="tile"><b>${pct(s.totals.math_first_try, s.totals.math_asked)}</b><span>Bonus right first try (${s.totals.math_first_try} of ${s.totals.math_asked})</span></div>` : ''}
     </div>
     <div class="cols">
       <div><h3>Recent days</h3><div class="scroll"><table>
@@ -258,8 +264,8 @@ async function showStats(id, game = 'train') {
         ${s.words.map(w => `<tr><td>${esc(w.word)}</td><td class="num">${w.times}</td><td class="num">${w.wrong_taps}</td><td class="num">${w.hints}</td></tr>`).join('')}
       </table></div>` : '<p class="muted">None so far. Every car was picked first try.</p>'}</div>
       <div><h3>Games played</h3><div class="scroll"><table>
-        <tr><th>Game</th><th class="num">Words</th></tr>
-        ${s.modes.map(m => `<tr><td>${{ swap: 'Swap a car', build: 'Build it', missing: 'Missing car', math: 'Math questions', depot: 'Train depot', yard: 'Train yard', name: 'My name' }[m.mode] || esc(m.mode)}</td><td class="num">${m.words}</td></tr>`).join('')}
+        <tr><th>Game</th><th class="num">Words</th><th class="num">% right</th><th class="num">First try</th></tr>
+        ${s.modes.map(m => `<tr><td>${{ swap: 'Swap a car', build: 'Build it', missing: 'Missing car', math: 'Math questions', depot: 'Train depot', yard: 'Train yard', name: 'My name' }[m.mode] || esc(m.mode)}</td><td class="num">${m.words}</td>${firstTry(m.first_try, m.words)}</tr>`).join('')}
       </table></div></div>
       <div><h3>Letters traced</h3><div class="scroll"><table>
         <tr><th>Letter</th><th class="num">Times</th><th class="num">Average time</th></tr>
@@ -270,17 +276,19 @@ async function showStats(id, game = 'train') {
   const questHtml = (d, words) => !d.answered ? `<p class="muted">No ${words.title} puzzles solved yet.</p>` : `
     <div class="tiles">
       <div class="tile"><b>${d.answered}</b><span>Puzzles solved</span></div>
-      <div class="tile"><b>${d.first_try} of ${d.answered}</b><span>Right first try</span></div>
+      <div class="tile"><b>${pct(d.first_try, d.answered)}</b><span>Right first try (${d.first_try} of ${d.answered})</span></div>
       <div class="tile"><b>${d.voyages}</b><span>${words.trips}</span></div>
       <div class="tile"><b>${esc(d.level)}</b><span>${words.furthest}</span></div>
     </div>
     <div class="scroll"><table>
-      <tr><th>Game</th><th>${words.level}</th><th class="num">Solved</th><th class="num">Right first try</th>${words.heard ? '<th class="num">Asked to hear it</th>' : ''}</tr>
-      ${d.games.map(g => `<tr><td>${esc(g.name)}</td><td>${esc(g.level)}</td><td class="num">${g.answered}</td><td class="num">${g.first_try}</td>${words.heard ? `<td class="num">${g.heard}</td>` : ''}</tr>`).join('')}
+      <tr><th>Game</th><th class="num">Solved</th><th class="num">% right</th><th class="num">First try</th><th>${words.level}</th>${words.heard ? '<th class="num">Asked to hear it</th>' : ''}</tr>
+      ${d.games.map(g => `<tr><td>${esc(g.name)}</td><td class="num">${g.answered}</td>${firstTry(g.first_try, g.answered)}<td>${esc(g.level)}</td>${words.heard ? `<td class="num">${g.heard}</td>` : ''}</tr>`).join('')}
     </table></div>`;
   const shipHtml = questHtml(s.ships, { title: 'Puzzle Ships', trips: 'Voyages', furthest: 'Furthest sea', level: 'Sea', heard: true });
   const truckHtml = questHtml(s.trucks, { title: 'Physics Trucks', trips: 'Jobs done', furthest: 'Furthest site', level: 'Site' });
-  $('stats').innerHTML = { rockets: rocketHtml, ships: shipHtml, trucks: truckHtml }[game] || trainHtml;
+  const parts = { train: trainHtml, rockets: rocketHtml, ships: shipHtml, trucks: truckHtml };
+  // "View all progress" stacks the four games, each under its own heading.
+  $('stats').innerHTML = game === 'all' ? Object.keys(parts).map(g => `<h3 class="game-head">${NAMES[g]}</h3>${parts[g]}`).join('') : parts[game] || trainHtml;
   $('statsCard').hidden = false;
   $('statsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
