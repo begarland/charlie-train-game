@@ -105,6 +105,14 @@ try {
   const data = await loadKid();
   if (data) {
     $('title').textContent = `${data.kid.avatar} Hello ${data.kid.name}! Which world do you want to play?`;
+    // On their birthday (by this device's calendar), the hub says so.
+    const today = new Date(), b = data.kid.birthday;
+    if (b && b.month === today.getMonth() + 1 && b.day === today.getDate()) {
+      $('title').textContent = `🎂 Happy birthday, ${data.kid.name}! Which world do you want to play?`;
+      import('/shared/core.js').then(m => m.confetti($('hub'), ['🎂', '🎈', '🎉', '⭐', '🎁']));
+      const sing = () => { say(`Happy birthday, ${data.kid.name}!`); removeEventListener('pointerdown', sing); };
+      say(`Happy birthday, ${data.kid.name}!`); addEventListener('pointerdown', sing, { once: true });   // browsers may hold speech until the first tap
+    }
     document.title = `${data.kid.name}'s games`;
     $('toTrain').href = withQuery('/train/');
     $('toRockets').href = withQuery('/rockets/');

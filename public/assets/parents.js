@@ -128,6 +128,26 @@ function renderStart() {
 }
 $('hideStart').onclick = () => { try { localStorage.setItem('wt.start.hide', '1'); } catch {} $('startCard').hidden = true; };
 
+// Birthday: optional. Month and day give a happy-birthday in the games; the year (also optional) gives an age.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function birthdayNote(k) {
+  if (k.birthday_in == null) return '';
+  if (k.birthday_in === 0) return ` <b>🎂 Happy birthday${k.age != null ? `: ${k.age} today` : ''}!</b>`;
+  return k.birthday_in <= 14 ? ` 🎂 Birthday in ${k.birthday_in} day${k.birthday_in === 1 ? '' : 's'}.` : '';
+}
+function birthdayEditor(k) {
+  const year = new Date().getFullYear();
+  return `<details class="unlocks bday"><summary>Birthday (optional)${k.birth_month ? `: ${MONTHS[k.birth_month - 1]} ${k.birth_day}${k.age != null ? `, age ${k.age}` : ''}` : ''}</summary>
+    <p class="muted">Only used to say happy birthday in the games and, with the year, to show ${esc(k.name)}'s age next to their progress. Leave it empty if you would rather not say.</p>
+    <div class="settings">
+      <label>Month <select data-bday="month"><option value="">–</option>${MONTHS.map((m, i) => `<option value="${i + 1}"${k.birth_month === i + 1 ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
+      <label>Day <select data-bday="day"><option value="">–</option>${Array.from({ length: 31 }, (_, i) => `<option${k.birth_day === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label>
+      <label>Year (optional) <select data-bday="year"><option value="">–</option>${Array.from({ length: 13 }, (_, i) => `<option${k.birth_year === year - i ? ' selected' : ''}>${year - i}</option>`).join('')}</select></label>
+    </div>
+    <div class="row"><button class="small primary" data-act="bday">Save birthday</button><button class="small" data-act="bday-clear">Remove</button><span class="msg"></span></div>
+  </details>`;
+}
+
 // Today in a sentence or two: how long, how much, how well, what got better and what was earned.
 function todayNote(k) {
   const t = k.today, min = Math.round((k.played_sec || 0) / 60);
@@ -150,7 +170,7 @@ function renderKids() {
         <span class="avatar">${esc(k.avatar)}</span>
         <div class="grow"><div class="who">${esc(k.name)}</div>
           <div class="muted">Last played ${when(k.last_played)}</div>
-          <div class="today">${todayNote(k)}</div></div>
+          <div class="today">${todayNote(k)}${birthdayNote(k)}</div></div>
       </div>
       <div class="row">
         <a class="btn small primary" href="/?kid=${encodeURIComponent(k.id)}">Play on this device</a>
@@ -160,6 +180,7 @@ function renderKids() {
       </div>
       <div class="settings">${setting(k, 'letterCase')}${setting(k, 'traceLevel')}${setting(k, 'math')}</div>
       ${timeGate(k)}
+      ${birthdayEditor(k)}
       <div class="slot"></div>
 
       <div class="tabs" role="tablist" aria-label="Game">
@@ -228,6 +249,13 @@ $('kids').addEventListener('click', async e => {
   const kid = state.kids.find(k => k.id === id);
   if (act === 'stats') return showStats(id, e.target.dataset.game);
   if (act === 'moretime') { await post(`kids/${id}/time`, { day: state.day, minutes: 10 }); return load(); }
+  if (act === 'bday' || act === 'bday-clear') {
+    const ed = e.target.closest('.bday'), msg = ed.querySelector('.msg'), pick = f => ed.querySelector(`[data-bday=${f}]`).value;
+    const birthday = act === 'bday-clear' ? null : { month: Number(pick('month')), day: Number(pick('day')), year: pick('year') ? Number(pick('year')) : null };
+    try { await api('kids/' + id, { method: 'PATCH', body: { birthday } }); await load(); }
+    catch (err) { msg.className = 'msg'; msg.textContent = err.message; }
+    return;
+  }
   if (act === 'tiers' || act === 'tiers-default') {
     const editor = e.target.closest('.unlocks'), field = editor.dataset.field;
     const msg = editor.querySelector('.msg');
@@ -352,7 +380,14 @@ async function showStats(id, game = 'train') {
   const truckHtml = questHtml(s.trucks, { title: 'Physics Trucks', trips: 'Jobs done', furthest: 'Furthest site', level: 'Site' });
   const parts = { train: trainHtml, rockets: rocketHtml, ships: shipHtml, trucks: truckHtml };
   // "View all progress" stacks the four games, each under its own heading.
-  $('stats').innerHTML = `<h3 class="game-head">📈 Trends</h3><div id="trends" class="stack"></div>` +
+  // An approximate school-grade guide: bragging rights, with its limits spelled out.
+  const L = s.level, lvl = (title, g) => `<div class="tile"><b class="grade">${g ? esc(g.name) : '–'}</b><span>${title}</span>
+    <span class="delta">${g ? `From ${esc(g.because)}` : `Shows after ${L.need} right first try at one level`}</span>
+    ${g && L.usualGrade != null && g.grade > L.usualGrade ? `<span class="delta up">▲ Ahead of most ${L.age}-year-olds</span>` : ''}</div>`;
+  const levelHtml = `<h3 class="game-head">🎓 About what grade level?</h3>
+    <div class="tiles">${lvl('Math', L.math)}${lvl('Reading', L.reading)}${L.age != null ? `<div class="tile"><b>${L.age}</b><span>Years old</span><span class="delta">Most ${L.age}-year-olds are in ${esc(L.usual)}</span></div>` : ''}</div>
+    <p class="muted">A rough guide in US school grades, not a test. It takes the hardest level ${esc(s.kid.name)} has done well here (${L.need} or more right first try) and matches it to the grade where that skill is usually taught.</p>`;
+  $('stats').innerHTML = levelHtml + `<h3 class="game-head">📈 Trends</h3><div id="trends" class="stack"></div>` +
     (game === 'all' ? Object.keys(parts).map(g => `<h3 class="game-head">${NAMES[g]}</h3>${parts[g]}`).join('') : `<h3 class="game-head">Totals</h3>` + (parts[game] || trainHtml));
   $('statsCard').hidden = false;
   renderTrends($('trends'), s, game);

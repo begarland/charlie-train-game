@@ -154,3 +154,4 @@ fieldset.games input { width: auto; }
 .steps .tick { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--gold); font-weight: 700; }
 .steps li.done .tick { background: none; }
 .steps p { margin-top: 2px; }
+.tile b.grade { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }

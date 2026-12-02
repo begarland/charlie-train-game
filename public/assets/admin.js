@@ -161,6 +161,14 @@ function draw(d) {
       <td class="num">${ago(r.last_signin)}</td><td class="num">${r.logins}</td><td class="num">${r.kids}</td><td class="num">${r.kids_played ? ago(r.kids_played) : 'never'}</td>
       <td class="num">${r.trains}</td><td>${r.weekly_email ? 'on' : 'off'}</td></tr>`).join('')}</table>`;
 
+  // ---- grade levels and ages ----
+  const G = d.gradeLevels, known = Object.values(G.ages).reduce((n, v) => n + v, 0);
+  $('levelTiles').innerHTML = tile(G.kids, 'Kids') + tile(`${G.withBirthday} of ${G.kids}`, 'Birthday given') + tile(`${known} of ${G.kids}`, 'Birth year given');
+  const gradeRows = by => G.order.map(name => ({ label: name, value: by[name] || 0, note: `${pct(by[name] || 0, G.kids)}%`, color: name === 'Not enough yet' ? '#b8bcc8' : undefined }));
+  C.bars($('cMathGrade'), { title: 'Math: about what grade', max: G.kids, rows: gradeRows(G.math) });
+  C.bars($('cReadGrade'), { title: 'Reading: about what grade', max: G.kids, rows: gradeRows(G.reading) });
+  C.bars($('cAges'), { title: 'Ages', sub: 'Kids with a birth year.', rows: Object.entries(G.ages).sort((x, y) => x[0] - y[0]).map(([age, n]) => ({ label: `${age} years`, value: n })), empty: 'No parent has given a birth year yet.' });
+
   // ---- devices and versions ----
   const D = d.devices, dt = D.totals, share = n => `${pct(n, dt.devices)}%`;
   $('devTiles').innerHTML = tile(dt.devices, `Devices, last ${span}`) + tile(dt.today, 'Devices today') + tile(dt.kid, 'Kid devices (login link)') + tile(dt.parent, 'Parent devices') +
