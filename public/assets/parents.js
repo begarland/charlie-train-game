@@ -138,7 +138,7 @@ function birthdayNote(k) {
 function birthdayEditor(k) {
   const year = new Date().getFullYear();
   return `<details class="unlocks bday"><summary>Birthday (optional)${k.birth_month ? `: ${MONTHS[k.birth_month - 1]} ${k.birth_day}${k.age != null ? `, age ${k.age}` : ''}` : ''}</summary>
-    <p class="muted">Only used to say happy birthday in the games and, with the year, to show ${esc(k.name)}'s age next to their progress. Leave it empty if you would rather not say.</p>
+    <p class="muted">Only used to say happy birthday in the games and, with the year, to show ${esc(k.name)}'s age next to their progress. Leave it empty if you would rather not say. <a href="/privacy.html">How we handle it</a>.</p>
     <div class="settings">
       <label>Month <select data-bday="month"><option value="">–</option>${MONTHS.map((m, i) => `<option value="${i + 1}"${k.birth_month === i + 1 ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
       <label>Day <select data-bday="day"><option value="">–</option>${Array.from({ length: 31 }, (_, i) => `<option${k.birth_day === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select></label>
