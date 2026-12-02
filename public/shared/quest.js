@@ -11,6 +11,7 @@
 import { $, wait, pick, wiggle, confetti, lockGestures } from './core.js';
 import { audio, sfx, say, hush, useCloudVoice } from './audio.js';
 import { loadKid, createReporter, withQuery } from './session.js';
+import { maybeBonus, cancelBonus, bonusWaiting } from './bonus.js';
 
 let cfg = null;
 const G = { kid: null, trial: false };
@@ -136,7 +137,18 @@ async function playGame(kind, at = reached(kind)) {
     await say(why ? `That's right! ${why}` : pick(cfg.cheers));
     await wait(why ? 900 : 500);
     if (!alive(my)) return;
-    if (landed) { await arrive(my, saved); if (!alive(my)) return; }
+    if (landed) { await arrive(my, saved); if (!alive(my)) return; continue; }
+    // Every few puzzles, a quick bonus question of a different kind.
+    const bonus = cfg.bonus && await maybeBonus({ setting: G.kid.math, ...cfg.bonus, level, lower: G.kid.letterCase === 'lower',
+      stage, controls: $('controls'), setText: setNote, alive: () => alive(my) });
+    if (!alive(my)) return;
+    if (bonus) {
+      if (!G.trial) reporter.send({ kid: G.kid.id, game: cfg.id, activity: 'bonus', level, from: bonus.label, wrongTaps: bonus.wrong });
+      setNote(bonus.why);
+      await say(`That's right! ${bonus.why}`);
+      await wait(700);
+      if (!alive(my)) return;
+    }
   }
 }
 // The trip is done: celebrate, count it, and move up a level if that opened one.
@@ -175,6 +187,7 @@ function goHome() {
   run++;
   if (pending) pending.resolve(null);
   playing = false; solution = [];
+  cancelBonus();
   hush();
   stage.textContent = ''; $('controls').textContent = '';
   $('home').hidden = true;
@@ -197,7 +210,7 @@ export async function startQuest(config) {
   lockGestures();
   // Lets an automated check see what the game is waiting for and how to solve the puzzle on screen.
   window['__' + cfg.id] = {
-    get state() { return { playing, game, level, sea: level, trip, reached: game ? reached(game) : progress.level, levels: progress.levels, voyages: progress.voyages, waiting: pending?.selector || null, solution, note: noteText, heard }; },
+    get state() { return { playing, game, level, sea: level, trip, reached: game ? reached(game) : progress.level, levels: progress.levels, voyages: progress.voyages, waiting: pending?.selector || null, bonus: bonusWaiting(), solution, note: noteText, heard }; },
   };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 

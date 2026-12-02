@@ -307,4 +307,7 @@ startQuest({
   homeArt: () => '🚚🏗️',
   tally: n => `🏢 ${n} job${n === 1 ? '' : 's'} done`,
   offline: 'The trucks cannot reach the site. Check the internet, then reload.',
+  // Physics here, so the bonus rounds mix in sums and words.
+  bonus: { kinds: ['count', 'add', 'more', 'first', 'letters', 'match', 'rhyme'],
+    theme: [['truck', '🚚'], ['crane', '🏗️'], ['brick', '🧱'], ['bolt', '🔩'], ['rock', '🪨'], ['cone', '🚧']] },
 });

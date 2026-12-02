@@ -90,3 +90,14 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 
 .confetti { position: absolute; top: -8%; z-index: 4; font-size: calc(var(--u) * .3); pointer-events: none; animation: fall 2.2s ease-in forwards; }
 @keyframes fall { to { translate: 0 120vh; rotate: 540deg; } }
+
+/* Bonus rounds (shared by Math Rockets, Puzzle Ships and Physics Trucks) */
+.bonus-dice, .bonus-choice { color: #2b2d42; background: #fffaf0; border: 4px solid #2b2d42; border-radius: 18px; box-shadow: 0 5px 0 #2b2d42;
+  font-size: min(calc(var(--u) * .42), 9vh); min-width: calc(var(--u) * .8); height: min(calc(var(--u) * .66), 14vh); padding: 0 calc(var(--u) * .18); }
+.bonus-dice { background: #ffc94a; font-size: min(calc(var(--u) * .5), 11vh); animation: hop 1s ease-in-out infinite; }
+.bonus-dice.rolling { animation: spin .35s linear infinite; }
+.bonus-choice.wiggle { animation: wiggle .4s; }
+.bonus-choice.right { box-shadow: 0 0 0 6px #ffc94a; }
+.bonus-stage { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * .16); flex-wrap: wrap; }
+.bonus-pics { font-size: min(calc(var(--u) * .5), 10vh); line-height: 1.15; max-width: calc(var(--u) * 3.2); text-align: center; letter-spacing: .05em; }
+.bonus-op { font-size: calc(var(--u) * .5); }

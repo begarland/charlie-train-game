@@ -295,4 +295,7 @@ startQuest({
   homeArt: () => shipSvg({ hull: 'red', sails: 2, flag: 'yellow' }),
   tally: n => `🏝️ ${n} voyage${n === 1 ? '' : 's'}`,
   offline: 'The ship cannot reach the harbor. Check the internet, then reload.',
+  // Reading and logic here, so the bonus rounds are quick sums.
+  bonus: { kinds: ['count', 'add', 'takeaway', 'next', 'more'],
+    theme: [['anchor', '⚓'], ['fish', '🐟'], ['boat', '⛵'], ['shell', '🐚'], ['crab', '🦀'], ['whale', '🐳']] },
 });

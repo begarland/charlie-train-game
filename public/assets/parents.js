@@ -21,7 +21,7 @@ const SETTINGS = [
   ['letterCase', 'letter_case', 'Letters', { upper: 'CAPITALS', lower: 'small letters', both: 'a mix of both' }],
   ['speak', 'speak', 'Voice says', { names: 'letter names', sounds: 'letter sounds', both: 'names and sounds' }],
   ['traceLevel', 'trace_level', 'Tracing', { easy: 'easy', medium: 'medium', strict: 'strict', auto: 'auto: gets stricter' }],
-  ['math', 'math', 'Math breaks', { off: 'off', some: 'every 3rd word', lots: 'every 2nd word' }],
+  ['math', 'math', 'Bonus rounds (all games)', { off: 'off', some: 'every 3rd question', lots: 'every 2nd question' }],
   ['hints', 'hints', 'Hints', { adaptive: 'slow if overused', quick: 'always quick' }],
 ];
 
@@ -81,7 +81,7 @@ function renderKids() {
         <a class="btn small" href="/?kid=${encodeURIComponent(k.id)}&trial=1">Try it (not saved)</a>
         <button class="small" data-act="ticket">${k.has_ticket ? 'New login link' : 'Get login link'}</button>
       </div>
-      <div class="settings">${setting(k, 'letterCase')}${setting(k, 'traceLevel')}</div>
+      <div class="settings">${setting(k, 'letterCase')}${setting(k, 'traceLevel')}${setting(k, 'math')}</div>
       <div class="slot"></div>
 
       <div class="tabs" role="tablist" aria-label="Game">
@@ -93,7 +93,7 @@ function renderKids() {
       <div class="panel" data-panel="train"${tab === 'train' ? '' : ' hidden'}>
         <div class="row"><span class="grow muted">${k.words} words made · ${k.stars} trains finished</span>
           <button class="primary small" data-act="stats" data-game="train">See progress</button></div>
-        <div class="settings">${setting(k, 'speak')}${setting(k, 'math')}${setting(k, 'hints')}
+        <div class="settings">${setting(k, 'speak')}${setting(k, 'hints')}
           <label class="check"><input type="checkbox" data-setting="smartPractice"${k.smart_practice ? ' checked' : ''}> Bring back tricky trains</label>
           <label class="check"><input type="checkbox" data-setting="explainTrain"${k.explain_train ? ' checked' : ''}> Explain bonus-round answers</label></div>
         ${unlockEditor(k, 'unlockTiers', 'Engine unlocks', state.engines, k.unlock_tiers || state.defaultTiers, 'Word Trains words')}

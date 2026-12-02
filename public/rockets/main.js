@@ -5,6 +5,7 @@ import { $, wait, shuffle, pick, rand, wiggle, confetti, lockGestures } from '/s
 import { audio, sfx, say, hush, useCloudVoice } from '/shared/audio.js';
 import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
+import { maybeBonus, cancelBonus, bonusWaiting } from '/shared/bonus.js';
 
 const FUEL_TO_LAUNCH = 5;
 const SPELL_EVERY = 4;          // every 4th turn an alien beams down a word to trace instead
@@ -677,8 +678,23 @@ async function playGame(kind) {
         if (!alive(my)) return;
       } else renderShopTabs();
     }
-    if (fuel >= FUEL_TO_LAUNCH) { await launch(my, null); if (!alive(my)) return; $('planetName').textContent = GAMES[kind].name; }
+    if (fuel >= FUEL_TO_LAUNCH) { await launch(my, null); if (!alive(my)) return; $('planetName').textContent = GAMES[kind].name; continue; }
+    await bonusRound(my);
+    if (!alive(my)) return;
   }
+}
+// Math here, so the bonus rounds are about letters and words. (The planet trip has its own: the alien words.)
+const BONUS_THEME = [['rocket', '🚀'], ['moon', '🌙'], ['star', '⭐'], ['sun', '☀️'], ['alien', '👽'], ['planet', '🪐']];
+async function bonusRound(my) {
+  const bonus = await maybeBonus({ setting: G.kid.math, kinds: ['first', 'match', 'letters', 'rhyme'], theme: BONUS_THEME,
+    lower: G.kid.letterCase === 'lower', stage: $('stage'), controls: $('choices'), setText: text => { $('ask').textContent = text; askText = text; },
+    alive: () => alive(my) });
+  if (!bonus || !alive(my)) return;
+  $('choices').hidden = true;
+  if (!G.trial) { answered(); reporter.send({ kid: G.kid.id, game: 'rockets', planet, activity: 'bonus', mode: 'bonus', from: bonus.label, to: bonus.answer, wrongTaps: bonus.wrong }); }
+  $('ask').textContent = bonus.why;
+  await say(`That's right! ${bonus.why}`);
+  await wait(700);
 }
 async function launch(my, saved) {
   $('stage').textContent = '';
@@ -713,6 +729,7 @@ function goHome() {
   run++;
   if (pending) pending.resolve(null);
   playing = false;
+  cancelBonus();
   tracer.close(); hush();
   $('choices').hidden = $('home').hidden = $('levelTabs').hidden = true;
   $('stage').textContent = '';
@@ -802,5 +819,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // Lets an automated check see what the game is waiting for.
 window.__rockets = {
   get trace() { return tracer.state; },
-  get state() { return { playing, planet, fuel, level: rockets.level, shopLevel, shopReached: rockets.shopLevel, shopDone: rockets.shopDone, flights: rockets.flights, answers: rockets.answers, ship: ship.id, waiting: pending?.what || null, expect: pending?.expect, tracing: !!tracer.state }; },
+  get state() { return { playing, planet, fuel, level: rockets.level, shopLevel, shopReached: rockets.shopLevel, shopDone: rockets.shopDone, flights: rockets.flights, answers: rockets.answers, ship: ship.id, waiting: pending?.what || null, bonus: bonusWaiting(), expect: pending?.expect, tracing: !!tracer.state }; },
 };
