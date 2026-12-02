@@ -329,6 +329,10 @@ function renderShop(s) {
     In Shopify, send <b>Order payment</b> and <b>Order cancellation</b> webhooks (JSON) to <code>${esc(s.webhookUrl)}</code>`;
   if (document.activeElement?.form !== $('shopForm')) { $('shopForm').offers.value = s.offers; $('shopForm').manageUrl.value = s.manageUrl; }
   if (s.unmatched.length) $('shopBox').open = true;
+  const at = iso => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  $('shopHooks').innerHTML = `<h3>Messages from the shop</h3>` + (!s.hooks.length ? '<p class="muted">None yet. Each paid or cancelled order should show up here within a few seconds.</p>' : `<table>
+    <tr><th>When</th><th>About</th><th>Order</th><th>What happened</th></tr>
+    ${s.hooks.map(h => `<tr><td>${at(h.at)}</td><td>${esc(h.topic || '–')}</td><td>${esc(h.order_name || '–')}</td><td style="white-space:normal">${h.signed ? '✅' : '❌'} ${esc(h.outcome)}</td></tr>`).join('')}</table>`);
   const opts = s.families.map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
   $('unmatched').innerHTML = !s.unmatched.length ? '' : `<h3>⚠️ Payments with no family</h3>
     <p class="muted">Nobody could be matched to these orders. Each got a one-use code that unlocks every game (emailed to the buyer if email is on).
