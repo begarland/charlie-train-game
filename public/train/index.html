@@ -103,14 +103,15 @@
     </div>
   </div>
 
-  <div id="abc" class="sheet" hidden>
-    <div class="board">
-      <div class="hd"><span>Tap a letter</span><button class="chip" data-close="abc" aria-label="Close">✕</button></div>
+  <div id="abc" hidden>
+    <div class="abc-top">
+      <button class="chip" data-close="abc" aria-label="Back to Word Trains">🏠</button><span>Letters</span>
       <div id="abcTabs" role="group" aria-label="What to hear">
         <button data-abc="names">Names</button><button data-abc="sounds">Sounds</button><button data-abc="both">Both</button>
       </div>
-      <div id="abcGrid"></div>
     </div>
+    <div id="abcGrid"></div>
+    <div id="abcShow" aria-live="polite"></div>
   </div>
 
   <div id="railway" class="sheet" hidden>

@@ -872,16 +872,34 @@ function openAbc() {
     grid.append(b);
   }
   document.querySelectorAll('[data-abc]').forEach(t => t.setAttribute('aria-pressed', t.dataset.abc === abcHow));
+  if ($('abc').hidden) $('abcShow').innerHTML = '<p class="hint">Tap a letter</p>';
   $('abc').hidden = false;
 }
 $('openAbc').addEventListener('click', () => { audio(); abcHow = G.kid.speak; openAbc(); });
-$('abcGrid').addEventListener('click', e => {
+// A word for each letter, shown beside it and said after it. X is the odd one: its sound comes at the end of "fox".
+const ABC_WORDS = { A: ['🍎', 'apple'], B: ['⚽', 'ball'], C: ['🐱', 'cat'], D: ['🐕', 'dog'], E: ['🥚', 'egg'], F: ['🐟', 'fish'], G: ['🐐', 'goat'],
+  H: ['🎩', 'hat'], I: ['🦎', 'iguana'], J: ['✈️', 'jet'], K: ['🪁', 'kite'], L: ['🦁', 'lion'], M: ['🌙', 'moon'], N: ['🥜', 'nut'], O: ['🐙', 'octopus'],
+  P: ['🐷', 'pig'], Q: ['👑', 'queen'], R: ['🌧️', 'rain'], S: ['☀️', 'sun'], T: ['🚂', 'train'], U: ['☂️', 'umbrella'], V: ['🚐', 'van'], W: ['🕸️', 'web'],
+  X: ['🦊', 'fox'], Y: ['🪀', 'yo-yo'], Z: ['🦓', 'zebra'], SH: ['🚢', 'ship'], CH: ['🧀', 'cheese'], TH: ['👍', 'thumb'] };
+let abcTurn = 0;
+function showLetter(label) {
+  const [pic, w] = ABC_WORDS[label], low = label.toLowerCase(), at = w.indexOf(low);
+  const pair = label.length === 1 ? `${label}${low}` : `${label} ${low}`;
+  $('abcShow').innerHTML = `<b>${pair}</b><button id="abcWord" data-word="${w}" aria-label="Hear ${w}"><span class="pic">${pic}</span><span class="w">${w.slice(0, at)}<mark>${w.slice(at, at + low.length)}</mark>${w.slice(at + low.length)}</span></button>`;
+}
+$('abcGrid').addEventListener('click', async e => {
   const b = e.target.closest('.choice'); if (!b) return;
   audio();
   $('abcGrid').querySelector('.on')?.classList.remove('on');
   b.classList.add('on');
-  speakCar(b.dataset.label, abcHow);
+  const label = b.dataset.label, turn = ++abcTurn;
+  showLetter(label);
+  // The letter first, then its word, unless another letter was tapped meanwhile.
+  await speakCar(label, abcHow);
+  if (abcHow === 'names' || label.length > 2) await wait(900);
+  if (turn === abcTurn && !$('abc').hidden) say(ABC_WORDS[label][1]);
 });
+$('abcShow').addEventListener('click', e => { const w = e.target.closest('#abcWord'); if (w) { audio(); abcTurn++; say(w.dataset.word); } });
 document.querySelectorAll('[data-abc]').forEach(t => t.addEventListener('click', () => { abcHow = t.dataset.abc; openAbc(); }));
 // "All aboard!" picks one of the word games at random (not the free-play yard).
 $('go').addEventListener('click', () => { audio(); say(' '); const main = freeOf(['swap', 'build', 'missing', 'depot']); PLAY[pick(main.length ? main : freeOf(['yard', 'name']))]();  });
