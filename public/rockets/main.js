@@ -1,7 +1,7 @@
 // Math Rockets. Every right answer adds a cell of fuel; five cells and the rocket blasts off.
 // Each planet is one skill. The questions (what is asked) are kept apart from the scene (how it is drawn):
 // a question is a plain object { mode, label, ask, say, answer, choices, stage }.
-import { $, wait, shuffle, pick, rand, wiggle, confetti, lockGestures } from '/shared/core.js';
+import { $, wait, shuffle, pick, rand, sentence, wiggle, confetti, lockGestures } from '/shared/core.js';
 import { audio, sfx, say, hush, useCloudVoice } from '/shared/audio.js';
 import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
@@ -456,7 +456,7 @@ function openShips() {
 // ---------- scene ----------
 function setAsk(html, speak) {
   const el = $('ask');
-  el.innerHTML = html;
+  el.innerHTML = sentence(html);
   el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   askText = speak;
   say(speak);
@@ -538,7 +538,7 @@ async function askQuestion(my, q) {
   sfx.win();
   // Let the whole sentence finish ("Thank you for seven space coins!") before the next question starts talking.
   const why = G.kid.explainRockets !== false && explain(q);
-  if (why) $('ask').innerHTML = why;   // keep the reason on the sign while it is read out
+  if (why) $('ask').innerHTML = sentence(why);   // keep the reason on the sign while it is read out
   const cheered = say(why ? `That's right! ${why}` : q.cheer || `Yes! ${NUMBER_WORDS[q.answer] || q.answer}`);
   if (q.after) await q.after();
   await cheered;
@@ -735,7 +735,7 @@ async function bonusRound(my) {
   if (!bonus || !alive(my)) return;
   $('choices').hidden = true;
   if (!G.trial) { answered(); reporter.send({ kid: G.kid.id, game: 'rockets', planet, activity: 'bonus', mode: 'bonus', from: bonus.label, to: bonus.answer, wrongTaps: bonus.wrong }); }
-  $('ask').textContent = bonus.why;
+  $('ask').textContent = sentence(bonus.why);
   await say(`That's right! ${bonus.why}`);
   await wait(700);
 }

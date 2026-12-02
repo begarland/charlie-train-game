@@ -8,7 +8,7 @@
 //   why       optional reason, said after a right answer when explanations are on.
 //   run(my)   plays the puzzle; resolves with the number of wrong tries, or null if play stopped.
 //   solution  the things to tap, in order, to solve it (used by the automated checks).
-import { $, wait, pick, wiggle, confetti, lockGestures } from './core.js';
+import { $, wait, pick, sentence, wiggle, confetti, lockGestures } from './core.js';
 import { audio, sfx, say, hush, useCloudVoice } from './audio.js';
 import { loadKid, createReporter, withQuery } from './session.js';
 import { maybeBonus, cancelBonus, bonusWaiting } from './bonus.js';
@@ -76,6 +76,7 @@ export function predictPuzzle(q, answer, { show, reset }) {
 
 export function setNote(text) {
   const note = $('note');
+  text = sentence(text);
   note.textContent = text;
   note.classList.toggle('long', text.length > 46);
   note.classList.remove('pop'); void note.offsetWidth; note.classList.add('pop');

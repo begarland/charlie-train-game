@@ -4,7 +4,7 @@
 //   missing - choose and trace the missing car
 //   yard    - free play: trace any letter onto any car
 //   depot   - a yard full of word trains: listen, then find the right one
-import { $, wait, shuffle, pick, store, wiggle, confetti as throwConfetti, lockGestures } from '/shared/core.js';
+import { $, wait, shuffle, pick, sentence, store, wiggle, confetti as throwConfetti, lockGestures } from '/shared/core.js';
 import { audio, sfx, say, hush, useCloudVoice, playSound } from '/shared/audio.js';
 import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
@@ -312,6 +312,7 @@ function numberChoices(answer) {
 function setQuestion(pic, text) {
   signEl.querySelector('.pic').textContent = pic;
   const word = signEl.querySelector('.word');
+  text = sentence(text);
   word.textContent = text;
   word.className = 'word question';
   signEl.classList.remove('done', 'pop'); void signEl.offsetWidth; signEl.classList.add('pop');

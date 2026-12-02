@@ -1,7 +1,7 @@
 // Bonus rounds for Math Rockets, Puzzle Ships and Physics Trucks: every few questions the player rolls a dice
 // and gets one quick question of a DIFFERENT kind from the game they are in (words in a math game, sums in a
 // reading game), so skills get mixed. Each world passes its own pictures and words, and which kinds it wants.
-import { wait, shuffle, pick, rand, wiggle } from './core.js';
+import { wait, shuffle, pick, rand, wiggle, sentence } from './core.js';
 import { sfx, say } from './audio.js';
 
 // How many turns between bonus rounds: the parent's choice, 2 to 5 (older saved copies may still say 'some' or 'lots').
@@ -102,7 +102,7 @@ export async function maybeBonus({ setting, kinds, theme, level = 0, lower = fal
   const q = KINDS[pick(kinds)]({ theme, level: Math.max(0, Math.min(3, level)), show });
   stage.innerHTML = q.stage ? `<div class="bonus-stage">${q.stage}</div>` : '';
   controls.innerHTML = q.choices.map(c => `<button class="bonus-choice" data-bonus="${c}">${c}</button>`).join('');
-  setText(q.ask);
+  setText(sentence(q.ask));
   say(q.say);
   let wrong = 0;
   expecting = q.answer;
@@ -115,7 +115,7 @@ export async function maybeBonus({ setting, kinds, theme, level = 0, lower = fal
   }
   controls.innerHTML = '';
   sfx.win();
-  return { label: q.label, answer: q.answer, wrong, why: q.why };
+  return { label: q.label, answer: q.answer, wrong, why: q.why && sentence(q.why) };
 }
 
 // For the automated checks: what the bonus round on screen is waiting for ('dice', the right answer, or null).
