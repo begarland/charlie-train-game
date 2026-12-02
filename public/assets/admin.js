@@ -272,7 +272,8 @@ async function loadCodes() {
         </div>
         <input readonly value="${esc(linkFor(c.code))}" aria-label="Sign-up link for ${esc(c.label)}" onfocus="this.select()">
         <div class="row">${navigator.share ? '<button class="small primary" data-do="share">📤 Share</button>' : ''}<button class="small" data-do="copy">Copy link</button><button class="small" data-do="png">Save QR picture</button>
-          <button class="small ${c.active ? 'danger' : ''}" data-do="toggle">${c.active ? 'Pause' : 'Switch back on'}</button></div>
+          <button class="small ${c.active ? 'danger' : ''}" data-do="toggle">${c.active ? 'Pause' : 'Switch back on'}</button>
+          <button class="small danger" data-do="delete">Delete</button></div>
         <details class="edit-access"><summary>How the link looks in a text message</summary>
           <div class="preview"><img src="/icons/share.png" alt="" loading="lazy"><b>${esc(c.share_title || shareDefault.title)}</b><span>${esc(c.share_text || shareDefault.text)}</span><small>${esc(location.host)}</small></div>
           <p class="muted">Messages, WhatsApp and most apps show the link like this. Phones keep a copy, so a change here can take a while to show for a link someone has already seen.</p>
@@ -310,6 +311,11 @@ $('codes').addEventListener('click', async e => {
     const box = e.target.closest('details'), msg = box.querySelector('.msg'), access = box.querySelector('[data-field=access]').value;
     try { await api('admin/codes/' + c.code, { method: 'PATCH', body: { access, ...(access === 'limited' ? { freeGames: pickedGames(box) } : {}) } }); await loadCodes(); }
     catch (err) { msg.textContent = err.message; }
+    return;
+  }
+  if (act === 'delete') {
+    if (!confirm(`Delete the code "${c.label}" for good? Its link and QR stop working, including any you have already printed or shared.`)) return;
+    try { await api('admin/codes/' + c.code, { method: 'DELETE' }); loadCodes(); } catch (err) { alert(err.message); }
     return;
   }
   if (act === 'toggle') { await api('admin/codes/' + c.code, { method: 'PATCH', body: { active: !c.active } }); loadCodes(); }

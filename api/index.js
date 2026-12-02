@@ -51,6 +51,7 @@ const ROUTES = [
   ['GET', 'admin/codes', admin.codes],
   ['POST', 'admin/codes', admin.addCode],
   ['PATCH', 'admin/codes/:code', admin.updateCode],
+  ['DELETE', 'admin/codes/:code', admin.removeCode],
   ['PATCH', 'admin/families/:id', admin.setFamilyPlan],
   ['DELETE', 'admin/families/:id', admin.removeFamily],
   ['POST', 'admin/upgrade', admin.setUpgrade],
