@@ -365,7 +365,8 @@ function numberBuilder() {
 // Fuel stacks: multiplication and division as equal groups. "We need 15 fuel rods": load stacks that are all the same size
 // until they make the number. Five stacks of 3 and three stacks of 5 are both right.
 function fuelStacks() {
-  const L = rockets.level;
+  // Normally his planet decides how hard this is; a parent can hold it at hands-on, mixed, or sums.
+  const L = { hands: 0, mixed: 4, sums: 8 }[G.kid.stacksStyle] ?? rockets.level;
   const pool = L <= 2 ? [2, 5, 10] : L <= 5 ? [2, 3, 4, 5, 10] : [2, 3, 4, 5, 6, 7, 8, 9, 10];
   const most = L <= 2 ? 5 : L <= 5 ? 6 : 10;
   const size = pick(pool), groups = rand(2, most), target = size * groups;

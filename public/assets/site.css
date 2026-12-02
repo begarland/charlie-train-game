@@ -146,3 +146,11 @@ fieldset.games input { width: auto; }
 .unlocks > .row { margin-top: 18px; gap: 10px 12px; }
 .unlocks > form { margin-top: 10px; }
 .kid .today { font-size: 15px; margin-top: 4px; line-height: 1.35; }
+/* Getting started checklist on the family page. */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; background: #fff; }
+.steps li.next { border-color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.steps li.done { opacity: .7; }
+.steps .tick { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--gold); font-weight: 700; }
+.steps li.done .tick { background: none; }
+.steps p { margin-top: 2px; }

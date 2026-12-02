@@ -60,6 +60,7 @@ async function load() {
   }
   $('weekly').checked = me.weekly_email;
   $('emailNote').hidden = state.emailEnabled;
+  renderStart();
   renderKids(); renderTrains(); renderParents(); renderAvatars();
 }
 
@@ -108,6 +109,24 @@ const pickList = (k, field, column, label, options, cls = '') => `<label class="
     `<option value="${v}"${String(k[column]) === v ? ' selected' : ''}>${text}</option>`).join('')}</select></label>`;
 const setting = (k, field) => pickList(k, ...SETTINGS.find(s => s[0] === field));
 const openTab = {};   // which game's tab is showing for each kid, kept across re-renders
+
+// A short checklist for a brand-new family. It ticks itself off, and goes away once a kid's device is signed in.
+function renderStart() {
+  const kids = state.kids, steps = [
+    [kids.length > 0, 'Add your kid', 'Type their name under <b>Add a kid</b> below and pick a picture.'],
+    [kids.some(k => k.has_ticket), 'Make their login link', 'On their card, press <b>New login link</b>. It is their key: no password to remember.'],
+    [state.started.kid_devices > 0, 'Open the link on the phone or tablet they will play on', 'Send it to that device (a text or AirDrop works), open it there and press <b>All aboard!</b> once. It stays signed in.'],
+    [state.started.on_home_screen > 0, 'Add it to the home screen', 'On that device: the browser\'s Share button, then <b>Add to Home Screen</b>. It then opens like an app.'],
+  ];
+  let hidden = false; try { hidden = localStorage.getItem('wt.start.hide') === '1'; } catch {}
+  const done = steps.slice(0, 3).every(s => s[0]);
+  $('startCard').hidden = hidden || done;
+  if ($('startCard').hidden) return;
+  const next = steps.findIndex(s => !s[0]);
+  $('startSteps').innerHTML = steps.map(([ok, title, how], i) => `<li class="${ok ? 'done' : i === next ? 'next' : ''}"><span class="tick">${ok ? '✅' : i + 1}</span>
+    <div><b>${title}</b>${ok ? '' : `<p class="muted">${how}</p>`}</div></li>`).join('');
+}
+$('hideStart').onclick = () => { try { localStorage.setItem('wt.start.hide', '1'); } catch {} $('startCard').hidden = true; };
 
 // Today in a sentence or two: how long, how much, how well, what got better and what was earned.
 function todayNote(k) {
@@ -166,6 +185,8 @@ function renderKids() {
           Object.fromEntries(state.shopLevels.map((p, i) => [i, `${p.name}: ${p.skill}`])), 'wide')}
           ${pickList(k, 'shopTotal', 'shop_total', 'Space shop "= total" while paying',
           { auto: 'easier levels only', show: 'always show', hide: 'hide (shows after 2 misses)' }, 'wide')}
+          ${pickList(k, 'stacksStyle', 'stacks_style', 'Fuel stacks',
+          { auto: 'follows the rocket planet', hands: 'hands-on: load and share real rods', mixed: 'mixed: by hand and with sums', sums: 'sums only (× and ÷)' }, 'wide')}
           ${pickList(k, 'shopDecimal', 'shop_decimal', 'Space shop prices',
           { auto: 'coins as whole numbers (91)', always: 'always with a decimal ($0.91)' }, 'wide')}
           <label class="check wide"><input type="checkbox" data-setting="explainRockets"${k.explain_rockets ? ' checked' : ''}> Explain the answer after each right one</label></div>
