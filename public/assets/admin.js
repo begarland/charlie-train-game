@@ -138,6 +138,29 @@ function draw(d) {
       const size = d.cohorts.find(r => r.cohort === c).size; return pct(d.cohorts.find(r => r.cohort === c && r.week_no === i)?.active || 0, size);
     })), empty: 'No kids were added in the last 10 weeks.' });
 
+  // ---- parents ----
+  const P = d.parents, pt = P.totals, ago = iso => {
+    if (!iso) return 'not in the last month';
+    const days = Math.floor((Date.now() - new Date(iso)) / 864e5);
+    return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 31 ? `${days} days ago` : new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  };
+  $('parentTiles').innerHTML = tile(pt.parents, 'Parents') + tile(pt.new_week, 'New this week') + tile(pt.signed_in_week, 'Signed in, last 7 days') +
+    tile(pt.signed_in_month, 'Signed in, last 30 days') + tile(pt.two_parent_families, 'Families with 2 or more parents') +
+    tile(pt.parents ? pct(pt.weekly, pt.parents) + '%' : '–', `Weekly email switched on (${pt.weekly})`) + tile(pt.made_train, 'Parents who made a train');
+  const d30 = C.lastDays(30);
+  C.columns($('cSignins'), { title: 'Parent sign-ins each day, last 30 days', sub: 'A sign-in lasts 30 days, so a parent who stays signed in shows up about once a month.', xName: 'Day', x: d30.map(C.short),
+    series: [{ name: 'Sign-ins', color: C.BLUE, values: d30.map(day => P.signins.find(r => r.day === day)?.signins || 0) }], empty: 'No parent has signed in during the last 30 days.' });
+  const st = P.steps;
+  C.bars($('cSteps'), { title: 'What families have set up', sub: 'Families that did each thing, all time.', max: st.families,
+    rows: [['Added a kid', st.added_kid], ['Made a kid login link', st.login_link], ['Changed a setting', st.changed_setting], ['Made their own train', st.own_train],
+      ['Set a time limit', st.time_limit], ['Added a second parent', st.second_parent], ['Invited another family', st.invited], ['Added the parent app to a home screen', st.installed]]
+      .map(([label, value]) => ({ label, value, note: `${pct(value, st.families)}%` })) });
+  $('parentTable').innerHTML = `<table><tr><th>Parent</th><th>Family</th><th class="num">Joined</th><th class="num">Last signed in</th><th class="num">Devices signed in</th>
+    <th class="num">Kids</th><th class="num">Kids last played</th><th class="num">Trains made</th><th>Weekly email</th></tr>
+    ${P.list.map(r => `<tr><td>${esc(r.name)}${r.is_admin ? ' <span class="tag">admin</span>' : ''}</td><td>${esc(r.family)}${r.plan === 'limited' ? ' 🔒' : ''}</td><td class="num">${C.short(r.joined)}</td>
+      <td class="num">${ago(r.last_signin)}</td><td class="num">${r.logins}</td><td class="num">${r.kids}</td><td class="num">${r.kids_played ? ago(r.kids_played) : 'never'}</td>
+      <td class="num">${r.trains}</td><td>${r.weekly_email ? 'on' : 'off'}</td></tr>`).join('')}</table>`;
+
   // ---- devices and versions ----
   const D = d.devices, dt = D.totals, share = n => `${pct(n, dt.devices)}%`;
   $('devTiles').innerHTML = tile(dt.devices, `Devices, last ${span}`) + tile(dt.today, 'Devices today') + tile(dt.kid, 'Kid devices (login link)') + tile(dt.parent, 'Parent devices') +
