@@ -195,7 +195,7 @@ function draw(d) {
   choice('Letters', S.letter_case, { upper: 'CAPITALS', lower: 'small letters', both: 'a mix' });
   choice('Voice says', S.speak, { names: 'letter names', sounds: 'letter sounds', both: 'both' });
   choice('Tracing', S.trace_level, { easy: 'easy', medium: 'medium', strict: 'strict', auto: 'auto' });
-  choice('Bonus rounds', S.math, { off: 'off', some: 'every 3rd turn', lots: 'every 2nd turn' });
+  choice('Bonus rounds', S.math, { off: 'off', 2: 'every 2nd turn', 3: 'every 3rd turn', 4: 'every 4th turn', 5: 'every 5th turn' });
   choice('Hints', S.hints, { adaptive: 'slow if spammed', quick: 'always quick' });
   C.bars(box.appendChild(document.createElement('div')), { title: 'Switched on', sub: 'Kids with each option.', max: S.kids,
     rows: [['Explain in Word Trains', S.explain_train], ['Explain in Math Rockets', S.explain_rockets], ['Explain in Physics Trucks', S.explain_trucks],

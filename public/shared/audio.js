@@ -7,6 +7,7 @@ const clips = {};
 export function audio() {
   if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
   if (ac && ac.state === 'suspended') ac.resume();
+  unlockPlayer();
   return ac;
 }
 export function tone(freq, dur, { type = 'sine', gain = .18, at = 0, slide = 0 } = {}) {
@@ -100,7 +101,18 @@ export async function say(text) {
 }
 export function hush() { stopSpeaking(); }
 // Plays a recorded letter sound ("sss", "sh"); resolves when it ends, or at once if there is none.
-export async function playSound(name) {
+// Recorded letter sounds play through an <audio> element, not the Web Audio context: on iPhone and iPad the context is
+// silenced by the ring/silent switch (so the sounds went missing while speech carried on), and an <audio> element is not.
+// The element is "unlocked" by the first tap (see audio()), after which it may play without a fresh tap.
+let player = null, unlocked = false;
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+function unlockPlayer() {
+  if (unlocked || typeof Audio === 'undefined') return;
+  unlocked = true;
+  player = new Audio(); player.preload = 'auto'; player.src = SILENCE;
+  player.play().catch(() => {});
+}
+async function playClipContext(name) {   // the old way, kept as a fallback
   const a = audio(); if (!a) return;
   try {
     clips[name] ??= fetch(`/sounds/${name}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(buf => a.decodeAudioData(buf));
@@ -108,4 +120,14 @@ export async function playSound(name) {
     const src = a.createBufferSource(); src.buffer = buffer; src.connect(a.destination); src.start();
     await wait(buffer.duration * 1000 + 120);
   } catch { delete clips[name]; }
+}
+export async function playSound(name) {
+  unlockPlayer();
+  if (!player) return playClipContext(name);
+  try {
+    player.pause(); player.src = `/sounds/${name}.mp3`; player.currentTime = 0;
+    const done = new Promise(resolve => { player.onended = resolve; player.onerror = resolve; setTimeout(resolve, 3000); });
+    await player.play();
+    await done; await wait(120);
+  } catch { await playClipContext(name); }
 }

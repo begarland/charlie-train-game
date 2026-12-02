@@ -267,7 +267,7 @@ function noteHint(used) {
 
 // ---------- math breaks between words ----------
 // Quick, easy questions about the word just made. They only ever come between words, never in the middle of one.
-const MATH_EVERY = { some: 3, lots: 2 };
+const mathEvery = setting => ({ some: 3, lots: 2 }[setting] || (Number(setting) >= 2 ? Math.min(5, Number(setting)) : 0));   // turns between bonus rounds
 const OTHER_WORDS = ['I', 'GO', 'TRAIN', 'ROCKET', 'BANANA', 'ELEPHANT'];
 let sinceMath = 0;
 // Each question carries a "why": a short explanation said (and shown) after the right answer.
@@ -318,7 +318,7 @@ function setQuestion(pic, text) {
   signText = text;
 }
 async function mathBreak(my, step, made, total) {
-  const every = MATH_EVERY[G.kid.math];
+  const every = mathEvery(G.kid.math);
   if (!every || !alive(my) || ++sinceMath < every) return;
   sinceMath = 0;
   // He rolls the dice himself to start the bonus round.

@@ -352,13 +352,23 @@ function numberBuilder() {
     } };
 }
 
-// Fuel stacks: multiplication as equal groups. "We need 15 fuel rods": load stacks that are all the same size
+// Fuel stacks: multiplication and division as equal groups. "We need 15 fuel rods": load stacks that are all the same size
 // until they make the number. Five stacks of 3 and three stacks of 5 are both right.
 function fuelStacks() {
   const L = rockets.level;
   const pool = L <= 2 ? [2, 5, 10] : L <= 5 ? [2, 3, 4, 5, 10] : [2, 3, 4, 5, 6, 7, 8, 9, 10];
   const most = L <= 2 ? 5 : L <= 5 ? 6 : 10;
   const size = pick(pool), groups = rand(2, most), target = size * groups;
+  // Some turns go the other way: the rods are already in equal stacks, and he works out how many are in each.
+  if (Math.random() < .4) {
+    const stacks = Array.from({ length: groups }, () => `<span class="rods">${'<i></i>'.repeat(size)}</span>`).join('');
+    const wrong = shuffle([size + 1, size - 1, size + 2, groups].filter(n => n > 0 && n !== size)).filter((n, i, all) => all.indexOf(n) === i).slice(0, 2);
+    return { mode: 'stacks', label: `share ${target}/${groups}`, answer: String(size), choices: [size, ...wrong].sort((x, y) => x - y).map(String),
+      ask: `<span class="big">${target} ÷ ${groups}</span> How many in each stack?`,
+      say: `${target} fuel rods in ${groups} equal stacks. How many in each stack?`, cheer: `Yes! ${size} in each stack.`,
+      // Early on the stacks are drawn so he can count one; later only the numbers show.
+      stage: L <= 5 ? `<div class="rack shared">${stacks}</div>` : `<div class="share-sum"><b>${target}</b><span>🔋</span><i>÷</i><b>${groups}</b><span>🚀</span></div>` };
+  }
   const offered = [...shuffle(pool.filter(x => x !== size)).slice(0, 2), size].sort((x, y) => x - y);
   let nagged = 0;
   return { mode: 'stacks', label: `stacks ${target}`, answer: String(target),
@@ -562,6 +572,7 @@ function explain(q) {
     return `One alien has ${things(big, 'eye')}. The other has ${small}. ${m[2] === '>' ? `${big} is more than ${small}` : `${small} is less than ${big}`}.`;
   }
   if ((m = label.match(/^tens (\d+)$/))) return `Count in tens: ${Array.from({ length: m[1] / 10 }, (_, i) => (i + 1) * 10).join(', ')}. There are ${m[1]} blocks.`;
+  if ((m = label.match(/^share (\d+)\/(\d+)$/))) return `${m[1]} shared into ${things(+m[2], 'stack')} is ${m[1] / m[2]} in each. ${m[2]} times ${m[1] / m[2]} is ${m[1]}.`;
   if ((m = label.match(/^stacks (\d+)$/)) && tally.length) return `${things(tally.length, 'stack')} of ${tally[0]} make ${m[1]}. ${tally.length} times ${tally[0]} is ${m[1]}.`;
   if ((m = label.match(/^(find|build) (\d+)$/))) return +m[2] >= 10 ? `${m[2]} is ${tensAndOnes(+m[2])}.` : `That is ${m[2]}.`;
   if ((m = label.match(/^(-?\d+) by (-?\d+)$/))) return `It goes ${+m[2] > 0 ? 'up' : 'down'} by ${Math.abs(m[2])} each time. Next comes ${q.answer}.`;

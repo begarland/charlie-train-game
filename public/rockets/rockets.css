@@ -299,3 +299,7 @@ a.menu-btn { text-decoration: none; box-sizing: border-box; font-weight: 700; }
 .stacks .adder .rods i { width: max(calc(var(--u) * .14), 16px); height: max(calc(var(--u) * .045), 5px); border-width: 1.5px; }
 .stacks .adder { font-size: max(calc(var(--u) * .3), 20px); }
 .stacks .adder.dim { opacity: .35; }
+/* Fuel stacks, sharing turns: the stacks already made (to count), or just the sum on later planets. */
+.rack.shared { max-width: 100%; gap: calc(var(--u) * .1); }
+.share-sum { display: flex; align-items: center; gap: calc(var(--u) * .12); font-size: calc(var(--u) * .6); color: #fff; font-weight: 700; }
+.share-sum i { font-style: normal; opacity: .8; }

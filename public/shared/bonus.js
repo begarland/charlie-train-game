@@ -4,7 +4,8 @@
 import { wait, shuffle, pick, rand, wiggle } from './core.js';
 import { sfx, say } from './audio.js';
 
-const EVERY = { some: 3, lots: 2 };     // the parent's "Bonus rounds" setting: every 3rd or every 2nd question
+// How many turns between bonus rounds: the parent's choice, 2 to 5 (older saved copies may still say 'some' or 'lots').
+export const turnsBetween = setting => ({ some: 3, lots: 2 }[setting] || (Number(setting) >= 2 ? Math.min(5, Number(setting)) : 0));     // the parent's "Bonus rounds" setting: every 3rd or every 2nd question
 const RHYMES = [['star', 'car', 'jar', 'far'], ['moon', 'spoon', 'soon'], ['ship', 'chip', 'zip', 'dip'], ['boat', 'coat', 'goat'],
   ['truck', 'duck', 'luck'], ['crane', 'train', 'rain'], ['sail', 'mail', 'tail', 'nail'], ['bell', 'shell', 'well'], ['rock', 'sock', 'clock']];
 const countUp = n => Array.from({ length: n }, (_, i) => i + 1).join(', ');
@@ -79,10 +80,11 @@ function nextTap(box, selector) {
   });
 }
 
-// Plays a bonus round when one is due. setting is the parent's choice ('off', 'some', 'lots').
+// Plays a bonus round when one is due. setting is the parent's choice ('off', or '2' to '5' turns).
 // Resolves with { label, answer, wrong, why } after a right answer, or null if none was due or play stopped.
 export async function maybeBonus({ setting, kinds, theme, level = 0, lower = false, stage, controls, setText, alive }) {
-  if (!EVERY[setting] || ++since < EVERY[setting]) return null;
+  const every = turnsBetween(setting);
+  if (!every || ++since < every) return null;
   since = 0;
   const show = text => lower ? text.toLowerCase() : text;
   // He rolls the dice himself to start the round.

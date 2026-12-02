@@ -21,7 +21,7 @@ const SETTINGS = [
   ['letterCase', 'letter_case', 'Letters', { upper: 'CAPITALS', lower: 'small letters', both: 'a mix of both' }],
   ['speak', 'speak', 'Voice says', { names: 'letter names', sounds: 'letter sounds', both: 'names and sounds' }],
   ['traceLevel', 'trace_level', 'Tracing', { easy: 'easy', medium: 'medium', strict: 'strict', auto: 'auto (stricter later)' }],
-  ['math', 'math', 'Bonus rounds (all games)', { off: 'off', some: 'every 3rd turn', lots: 'every 2nd turn' }],
+  ['math', 'math', 'Bonus rounds (all games)', { off: 'off', 2: 'every 2nd turn', 3: 'every 3rd turn', 4: 'every 4th turn', 5: 'every 5th turn' }],
   ['hints', 'hints', 'Hints', { adaptive: 'slow if spammed', quick: 'always quick' }],
 ];
 
