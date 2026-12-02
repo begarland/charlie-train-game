@@ -131,7 +131,7 @@ function makeBall(L) {
 const box = (weight, place) => `<span class="wbox" style="--p:${place}">${weight}</span>`;
 const seesaw = inside => `<div class="seesaw"><div class="plank" id="plank">${inside}</div><div class="pivot"></div></div>`;
 const tilt = turn => anim($('plank'), [{ rotate: '0deg' }, { rotate: `${Math.sign(turn) * 9}deg` }], 700);
-const sides = '<button class="ans" data-pick="left">⬅ this side</button><button class="ans" data-pick="right">this side ➡</button>';
+const sides = '<button class="ans" data-pick="left">⬅ left side</button><button class="ans" data-pick="right">right side ➡</button>';
 function makeSeesaw(L) {
   if (L === 0 || L === 3) {
     let wl, wr, dl, dr;
@@ -140,7 +140,7 @@ function makeSeesaw(L) {
       [dl, dr] = L ? [rand(1, 3), rand(1, 3)] : [2, 2];
     } while (wl * dl === wr * dr || (L === 3 && (dl === dr || wl === wr)));
     const down = wl * dl > wr * dr ? 'left' : 'right';
-    const text = 'Which side of the beam goes down?';
+    const text = 'Which side of the beam goes down: left or right?';
     const why = L === 0 ? `${Math.max(wl, wr)} is heavier than ${Math.min(wl, wr)}, so that side goes down.`
       : `Multiply the weight by how far out it sits. ${wl} times ${dl} is ${wl * dl}. ${wr} times ${dr} is ${wr * dr}. The bigger number goes down.`;
     return predictPuzzle({ label: `seesaw ${wl}x${dl} ${wr}x${dr}`, text, say: text, why,
@@ -172,7 +172,7 @@ const lane = (id, dozer, mass) => `<button class="card lane" data-pick="${id}" d
   <span class="dozer" style="--size:${dozer}">🚜</span><span class="pile" style="--size:${dozer};--mass:${mass}">🪨</span></button>`;
 const crashRoad = (l, r) => `<div class="road"><span class="info l">${l.info}</span><span class="info r">${r.info}</span>
   <span class="truck l" style="--size:${l.size}">🚚</span><span class="truck r" style="--size:${r.size}">🚚</span></div>`;
-const ways = '<button class="ans" data-pick="left">⬅ this way</button><button class="ans" data-pick="right">this way ➡</button>';
+const ways = '<button class="ans" data-pick="left">⬅ left</button><button class="ans" data-pick="right">right ➡</button>';
 function makeDozer(L) {
   if (L <= 1) {
     const lanes = L === 0 ? [['small', .6, .34], ['big', .6, .72]] : [['small', .42, .5], ['big', .8, .5]];
@@ -199,7 +199,7 @@ function makeDozer(L) {
   } while (l.weight * l.speed === r.weight * r.speed || (L === 3 && l.weight === r.weight));
   for (const t of [l, r]) { t.size = .4 + t.weight * .13; t.info = L === 2 ? (t.weight > 2 ? 'big truck' : 'small truck') : `weight ${t.weight} · speed ${t.speed}`; }
   const push = l.weight * l.speed - r.weight * r.speed, way = push > 0 ? 'right' : 'left';
-  const text = 'The trucks crash. Which way do they both slide?';
+  const text = 'The trucks crash. Which way do they both slide: left or right?';
   const why = L === 2 ? 'The big truck is heavier, and heavy things are hard to stop. That push is called momentum.'
     : `Multiply weight by speed. ${l.weight} times ${l.speed} is ${l.weight * l.speed}. ${r.weight} times ${r.speed} is ${r.weight * r.speed}. The bigger number wins the push.`;
   return predictPuzzle({ label: `crash ${l.weight}x${l.speed} ${r.weight}x${r.speed}`, text, say: text, why, stage: crashRoad(l, r), controls: ways },
