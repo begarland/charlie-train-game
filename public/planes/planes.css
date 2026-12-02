@@ -163,9 +163,9 @@ body { background: #8fd3f4; }
 /* the map */
 .map { width: min(100%, calc(var(--u) * 7.2), 150vh); }
 .map svg { display: block; width: 100%; height: auto; border: 3px solid var(--ink); border-radius: 14px; background: #bfe8fb; }
-.map .land { cursor: pointer; } .map .land.right { stroke: var(--go); stroke-width: 4; } .map .land.wiggle { animation: wiggle .4s; }
-.map .land-name { font-size: 7.5px; font-weight: 700; fill: #2b2d42; text-anchor: middle; pointer-events: none; }
-.map .pin { cursor: pointer; } .map .pin-name { font-size: 7px; font-weight: 700; fill: #2b2d42; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 2.2px; pointer-events: none; }
+.map .land { cursor: pointer; } .map .land.right { stroke: var(--go); stroke-width: 2.5; } .map .land.wiggle { animation: wiggle .4s; }
+.map .land-name { font-size: 7.5px; font-weight: 700; fill: #2b2d42; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 2px; pointer-events: none; }
+.map .pin { cursor: pointer; } .map .pin-name { font-size: 7px; font-weight: 700; fill: #2b2d42; paint-order: stroke; stroke: #fff; stroke-width: 2.2px; pointer-events: none; }
 .map .pin.right circle:nth-child(2) { fill: var(--go); r: 7; }
 /* compass flying */
 .sky { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * .2); flex-wrap: wrap; }

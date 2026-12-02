@@ -5,21 +5,22 @@ import { planeArt } from '/shared/paints.js';
 import { $, wait, shuffle, pick, rand } from '/shared/core.js';
 import { sfx, say } from '/shared/audio.js';
 import { startQuest, stage, tap, alive, miss, pickPuzzle } from '/shared/quest.js';
+import { LAND } from './world.js';
 
 const opts = list => list.map(([id, html]) => `<button class="opt" data-pick="${id}">${html}</button>`).join('');
 const others = (list, not, n) => shuffle(list.filter(x => x !== not)).slice(0, n);
 
 // ---------- the map ----------
-// A simple world map: x is longitude + 180, y is 90 − latitude. Shapes are rough on purpose; they only need to read as continents.
+// A real world map (Natural Earth coastlines): x is longitude + 180, y is 90 − latitude. The far south is cropped.
 const xy = ([lon, lat]) => `${lon + 180},${90 - lat}`;
 const CONTINENTS = {
-  'North America': { color: '#f6c56b', at: [-100, 48], shape: [[-165, 65], [-140, 70], [-95, 72], [-62, 60], [-55, 50], [-75, 35], [-81, 25], [-97, 17], [-106, 22], [-121, 34], [-125, 48], [-150, 59]] },
-  'South America': { color: '#8fd96b', at: [-58, -15], shape: [[-80, 10], [-61, 10], [-35, -7], [-40, -22], [-55, -35], [-68, -54], [-74, -45], [-70, -18], [-81, -5]] },
-  Europe: { color: '#f29fb5', at: [15, 52], shape: [[-10, 36], [-9, 44], [-2, 49], [5, 58], [12, 66], [30, 70], [40, 62], [40, 47], [28, 40], [15, 38], [3, 43]] },
-  Africa: { color: '#ffb07a', at: [20, 5], shape: [[-17, 15], [-6, 35], [10, 37], [32, 31], [43, 11], [51, 11], [40, -15], [32, -28], [20, -35], [12, -18], [9, 3], [-8, 5]] },
-  Asia: { color: '#c9a4ff', at: [90, 48], shape: [[40, 47], [40, 62], [60, 70], [100, 77], [140, 72], [170, 66], [160, 58], [140, 48], [130, 38], [121, 30], [108, 20], [100, 8], [95, 18], [80, 8], [72, 20], [58, 25], [50, 30], [35, 36], [28, 40]] },
-  Australia: { color: '#7fd1e8', at: [134, -25], shape: [[114, -22], [130, -12], [142, -11], [153, -27], [146, -39], [131, -32], [115, -34]] },
-  Antarctica: { color: '#ffffff', at: [0, -79], shape: [[-170, -70], [-90, -73], [0, -69], [90, -67], [170, -70], [170, -86], [-170, -86]] },
+  'North America': { color: '#f6c56b', at: [-102, 46] },
+  'South America': { color: '#8fd16b', at: [-58, -12] },
+  Europe: { color: '#f49ab5', at: [28, 54] },
+  Africa: { color: '#f7a66b', at: [20, 8] },
+  Asia: { color: '#c9a4ff', at: [98, 50] },
+  Australia: { color: '#7fd1e8', at: [134, -25] },
+  Antarctica: { color: '#ffffff', at: [60, -76] },
 };
 // Places to fly to. Each has things to be known by: [picture, "the place with …"]. The first is the easiest clue.
 const PLACES = [
@@ -36,21 +37,29 @@ const PLACES = [
   { id: 'canada', name: 'Canada', at: [-106, 57], clues: [['🍁', 'maple syrup'], ['🦫', 'beavers']], fact: 'Maple syrup comes from maple trees in Canada.' },
   { id: 'mexico', name: 'Mexico', at: [-102, 23], clues: [['🌮', 'tacos'], ['🌵', 'tall cactus plants']], fact: 'Tacos come from Mexico.' },
   { id: 'brazil', name: 'Brazil', at: [-52, -10], clues: [['🦜', 'colorful parrots'], ['🌳', 'the Amazon rainforest']], fact: 'The Amazon rainforest in Brazil is the biggest rainforest in the world.' },
-  { id: 'antarctica', name: 'Antarctica', at: [0, -79], clues: [['🐧', 'penguins'], ['🧊', 'ice everywhere']], fact: 'Penguins live on the ice in Antarctica. It is the coldest place on Earth.' },
+  { id: 'antarctica', name: 'Antarctica', at: [20, -74], clues: [['🐧', 'penguins'], ['🧊', 'ice everywhere']], fact: 'Penguins live on the ice in Antarctica. It is the coldest place on Earth.' },
 ];
 const place = id => PLACES.find(p => p.id === id);
 // Continents that are not also a place in the list get a passport stamp of their own.
 const LANDS = [['North America', '🌎'], ['South America', '🌎'], ['Europe', '🌍'], ['Africa', '🌍'], ['Asia', '🌏']].map(([name, pic]) => ({ id: name.toLowerCase(), name, pic }));
 // pins: places to mark (tappable when picks is true). lands: continents that can be tapped.
 function mapSvg({ pins = [], lands = false, labels = true, plane = [-150, 20] } = {}) {
-  return `<div class="map"><svg viewBox="0 0 360 180" aria-label="World map">
-    <rect width="360" height="180" rx="10" fill="#bfe8fb"/>
-    ${Object.entries(CONTINENTS).map(([name, c]) => `<path d="M${c.shape.map(xy).join(' L')} Z" fill="${c.color}" stroke="#2b2d42" stroke-width="1.2" stroke-linejoin="round"
+  // Name tags: try above, below, right, then left of the pin, and take the first spot that covers no other pin or tag.
+  const taken = pins.map(p => { const [x, y] = xy(p.at).split(',').map(Number); return [x - 6, y - 6, x + 6, y + 6]; });
+  const hits = b => taken.some(t => b[0] < t[2] && t[0] < b[2] && b[1] < t[3] && t[1] < b[3]) || b[0] < 2 || b[2] > 358 || b[1] < 6 || b[3] > 168;
+  const tag = p => { const [x, y] = xy(p.at).split(',').map(Number), name = p.name.replace('the ', ''), w = name.length * 4.1 + 2;
+    const spots = [[x, y - 8, 'middle', [x - w / 2, y - 15, x + w / 2, y - 7]], [x, y + 13, 'middle', [x - w / 2, y + 7, x + w / 2, y + 15]],
+      [x + 8, y + 2.5, 'start', [x + 7, y - 4, x + 8 + w, y + 4]], [x - 8, y + 2.5, 'end', [x - 8 - w, y - 4, x - 7, y + 4]]];
+    const spot = spots.find(s => !hits(s[3])) || spots[0]; taken.push(spot[3]);
+    return `<text x="${spot[0]}" y="${spot[1]}" text-anchor="${spot[2]}" class="pin-name">${name}</text>`; };
+  return `<div class="map"><svg viewBox="0 4 360 168" aria-label="World map">
+    <rect y="4" width="360" height="168" fill="#bfe8fb"/>
+    ${Object.entries(CONTINENTS).map(([name, c]) => `<path d="${LAND[name]}" fill="${c.color}" stroke="#2b2d42" stroke-width=".7" stroke-linejoin="round"
       ${lands ? `data-pick="${name}" class="land" role="button" aria-label="${name}"` : ''}/>`).join('')}
     ${lands ? Object.entries(CONTINENTS).map(([name, c]) => `<text x="${c.at[0] + 180}" y="${90 - c.at[1] + 3}" class="land-name">${name}</text>`).join('') : ''}
     ${pins.map(p => { const [x, y] = xy(p.at).split(',').map(Number); return `<g class="pin" data-pick="${p.id}" role="button" aria-label="${p.name}">
-      <circle cx="${x}" cy="${y}" r="13" fill="transparent"/><circle cx="${x}" cy="${y}" r="5" fill="#e2483d" stroke="#2b2d42" stroke-width="1.5"/>
-      ${labels ? `<text x="${x}" y="${y - 8}" class="pin-name">${p.name.replace('the ', '')}</text>` : ''}</g>`; }).join('')}
+      <circle cx="${x}" cy="${y}" r="13" fill="transparent"/><circle cx="${x}" cy="${y}" r="4.5" fill="#e2483d" stroke="#2b2d42" stroke-width="1.5"/>
+      ${labels ? tag(p) : ''}</g>`; }).join('')}
     <g id="mapPlane" style="transform: translate(${plane[0] + 180}px, ${90 - plane[1]}px)"><text x="-8" y="6" font-size="16">✈️</text></g>
   </svg></div>`;
 }
