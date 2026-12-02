@@ -254,7 +254,6 @@ async function loadCodes() {
   $('planTiles').innerHTML = tile(d.other.full, 'Families with every game') + tile(d.other.limited, 'Families with some games') + tile(d.other.upgraded, 'Unlocked after signing up')
     + tile(d.other.paying, 'Paying in the shop') + tile(money(d.shop.month, d.shop.currency), 'Paid in the last 30 days') + (d.shop.unmatched.length ? tile(d.shop.unmatched.length, '⚠️ Payments with no family') : '');
   renderShop(d.shop);
-  if (document.activeElement?.form !== $('upgradeForm')) { $('upgradeForm').url.value = d.upgradeUrl; $('upgradeForm').text.value = d.upgradeText; }
   const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'not yet';
   C.bars($('cSources'), { title: 'Where families came from', sub: 'Sign-ups by code, all time.',
     rows: [...d.codes.map(c => ({ label: c.label, value: c.uses, note: c.scans ? `${Math.round(100 * c.uses / c.scans)}% of ${c.scans} opens` : 'no opens yet' })),
@@ -339,7 +338,6 @@ $('unmatched').addEventListener('change', async e => {
   load(); loadCodes();
 });
 onSubmit($('shopForm'), $('shopMsg'), async body => { const r = await api('admin/shop', { method: 'POST', body }); $('shopForm').offers.value = r.offers; }, 'Saved.');
-onSubmit($('upgradeForm'), $('upgradeMsg'), body => api('admin/upgrade', { method: 'POST', body }), 'Saved.');
 onSubmit($('addCode'), $('codeMsg'), async body => { delete body.game; if (body.access === 'limited') body.freeGames = pickedGames($('codeGames')); await api('admin/codes', { method: 'POST', body }); $('codeGames').hidden = true; $('addCode').reset(); await loadCodes(); }, 'Made. It is the first one below.');
 
 $('families').addEventListener('click', async e => {

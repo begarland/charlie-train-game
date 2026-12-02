@@ -37,20 +37,12 @@
         <p class="msg wide" id="codeMsg"></p>
       </form>
       <div class="tiles" id="planTiles"></div>
-      <details class="unlocks"><summary>Where parents go to unlock everything</summary>
-        <p class="muted">Families with only some games see an "Unlock all games" button on their family page that opens this link (your shop page, for example). Leave it empty for no button. You can also give anyone everything by hand in the Families table, or send them a full-access code to type in.</p>
-        <form id="upgradeForm" class="settings">
-          <label class="wide">Link <input name="url" type="url" placeholder="https://" maxlength="500"></label>
-          <label class="wide">Words on the button <input name="text" maxlength="120" placeholder="Unlock all games"></label>
-          <div class="row"><button type="submit">Save</button><p class="msg" id="upgradeMsg"></p></div>
-        </form>
-      </details>
       <details class="unlocks" id="shopBox"><summary>Paying in the shop</summary>
         <p class="muted" id="shopStatus"></p>
         <p class="muted">One offer per line: <b>name | variant id | selling plan id | days</b>. Each offer must be its own product variant.
           Leave the selling plan empty for a one-time purchase, and days empty for "for good". Example:<br>
-          <code>$5 a month | 44123456789 | 690123456 | 31</code><br><code>Lifetime | 44123456790 | | </code><br>
-          When offers are set, they replace the link above.</p>
+          <code>$5 a month | 44123456789 | 690123456 | 30</code><br><code>Lifetime | 44123456790 | | </code><br>
+          The name is what parents see on the button, so put the price in it. You can also unlock a family by hand in the Families table, or give them a full-access code to type in.</p>
         <form id="shopForm" class="settings">
           <label class="wide">Offers <textarea name="offers" rows="3" spellcheck="false"></textarea></label>
           <label class="wide">"Manage or cancel" link (optional) <input name="manageUrl" type="url" placeholder="https://your-store/account" maxlength="500"></label>
