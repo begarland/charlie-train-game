@@ -27,10 +27,11 @@
       <h2>Sign-up codes</h2>
       <p class="muted">Make one code for each place you share the site, like the school, Reddit or friends. Each has its own QR and link, works for many families, and shows who signed up with it.</p>
       <form id="addCode" class="settings">
+        <p class="muted wide">Family limit: how many families can sign up with the code before it stops (empty means no limit). Days it works: how long until it stops (empty means it never does).</p>
         <label>Name <input name="label" required maxlength="40" placeholder="School"></label>
-        <label>Most families (optional) <input name="maxUses" type="number" min="1" inputmode="numeric" placeholder="no limit"></label>
-        <label>Stops after days (optional) <input name="days" type="number" min="1" inputmode="numeric" placeholder="never"></label>
-        <label>What they get <select name="access" id="codeAccess"><option value="full">All games free</option><option value="limited">Some games free</option></select></label>
+        <label>Family limit (optional) <input name="maxUses" type="number" min="1" inputmode="numeric" placeholder="no limit"></label>
+        <label>Days it works (optional) <input name="days" type="number" min="1" inputmode="numeric" placeholder="always"></label>
+        <label>What they get <select name="access" id="codeAccess"><option value="full">All games</option><option value="limited">Some games</option></select></label>
         <div class="wide" id="codeGames" hidden></div>
         <div class="row"><button type="submit" class="primary">Make code</button></div>
         <p class="msg wide" id="codeMsg"></p>
