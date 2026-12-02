@@ -46,6 +46,8 @@ const ROUTES = [
   ['GET', 'cron/weekly', cron.weekly],
   ['GET', 'speech', speech.speak],
   ['GET', 'admin/stats', admin.stats],
+  ['GET', 'admin/emails', admin.emails],
+  ['POST', 'admin/emails/test', admin.testEmail],
   ['GET', 'admin/codes', admin.codes],
   ['POST', 'admin/codes', admin.addCode],
   ['PATCH', 'admin/codes/:code', admin.updateCode],

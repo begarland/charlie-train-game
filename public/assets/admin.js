@@ -345,10 +345,33 @@ $('families').addEventListener('click', async e => {
   if (e.target.dataset.plan === 'limited' && !confirm('Lock most games for this family? They keep only the free games.')) return;
   await api('admin/families/' + id, { method: 'PATCH', body: { plan: e.target.dataset.plan } }); load(); loadCodes();
 });
+// ---- email log ----
+async function loadEmails() {
+  let d; try { d = await api('admin/emails'); } catch { return; }
+  $('emailStatus').textContent = d.enabled ? `Email is on. Sent as ${d.from || 'the mail service test sender (EMAIL_FROM is not set)'}. Addresses are shown masked.`
+    : 'Email is off: no mail key is set, so nothing is sent.';
+  $('testEmail').disabled = !d.enabled;
+  const when = iso => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  $('emailLog').innerHTML = !d.log.length ? '<p class="muted">Nothing has been sent since this log was added.</p>' : `<table>
+    <tr><th>When</th><th>To</th><th>Subject</th><th>Result</th></tr>
+    ${d.log.map(r => `<tr><td>${when(r.sent_at)}</td><td>${esc(r.to_masked)}</td><td>${esc(r.subject)}</td>
+      <td style="white-space:normal">${r.ok ? '✅ accepted by the mail service' : `❌ refused${r.status ? ' (' + r.status + ')' : ''}: ${esc(r.detail || 'no reason given')}`}</td></tr>`).join('')}</table>
+    <p class="muted">"Accepted" means the mail service took it. Whether it then reached the inbox shows in the mail service's own log.</p>`;
+}
+$('testEmail').onclick = async () => {
+  const msg = $('emailMsg'); msg.className = 'msg'; msg.textContent = 'Sending…';
+  try {
+    const r = await api('admin/emails/test', { method: 'POST', body: {} });
+    msg.className = r.ok ? 'msg ok' : 'msg';
+    msg.textContent = r.ok ? 'Sent to your sign-in address. Check your inbox and spam.' : `The mail service refused it${r.status ? ' (' + r.status + ')' : ''}: ${r.detail || 'no reason given'}`;
+  } catch (err) { msg.textContent = err.message; }
+  loadEmails();
+};
+
 document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => {
   range = Number(b.dataset.days);
   document.querySelectorAll('[data-days]').forEach(x => x.setAttribute('aria-pressed', x === b));
   load();
 });
-$('refresh').onclick = () => { load(); loadCodes(); };
-load(); loadCodes();
+$('refresh').onclick = () => { load(); loadCodes(); loadEmails(); };
+load(); loadCodes(); loadEmails();
