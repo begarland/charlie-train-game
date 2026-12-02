@@ -152,6 +152,8 @@ function renderKids() {
           Object.fromEntries(state.planets.map((p, i) => [i, `${p.name}: ${p.skill}`])), 'wide')}
           ${pickList(k, 'shopLevel', 'shop_level', 'Space shop level',
           Object.fromEntries(state.shopLevels.map((p, i) => [i, `${p.name}: ${p.skill}`])), 'wide')}
+          ${pickList(k, 'shopTotal', 'shop_total', 'Space shop "= total" while paying',
+          { auto: 'easier levels only', show: 'always show', hide: 'hide (shows after 2 misses)' }, 'wide')}
           <label class="check wide"><input type="checkbox" data-setting="explainRockets"${k.explain_rockets ? ' checked' : ''}> Explain the answer after each right one</label></div>
         ${unlockEditor(k, 'rocketTiers', 'Rocket unlocks', state.ships, k.rocket_tiers || state.defaultShipTiers, 'Math Rockets answers')}
       </div>

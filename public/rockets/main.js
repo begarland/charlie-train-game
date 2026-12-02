@@ -287,7 +287,7 @@ function spaceShop() {
   return { mode: 'shop', label: `pay ${price}`, answer: String(price),
     ask: `${pic} costs <span class="big">${tag}</span>`,
     say: `The ${name} costs ${sayMoney(price)}. Pay ${sayMoney(price)}.`,
-    cheer: `Thank you for ${sayMoney(price)}!`, showTotal: !!shop.total, cap: shop.max * 2,
+    cheer: `Thank you for ${sayMoney(price)}!`, showTotal: G.kid.shopTotal === 'show' ? true : G.kid.shopTotal === 'hide' ? false : !!shop.total, cap: shop.max * 2,
     submit: 'Pay ✓', wrongSay: v => `That is ${sayMoney(v)}. The price is ${sayMoney(price)}.`, totalText: price$,
     stage: `<div class="shop"><div class="row"><span class="item">${pic}<b>${tag}</b></span>
         <div class="tray"><div id="tally" aria-label="Money paid"></div><span class="total" id="total"></span></div></div>
