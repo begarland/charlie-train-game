@@ -38,13 +38,22 @@
 #hub footer { display: flex; gap: 20px; justify-content: center; font-size: 15px; font-weight: 500; }
 #hub footer a, #hub footer button { color: var(--ink); font-weight: 500; font-size: 15px; text-decoration: underline; }
 #hub { position: relative; }
+/* While the games load: nothing to choose yet, just a little train on its way. */
+#hub.loading h1, #hub.loading footer { visibility: hidden; }
+#hub.stuck footer { visibility: visible; }   /* if loading fails, a grown-up still needs the way out */
+#msg { display: grid; place-content: center; justify-items: center; gap: 2vh; font-size: clamp(20px, 4.5vh, 36px); font-weight: 700; }
+#msg p { margin: 0; text-wrap: balance; }
+#msg .chug { font-size: clamp(70px, 22vh, 180px); line-height: 1; animation: chug 1.1s ease-in-out infinite; }
+#msg.stuck .chug { animation: none; opacity: .5; }
+@keyframes chug { 0%, 100% { transform: translateX(-14%) rotate(-3deg); } 50% { transform: translateX(14%) rotate(3deg) translateY(-6%); } }
+@media (prefers-reduced-motion: reduce) { #msg .chug { animation: none; } }
 #voice .board { width: min(92vw, 460px); display: grid; gap: 12px; text-align: left; font-weight: 500; font-size: 16px; }
 #voice select { font: inherit; font-size: 16px; padding: 10px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; width: 100%; }
 #voice #testVoice { justify-self: start; padding: 8px 18px; border: 3px solid var(--ink); border-radius: 99px; background: var(--gold); font-weight: 700; }
 #voice p { margin: 0; font-size: 14px; }
 </style>
 
-<div id="hub">
+<div id="hub" class="loading">
   <h1 id="title">Which world do you want to play?</h1>
   <div id="doors" hidden>
     <a class="door train" id="toTrain" href="/train/"><span class="pic">🚂</span>Word Trains<small>letters, words and sentences</small></a>
@@ -52,7 +61,7 @@
     <a class="door ships" id="toShips" href="/ships/"><span class="pic">⛵</span>Puzzle Ships<small>reading and thinking puzzles</small></a>
     <a class="door trucks" id="toTrucks" href="/trucks/"><span class="pic">🚚</span>Physics Trucks<small>ramps, cranes and bridges</small></a>
   </div>
-  <p id="msg">Getting the games ready…</p>
+  <div id="msg" role="status"><span class="chug" aria-hidden="true">🚂</span><p id="msgText">Getting the games ready…</p></div>
   <footer>
     <a id="exit" href="/parents.html" hidden>← Back to the parent page</a>
     <a id="parentsLink" href="/parents.html">Parents</a>
@@ -101,10 +110,12 @@ try {
     $('exit').hidden = !data.canExit;
     $('parentsLink').hidden = data.canExit;
     $('msg').hidden = true;
+    $('hub').classList.remove('loading');
     $('doors').hidden = false;
   }
 } catch {
-  $('msg').textContent = 'Cannot reach the games. Check the internet, then reload.';
+  $('msgText').textContent = 'Cannot reach the games. Check the internet, then reload.';
+  $('msg').classList.add('stuck'); $('hub').classList.add('stuck');
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 </script>
