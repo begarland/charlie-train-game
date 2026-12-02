@@ -19,18 +19,16 @@
   padding: max(3vh, 12px) max(16px, env(safe-area-inset-right, 0px)) max(2vh, 10px) max(16px, env(safe-area-inset-left, 0px));
   background: linear-gradient(var(--sky-top), var(--sky-low)); }
 #hub h1 { margin: 0; font-size: clamp(26px, 6vh, 60px); line-height: 1.05; text-wrap: balance; }
-#doors { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 3vw, 32px); min-height: 0; max-width: 1400px; width: 100%; margin: 0 auto; }
-.door { display: grid; place-content: center; justify-items: center; gap: 1.5vh; min-height: 0; padding: 12px; text-decoration: none;
+/* Four doors, two by two: trains and rockets on top, ships and trucks below. */
+#doors { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: clamp(10px, 2.4vmin, 28px); min-height: 0; max-width: 1180px; width: 100%; margin: 0 auto; }
+.door .pic { font-size: clamp(44px, min(17vh, 17vw), 150px); line-height: 1; }
+.door { font-size: clamp(17px, min(4.6vh, 4.6vw), 40px); }
+.door { display: grid; place-content: center; justify-items: center; gap: .8vh; min-height: 0; padding: 12px; text-decoration: none;
   border: 6px solid var(--ink); border-radius: 32px; box-shadow: 0 10px 0 var(--ink); color: var(--ink);
   font-size: clamp(22px, 5vh, 46px); font-weight: 700; line-height: 1.05; }
 .door:active { translate: 0 6px; box-shadow: 0 4px 0 var(--ink); }
-.door .pic { font-size: clamp(56px, min(20vh, 15vw), 170px); line-height: 1; }
-.door { font-size: clamp(20px, min(5vh, 3.6vw), 44px); }
 .door.ships { background: linear-gradient(#bfe8fb 58%, #4aa3df 58%); }
 .door.trucks { background: linear-gradient(#ffe9b8 66%, #c99a5b 66%); }
-.door .pic { font-size: clamp(48px, min(18vh, 11vw), 150px); }
-.door { font-size: clamp(17px, min(4.4vh, 2.7vw), 38px); }
-@media (max-aspect-ratio: 5/4) { #doors { grid-template-columns: 1fr 1fr; } .door .pic { font-size: clamp(48px, 13vh, 130px); } .door { font-size: clamp(18px, 3.4vh, 34px); } }
 .door small { font-size: .45em; font-weight: 500; }
 .door.train { background: linear-gradient(#bfe8fb 62%, #7cc36a 62%); }
 .door.rockets { color: #fff; background:
@@ -44,7 +42,6 @@
 #voice select { font: inherit; font-size: 16px; padding: 10px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; width: 100%; }
 #voice #testVoice { justify-self: start; padding: 8px 18px; border: 3px solid var(--ink); border-radius: 99px; background: var(--gold); font-weight: 700; }
 #voice p { margin: 0; font-size: 14px; }
-@media (max-aspect-ratio: 3/4) { #doors { grid-template-columns: 1fr; } .door { grid-auto-flow: column; gap: 4vw; } .door .pic { font-size: clamp(48px, 12vh, 120px); } .door small { display: none; } }
 </style>
 
 <div id="hub">
