@@ -1,7 +1,7 @@
 {
-  "name": "Game Station: Word Trains, Math Rockets, Puzzle Ships and Physics Trucks",
-  "short_name": "Game Station",
-  "description": "Word Trains, Math Rockets and Puzzle Ships: games for letters, numbers, reading and logic.",
+  "name": "Homegrown Academy: Word Trains, Math Rockets, Puzzle Ships and Physics Trucks",
+  "short_name": "Homegrown",
+  "description": "Read, count and think through play: Word Trains, Math Rockets, Puzzle Ships and Physics Trucks.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
