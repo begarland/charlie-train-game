@@ -139,4 +139,3 @@ fieldset.games input { width: auto; }
 .preview b { padding: 8px 12px 0; } .preview span { padding: 2px 12px; color: var(--muted); font-size: 13px; } .preview small { padding: 2px 12px 9px; color: var(--muted); font-size: 12px; }
 .credit { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 700; }
 .credit img { height: 32px; width: auto; display: block; }
-h1 .brand { height: 40px; width: auto; vertical-align: middle; margin-left: 8px; }
