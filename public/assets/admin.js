@@ -328,7 +328,7 @@ function renderShop(s) {
   $('shopStatus').innerHTML = `Store ${s.domain ? esc(s.domain) : 'not set'} ${yes(s.domain)} · Storefront token ${yes(s.storefront)} · Webhook secret ${yes(s.webhook)}<br>
     In Shopify, send <b>Order payment</b> and <b>Order cancellation</b> webhooks (JSON) to <code>${esc(s.webhookUrl)}</code>`;
   if (document.activeElement?.form !== $('shopForm')) { $('shopForm').offers.value = s.offers; $('shopForm').manageUrl.value = s.manageUrl; }
-  if (s.unmatched.length) $('shopBox').open = true;
+  document.querySelector('[data-show=shop]').textContent = s.unmatched.length ? 'Shop ⚠️' : 'Shop';   // a payment nobody matched needs a look
   const at = iso => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   $('shopHooks').innerHTML = `<h3>Messages from the shop</h3>` + (!s.hooks.length ? '<p class="muted">None yet. Each paid or cancelled order should show up here within a few seconds.</p>' : `<table>
     <tr><th>When</th><th>About</th><th>Order</th><th>What happened</th></tr>
@@ -363,6 +363,17 @@ $('families').addEventListener('click', async e => {
   if (e.target.dataset.plan === 'limited' && !confirm('Lock most games for this family? They keep only the free games.')) return;
   await api('admin/families/' + id, { method: 'PATCH', body: { plan: e.target.dataset.plan } }); load(); loadCodes();
 });
+// ---- tabs: one group of cards at a time. Charts in a hidden tab draw themselves when it is first shown. ----
+function showTab(name) {
+  if (!document.querySelector(`[data-show="${name}"]`)) name = 'stats';
+  document.querySelectorAll('#tabs [data-show]').forEach(b => b.setAttribute('aria-selected', b.dataset.show === name));
+  document.querySelectorAll('#board [data-tab]').forEach(sec => sec.hidden = sec.dataset.tab !== name);
+  try { history.replaceState(null, '', '#' + name); } catch {}
+}
+$('tabs').addEventListener('click', e => { if (e.target.dataset?.show) { showTab(e.target.dataset.show); scrollTo({ top: 0 }); } });
+showTab(location.hash.slice(1) || 'stats');
+addEventListener('hashchange', () => showTab(location.hash.slice(1) || 'stats'));
+
 // ---- email log ----
 async function loadEmails() {
   let d; try { d = await api('admin/emails'); } catch { return; }

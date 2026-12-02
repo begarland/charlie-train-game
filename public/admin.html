@@ -21,9 +21,16 @@
     <button class="small" id="refresh">↻ Refresh</button>
     <p class="msg" id="msg"></p>
   </div>
+  <div class="tabs" id="tabs" role="tablist" style="flex-wrap:wrap">
+    <button role="tab" data-show="stats" aria-selected="true">Stats</button>
+    <button role="tab" data-show="codes" aria-selected="false">Sign-up codes</button>
+    <button role="tab" data-show="shop" aria-selected="false">Shop</button>
+    <button role="tab" data-show="people" aria-selected="false">People</button>
+    <button role="tab" data-show="site" aria-selected="false">Site</button>
+  </div>
   <div id="board" class="stack" style="gap:20px">
-    <section class="card"><h2>Right now</h2><div class="tiles" id="nowTiles"><p class="muted">Loading…</p></div></section>
-    <section class="card" id="codesCard">
+    <section class="card" data-tab="stats"><h2>Right now</h2><div class="tiles" id="nowTiles"><p class="muted">Loading…</p></div></section>
+    <section class="card" id="codesCard" data-tab="codes">
       <h2>Sign-up codes</h2>
       <p class="muted">Make one code for each place you share the site, like the school, Reddit or friends. Each has its own QR and link, works for many families, and shows who signed up with it.</p>
       <form id="addCode" class="settings">
@@ -37,7 +44,12 @@
         <p class="msg wide" id="codeMsg"></p>
       </form>
       <div class="tiles" id="planTiles"></div>
-      <details class="unlocks" id="shopBox"><summary>Paying in the shop</summary>
+      <div class="charts"><div id="cSources" class="wide"></div></div>
+      <div id="codes" class="codes"></div>
+    </section>
+    <section class="card" id="shopBox" data-tab="shop">
+      <h2>Shop</h2>
+      <p class="muted">Paying for every game in the Dash G store: what is for sale, and every message the shop has sent.</p>
         <p class="muted" id="shopStatus"></p>
         <p class="muted">One offer per line: <b>name | variant id | selling plan id | days</b>. Each offer must be its own product variant.
           Leave the selling plan empty for a one-time purchase, and days empty for "for good". Example:<br>
@@ -50,35 +62,32 @@
         </form>
         <div id="shopHooks" class="scroll"></div>
         <div id="unmatched"></div>
-      </details>
-      <div class="charts"><div id="cSources" class="wide"></div></div>
-      <div id="codes" class="codes"></div>
     </section>
-    <section class="card"><h2>Growth</h2><div class="charts"><div id="cGrowth"></div><div id="cSignups"></div><div id="cFunnel" class="wide"></div></div></section>
-    <section class="card"><h2>Activity</h2><div class="charts"><div id="cDau"></div><div id="cAnswers"></div><div id="cMinutes"></div><div id="cPerKid"></div><div id="cHours" class="wide"></div></div></section>
-    <section class="card"><h2>Games</h2><div class="charts"><div id="cShare"></div><div id="cFav"></div><div id="cModes" class="wide"></div><div id="cReach"></div><div id="cPlanets"></div></div></section>
-    <section class="card"><h2>Learning</h2><div class="charts"><div id="cAcc"></div><div id="cSpeed"></div><div id="cGameAcc"></div><div id="cHard"></div></div></section>
-    <section class="card"><h2>Coming back</h2><div class="charts"><div id="cLoyal"></div><div id="cSession"></div><div id="cCohort" class="wide"></div></div></section>
-    <section class="card"><h2>Parents</h2>
+    <section class="card" data-tab="stats"><h2>Growth</h2><div class="charts"><div id="cGrowth"></div><div id="cSignups"></div><div id="cFunnel" class="wide"></div></div></section>
+    <section class="card" data-tab="stats"><h2>Activity</h2><div class="charts"><div id="cDau"></div><div id="cAnswers"></div><div id="cMinutes"></div><div id="cPerKid"></div><div id="cHours" class="wide"></div></div></section>
+    <section class="card" data-tab="stats"><h2>Games</h2><div class="charts"><div id="cShare"></div><div id="cFav"></div><div id="cModes" class="wide"></div><div id="cReach"></div><div id="cPlanets"></div></div></section>
+    <section class="card" data-tab="stats"><h2>Learning</h2><div class="charts"><div id="cAcc"></div><div id="cSpeed"></div><div id="cGameAcc"></div><div id="cHard"></div></div></section>
+    <section class="card" data-tab="stats"><h2>Coming back</h2><div class="charts"><div id="cLoyal"></div><div id="cSession"></div><div id="cCohort" class="wide"></div></div></section>
+    <section class="card" data-tab="people"><h2>Parents</h2>
       <p class="muted">The grown-ups: when they sign in and what they have set up. Names only, no emails.</p>
       <div class="tiles" id="parentTiles"></div>
       <div class="charts"><div id="cSignins"></div><div id="cSteps"></div></div>
       <div class="scroll" id="parentTable"></div>
     </section>
-    <section class="card"><h2>Devices and versions</h2>
+    <section class="card" data-tab="people"><h2>Devices and versions</h2>
       <p class="muted">What people play on. A device is one browser on one phone, tablet or computer; it checks in when a game or the family page opens.</p>
       <div class="tiles" id="devTiles"></div>
       <div class="charts"><div id="cVersion"></div><div id="cKind"></div><div id="cOs"></div><div id="cBrowser"></div><div id="cScreens"></div><div id="cLang"></div><div id="cSizes" class="wide"></div></div>
     </section>
-    <section class="card"><h2>Time limits</h2><div class="tiles" id="limitTiles"></div><div class="charts"><div id="cLimits"></div><div id="cExtra"></div></div></section>
-    <section class="card"><h2>How parents set it up</h2><div class="charts" id="cSettings"></div></section>
-    <section class="card"><h2>Families</h2><div class="scroll" id="families"></div></section>
-    <section class="card"><h2>Email</h2>
+    <section class="card" data-tab="people"><h2>Time limits</h2><div class="tiles" id="limitTiles"></div><div class="charts"><div id="cLimits"></div><div id="cExtra"></div></div></section>
+    <section class="card" data-tab="people"><h2>How parents set it up</h2><div class="charts" id="cSettings"></div></section>
+    <section class="card" data-tab="people"><h2>Families</h2><div class="scroll" id="families"></div></section>
+    <section class="card" data-tab="site"><h2>Email</h2>
       <p class="muted" id="emailStatus"></p>
       <div class="row"><button id="testEmail">Send me a test email</button><p class="msg" id="emailMsg"></p></div>
       <div class="scroll" id="emailLog"></div>
     </section>
-    <section class="card"><h2>Site</h2><div class="tiles" id="siteTiles"></div></section>
+    <section class="card" data-tab="site"><h2>Site</h2><div class="tiles" id="siteTiles"></div></section>
   </div>
 </main>
 <script src="/assets/site.js"></script>
