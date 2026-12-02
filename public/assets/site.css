@@ -134,3 +134,6 @@ fieldset.games label.check { display: flex; align-items: center; gap: 6px; font-
 fieldset.games input { width: auto; }
 .edit-access[open] { display: grid; gap: 8px; }
 .settings > .wide { grid-column: 1 / -1; min-width: 0; }
+.preview { display: grid; max-width: 320px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #eef0f4; font-size: 14px; }
+.preview img { width: 100%; aspect-ratio: 1200 / 630; display: block; object-fit: cover; }
+.preview b { padding: 8px 12px 0; } .preview span { padding: 2px 12px; color: var(--muted); font-size: 13px; } .preview small { padding: 2px 12px 9px; color: var(--muted); font-size: 12px; }

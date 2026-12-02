@@ -103,6 +103,6 @@
   </section>
 </main>
 <script src="/assets/site.js"></script>
-<script type="module">import { showVersion } from '/shared/version-tag.js'; document.body.style.position = 'relative'; showVersion(document.body);</script>
+<script type="module">import { showVersion } from '/shared/version-tag.js'; import { reportDevice } from '/shared/device.js'; reportDevice(); document.body.style.position = 'relative'; showVersion(document.body);</script>
 <script src="/assets/charts.js"></script>
 <script src="/assets/parents.js"></script>

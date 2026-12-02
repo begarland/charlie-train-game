@@ -40,6 +40,8 @@ const ROUTES = [
   ['POST', 'progress', game.progress],
   ['POST', 'style', game.style],
   ['POST', 'playtime', game.playtime],
+  ['POST', 'device', game.device],
+  ['GET', 'join/:code', admin.join],
   ['GET', 'cron/weekly', cron.weekly],
   ['GET', 'speech', speech.speak],
   ['GET', 'admin/stats', admin.stats],

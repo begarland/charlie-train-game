@@ -8,6 +8,38 @@ const tile = (value, label, delta = '') => `<div class="tile"><b>${esc(value)}</
 const delta = (a, b, what) => a === b ? `<span class="delta">same as the week before</span>`
   : `<span class="delta ${a > b ? 'up' : 'down'}">${a > b ? '▲' : '▼'} ${Math.abs(a - b)} ${a > b ? 'more' : 'fewer'} ${what} than the week before</span>`;
 
+// Every device's screen as a rectangle from the same corner, all at one scale: where they pile up is the size to design for.
+function screenMap(el, sizes) {
+  el.replaceChildren(); el.className = 'viz wide';
+  const h3 = document.createElement('h3'); h3.textContent = 'Screens, drawn to scale'; el.append(h3);
+  const sub = document.createElement('p'); sub.className = 'muted'; el.append(sub);
+  if (!sizes.length) { sub.textContent = 'No device has checked in yet.'; return; }
+  sub.textContent = 'Each outline is one device, held the way it was when it checked in. Darker edges are sizes many devices share. Touch or hover for the numbers.';
+  const KIND = { Phone: C.GAME.train, Tablet: C.GAME.rockets, Computer: C.GAME.ships }, kinds = Object.keys(KIND).filter(k => sizes.some(s => s.kind === k));
+  const lg = document.createElement('div'); lg.className = 'viz-legend';
+  for (const k of kinds) { const it = document.createElement('span'), sw = document.createElement('i'); sw.className = 'viz-swatch'; sw.style.background = KIND[k]; it.append(sw, k); lg.append(it); }
+  el.append(lg);
+  const plot = document.createElement('div'); plot.className = 'viz-plot'; el.append(plot);
+  const maxW = Math.max(...sizes.map(s => s.view_w || s.w)), maxH = Math.max(...sizes.map(s => s.view_h || s.h));
+  const draw = () => {
+    const W = plot.clientWidth || 600, k = Math.min((W - 50) / maxW, 360 / maxH), H = maxH * k + 30, NS = 'http://www.w3.org/2000/svg';
+    plot.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Screen sizes drawn to scale"></svg>`; const svg = plot.firstChild;
+    const counts = {}; for (const s of sizes) { const key = `${s.kind}|${s.view_w || s.w}|${s.view_h || s.h}`; (counts[key] ??= { ...s, n: 0 }).n++; }
+    for (const s of Object.values(counts).sort((a, b) => (b.view_w || b.w) * (b.view_h || b.h) - (a.view_w || a.w) * (a.view_h || a.h))) {
+      const w = s.view_w || s.w, h = s.view_h || s.h, r = document.createElementNS(NS, 'rect');
+      for (const [a, v] of Object.entries({ x: 40, y: 4, width: w * k, height: h * k, rx: 6, fill: KIND[s.kind] || C.BLUE, 'fill-opacity': .05, stroke: KIND[s.kind] || C.BLUE, 'stroke-width': Math.min(5, 1 + s.n), 'stroke-opacity': .85 })) r.setAttribute(a, v);
+      const t = document.createElementNS(NS, 'title'); t.textContent = `${w} × ${h} window on a ${s.w} × ${s.h} screen (${s.kind || 'device'}, ×${s.dpr || 1} pixels): ${s.n} device${s.n === 1 ? '' : 's'}`; r.append(t);
+      svg.append(r);
+    }
+    for (const [x, y, label, anchor] of [[40 + maxW * k, H - 8, `${maxW} px wide`, 'end'], [36, 4 + maxH * k, `${maxH} px tall`, 'end']]) {
+      const t = document.createElementNS(NS, 'text'); t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', anchor); t.setAttribute('class', 'viz-axis'); t.textContent = label;
+      if (label.includes('tall')) t.setAttribute('transform', `rotate(-90 ${x} ${y})`), t.setAttribute('text-anchor', 'start');
+      svg.append(t);
+    }
+  };
+  draw(); new ResizeObserver(draw).observe(plot);
+}
+
 async function load() {
   $('board').classList.add('loading'); $('msg').textContent = '';
   let d;
@@ -106,6 +138,23 @@ function draw(d) {
       const size = d.cohorts.find(r => r.cohort === c).size; return pct(d.cohorts.find(r => r.cohort === c && r.week_no === i)?.active || 0, size);
     })), empty: 'No kids were added in the last 10 weeks.' });
 
+  // ---- devices and versions ----
+  const D = d.devices, dt = D.totals, share = n => `${pct(n, dt.devices)}%`;
+  $('devTiles').innerHTML = tile(dt.devices, `Devices, last ${span}`) + tile(dt.today, 'Devices today') + tile(dt.kid, 'Kid devices (login link)') + tile(dt.parent, 'Parent devices') +
+    tile(dt.devices ? share(dt.installed) : '–', `Added to home screen (${dt.installed})`) + tile(dt.devices ? share(dt.touch) : '–', 'Touch screens') +
+    tile(dt.families ? (dt.devices / dt.families).toFixed(1) : '–', 'Devices per family') +
+    tile(dt.devices ? share(D.version.find(v => v.label === d.system.version)?.n || 0) : '–', `On the newest version (${d.system.version})`);
+  const rows = (list, color) => list.map(r => ({ label: r.label, value: r.n, note: share(r.n), color }));
+  const none = `No device has checked in during the last ${span}.`;
+  C.bars($('cVersion'), { title: 'Version being played', sub: `Newest is ${d.system.version}. Older ones are devices that have not reloaded since.`,
+    rows: D.version.map(r => ({ label: r.label + (r.label === d.system.version ? ' (newest)' : ''), value: r.n, note: share(r.n), color: r.label === d.system.version ? C.GAME.ships : C.BLUE })), empty: none });
+  C.bars($('cKind'), { title: 'Kind of device', rows: rows(D.kind), empty: none });
+  C.bars($('cOs'), { title: 'System', rows: rows(D.os), empty: none });
+  C.bars($('cBrowser'), { title: 'Browser', rows: rows(D.browser), empty: none });
+  C.bars($('cScreens'), { title: 'Screen sizes', sub: 'Width × height in CSS pixels, most common first.', rows: D.screens.map(r => ({ label: `${r.label} (${(r.kind || '').toLowerCase()})`, value: r.n, note: share(r.n) })), empty: none });
+  C.bars($('cLang'), { title: 'Language', rows: rows(D.lang), empty: none });
+  screenMap($('cSizes'), D.sizes);
+
   // ---- time limits ----
   const L = d.limits;
   $('limitTiles').innerHTML = tile(`${L.with_limit} of ${L.kids}`, 'Kids with a daily limit') + tile(`${L.with_window} of ${L.kids}`, 'Kids with play hours set') +
@@ -148,7 +197,8 @@ function draw(d) {
 
 // ---- sign-up codes ----
 let codeList = [];
-const linkFor = code => `${location.origin}/login.html?invite=${code}`;
+const linkFor = code => `${location.origin}/join/${code}`;   // a small page with a nice preview for text messages, which then opens sign-up
+let shareDefault = { title: '', text: '' };
 function qrOf(text) { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); return qr; }
 function qrSvg(text) {
   const qr = qrOf(text), n = qr.getModuleCount(); let d = '';
@@ -175,7 +225,7 @@ $('codeAccess').onchange = () => { $('codeGames').hidden = $('codeAccess').value
 
 async function loadCodes() {
   let d; try { d = await api(`admin/codes?tz=${encodeURIComponent(tz)}`); } catch { return; }
-  codeList = d.codes; catalog = d.catalog; defaultFree = d.defaultFree;
+  codeList = d.codes; catalog = d.catalog; defaultFree = d.defaultFree; shareDefault = d.shareDefault;
   $('planTiles').innerHTML = tile(d.other.full, 'Families with every game') + tile(d.other.limited, 'Families with some games') + tile(d.other.upgraded, 'Unlocked after signing up');
   if (document.activeElement?.form !== $('upgradeForm')) { $('upgradeForm').url.value = d.upgradeUrl; $('upgradeForm').text.value = d.upgradeText; }
   const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'not yet';
@@ -194,8 +244,15 @@ async function loadCodes() {
           <div class="tile"><b>${c.scans ? Math.round(100 * c.uses / c.scans) + '%' : '–'}</b><span>Opened, then signed up</span></div>
         </div>
         <input readonly value="${esc(linkFor(c.code))}" aria-label="Sign-up link for ${esc(c.label)}" onfocus="this.select()">
-        <div class="row"><button class="small" data-do="copy">Copy link</button><button class="small" data-do="png">Save QR picture</button>
+        <div class="row">${navigator.share ? '<button class="small primary" data-do="share">📤 Share</button>' : ''}<button class="small" data-do="copy">Copy link</button><button class="small" data-do="png">Save QR picture</button>
           <button class="small ${c.active ? 'danger' : ''}" data-do="toggle">${c.active ? 'Pause' : 'Switch back on'}</button></div>
+        <details class="edit-access"><summary>How the link looks in a text message</summary>
+          <div class="preview"><img src="/icons/share.png" alt="" loading="lazy"><b>${esc(c.share_title || shareDefault.title)}</b><span>${esc(c.share_text || shareDefault.text)}</span><small>${esc(location.host)}</small></div>
+          <p class="muted">Messages, WhatsApp and most apps show the link like this. Phones keep a copy, so a change here can take a while to show for a link someone has already seen.</p>
+          <label>Headline <input data-field="shareTitle" maxlength="70" value="${esc(c.share_title || '')}" placeholder="${esc(shareDefault.title)}"></label>
+          <label>Line underneath <textarea data-field="shareText" rows="2" maxlength="200" placeholder="${esc(shareDefault.text)}">${esc(c.share_text || '')}</textarea></label>
+          <div class="row"><button class="small primary" data-do="saveShare">Save</button><p class="msg"></p></div>
+        </details>
         <details class="edit-access"><summary>Change what this code gives</summary>
           <p class="muted">The free games apply straight away to every family that came in on this code and has not unlocked everything. Switching between "every game" and "some games" only affects new sign-ups.</p>
           <label>What they get <select data-field="access"><option value="full" ${c.access !== 'limited' ? 'selected' : ''}>All games free</option><option value="limited" ${c.access === 'limited' ? 'selected' : ''}>Some games free</option></select></label>
@@ -215,6 +272,13 @@ $('codes').addEventListener('click', async e => {
   const c = codeList.find(x => x.code === e.target.closest('.code').dataset.code);
   if (act === 'png') return qrPng(c);
   if (act === 'copy') { try { await navigator.clipboard.writeText(linkFor(c.code)); e.target.textContent = 'Copied'; } catch { e.target.closest('.code').querySelector('input').select(); } return; }
+  if (act === 'share') { try { await navigator.share({ title: c.share_title || shareDefault.title, text: c.share_title || shareDefault.title, url: linkFor(c.code) }); } catch {} return; }
+  if (act === 'saveShare') {
+    const box = e.target.closest('details'), msg = box.querySelector('.msg');
+    try { await api('admin/codes/' + c.code, { method: 'PATCH', body: { shareTitle: box.querySelector('[data-field=shareTitle]').value, shareText: box.querySelector('[data-field=shareText]').value } }); await loadCodes(); }
+    catch (err) { msg.textContent = err.message; }
+    return;
+  }
   if (act === 'saveAccess') {
     const box = e.target.closest('details'), msg = box.querySelector('.msg'), access = box.querySelector('[data-field=access]').value;
     try { await api('admin/codes/' + c.code, { method: 'PATCH', body: { access, ...(access === 'limited' ? { freeGames: pickedGames(box) } : {}) } }); await loadCodes(); }

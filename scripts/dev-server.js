@@ -10,7 +10,8 @@ const port = process.env.PORT || 3000;
 
 http.createServer(async (req, res) => {
   const path = new URL(req.url, 'http://local').pathname;
-  if (path.startsWith('/api')) return handler(req, res);
+  if (path.startsWith('/join/')) req.url = '/api' + path;   // same as the rewrite in vercel.json
+  if (path.startsWith('/api') || path.startsWith('/join/')) return handler(req, res);
   const file = join(root, normalize(path.endsWith('/') ? path + 'index.html' : path));
   try {
     const data = await readFile(file.startsWith(root) ? file : join(root, 'index.html'));

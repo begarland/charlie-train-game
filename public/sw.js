@@ -2,7 +2,7 @@
 // fetched fresh when online and served from the saved copy when not. API calls are never cached here.
 const CACHE = 'word-train-dev';   // the build step swaps "dev" for the commit, so every deploy gets a fresh cache
 const SOUNDS = [...'abcdefghijklmnopqrstuvwxyz', 'sh', 'ch', 'th'].map(s => `/sounds/${s}.mp3`);
-const SHARED = ['core.js', 'audio.js', 'session.js', 'trace.js', 'letters.js', 'words.js', 'version-tag.js', 'quest.js', 'bonus.js', 'again.js', 'gate.js', 'access.js', 'base.css'].map(f => '/shared/' + f);
+const SHARED = ['core.js', 'audio.js', 'session.js', 'trace.js', 'letters.js', 'words.js', 'version-tag.js', 'quest.js', 'bonus.js', 'again.js', 'gate.js', 'access.js', 'device.js', 'base.css'].map(f => '/shared/' + f);
 const CORE = ['/', '/train/', '/train/main.js', '/train/train.css', '/rockets/', '/rockets/main.js', '/rockets/rockets.css', '/ships/', '/ships/main.js', '/ships/ships.css', '/trucks/', '/trucks/main.js', '/trucks/trucks.css',
   ...SHARED, '/version.js', '/manifest.webmanifest', '/icons/icon-192.png?v=3', ...SOUNDS];
 

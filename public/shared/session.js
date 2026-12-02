@@ -2,6 +2,7 @@
 import { store } from './core.js';
 import { startGate, localDay } from './gate.js';
 import { applyAccess } from './access.js';
+import { reportDevice } from './device.js';
 
 // Loads the kid, their settings and their trains. Sends signed-out visitors to the right page.
 // Falls back to the copy saved last time when there is no connection.
@@ -24,6 +25,7 @@ export async function loadKid() {
   data.trial = data.canExit && params.has('trial');
   startGate(data);   // the optional daily limit and play hours
   applyAccess(data); // locks on games this family does not have
+  reportDevice();
   return data;
 }
 
