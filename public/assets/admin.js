@@ -131,9 +131,9 @@ function draw(d) {
 
   // ---- families ----
   const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'never';
-  $('families').innerHTML = `<table><tr><th>Family</th><th class="num">Joined</th><th class="num">Parents</th><th class="num">Kids</th><th class="num">Own trains</th>
+  $('families').innerHTML = `<table><tr><th>Family</th><th>Came from</th><th class="num">Joined</th><th class="num">Parents</th><th class="num">Kids</th><th class="num">Own trains</th>
     <th class="num">Answers</th><th class="num">Days played</th><th class="num">Play time</th><th class="num">Last played</th><th class="num">Time limits</th></tr>
-    ${d.families.map(f => `<tr><td>${esc(f.name)}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.parents}</td><td class="num">${f.kids}</td><td class="num">${f.trains}</td>
+    ${d.families.map(f => `<tr><td>${esc(f.name)}</td><td>${esc(f.source || '–')}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.parents}</td><td class="num">${f.kids}</td><td class="num">${f.trains}</td>
       <td class="num">${C.num(f.answers)}</td><td class="num">${f.days_played}</td><td class="num">${hrs(f.seconds)}</td><td class="num">${when(f.last_played)}</td><td class="num">${f.gated ? f.gated + ' kid' + (f.gated === 1 ? '' : 's') : '–'}</td></tr>`).join('')}</table>
     <p class="muted">Answers, days and play time are for the last ${span}.</p>`;
 
@@ -145,10 +145,68 @@ function draw(d) {
   $('asOf').textContent = `Every family on the site. Family names and counts only: no emails or login links. Updated ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`;
 }
 
+// ---- sign-up codes ----
+let codeList = [];
+const linkFor = code => `${location.origin}/login.html?invite=${code}`;
+function qrOf(text) { const qr = qrcode(0, 'M'); qr.addData(text); qr.make(); return qr; }
+function qrSvg(text) {
+  const qr = qrOf(text), n = qr.getModuleCount(); let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + 2},${r + 2}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" role="img" aria-label="QR code" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+// A printable picture: the QR with what it is for underneath.
+function qrPng(c) {
+  const qr = qrOf(linkFor(c.code)), n = qr.getModuleCount(), cell = Math.floor(880 / (n + 4)), size = cell * (n + 4);
+  const cv = document.createElement('canvas'); cv.width = size; cv.height = size + 150;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) g.fillRect((k + 2) * cell, (r + 2) * cell, cell, cell);
+  g.textAlign = 'center'; g.fillStyle = '#2b2d42';
+  g.font = '700 52px Fredoka, "Arial Rounded MT Bold", sans-serif'; g.fillText('Scan to sign up', size / 2, size + 40);
+  g.font = '500 34px Fredoka, "Arial Rounded MT Bold", sans-serif'; g.fillText(`${location.host} · code ${c.code}`, size / 2, size + 100);
+  const a = document.createElement('a'); a.download = `signup-${c.label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`; a.href = cv.toDataURL('image/png'); a.click();
+}
+async function loadCodes() {
+  let d; try { d = await api(`admin/codes?tz=${encodeURIComponent(tz)}`); } catch { return; }
+  codeList = d.codes;
+  const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'not yet';
+  C.bars($('cSources'), { title: 'Where families came from', sub: 'Sign-ups by code, all time.',
+    rows: [...d.codes.map(c => ({ label: c.label, value: c.uses, note: c.scans ? `${Math.round(100 * c.uses / c.scans)}% of ${c.scans} opens` : 'no opens yet' })),
+      { label: 'Invited by a family', value: d.other.invited, color: '#f47230' }, { label: 'No code (first family)', value: d.other.direct, color: '#00b894' }] });
+  $('codes').innerHTML = d.codes.map(c => {
+    const state = !c.active ? 'Paused' : !c.live ? (c.max_uses != null && c.uses >= c.max_uses ? 'Full' : 'Ended') : 'Working';
+    return `<div class="code ${c.live ? '' : 'off'}" data-code="${esc(c.code)}">
+      <div class="qr">${qrSvg(linkFor(c.code))}</div>
+      <div class="stack">
+        <div class="row"><b class="who">${esc(c.label)}</b><span class="tag">${state}</span></div>
+        <div class="tiles">
+          <div class="tile"><b>${c.scans}</b><span>Opened</span></div>
+          <div class="tile"><b>${c.uses}${c.max_uses != null ? ' of ' + c.max_uses : ''}</b><span>Signed up</span></div>
+          <div class="tile"><b>${c.scans ? Math.round(100 * c.uses / c.scans) + '%' : '–'}</b><span>Opened, then signed up</span></div>
+        </div>
+        <input readonly value="${esc(linkFor(c.code))}" aria-label="Sign-up link for ${esc(c.label)}" onfocus="this.select()">
+        <div class="row"><button class="small" data-do="copy">Copy link</button><button class="small" data-do="png">Save QR picture</button>
+          <button class="small ${c.active ? 'danger' : ''}" data-do="toggle">${c.active ? 'Pause' : 'Switch back on'}</button></div>
+        <p class="muted">Made ${when(c.created_at)}${c.expires_at ? `, ${new Date(c.expires_at) > new Date() ? 'stops' : 'stopped'} ${when(c.expires_at)}` : ''}.</p>
+        ${c.families.length ? `<details><summary>${c.families.length} famil${c.families.length === 1 ? 'y' : 'ies'} signed up</summary><div class="scroll"><table>
+          <tr><th>Family</th><th>Came from</th><th class="num">Joined</th><th class="num">Kids</th><th class="num">Answers</th><th class="num">Last played</th></tr>
+          ${c.families.map(f => `<tr><td>${esc(f.name)}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.kids}</td><td class="num">${C.num(f.answers)}</td><td class="num">${f.last_played ? when(f.last_played) : 'never'}</td></tr>`).join('')}
+        </table></div></details>` : '<p class="muted">Nobody has signed up with this one yet.</p>'}
+      </div></div>`;
+  }).join('') || '<p class="muted">No codes yet. Make the first one above.</p>';
+}
+$('codes').addEventListener('click', async e => {
+  const act = e.target.dataset?.do; if (!act) return;
+  const c = codeList.find(x => x.code === e.target.closest('.code').dataset.code);
+  if (act === 'png') return qrPng(c);
+  if (act === 'copy') { try { await navigator.clipboard.writeText(linkFor(c.code)); e.target.textContent = 'Copied'; } catch { e.target.closest('.code').querySelector('input').select(); } return; }
+  if (act === 'toggle') { await api('admin/codes/' + c.code, { method: 'PATCH', body: { active: !c.active } }); loadCodes(); }
+});
+onSubmit($('addCode'), $('codeMsg'), async body => { await api('admin/codes', { method: 'POST', body }); $('addCode').reset(); await loadCodes(); }, 'Made. It is the first one below.');
+
 document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => {
   range = Number(b.dataset.days);
   document.querySelectorAll('[data-days]').forEach(x => x.setAttribute('aria-pressed', x === b));
   load();
 });
-$('refresh').onclick = load;
-load();
+$('refresh').onclick = () => { load(); loadCodes(); };
+load(); loadCodes();

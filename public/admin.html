@@ -23,6 +23,19 @@
   </div>
   <div id="board" class="stack" style="gap:20px">
     <section class="card"><h2>Right now</h2><div class="tiles" id="nowTiles"><p class="muted">Loading…</p></div></section>
+    <section class="card" id="codesCard">
+      <h2>Sign-up codes</h2>
+      <p class="muted">Make one code for each place you share the site, like the school, Reddit or friends. Each has its own QR and link, works for many families, and shows who signed up with it.</p>
+      <form id="addCode" class="settings">
+        <label>Name <input name="label" required maxlength="40" placeholder="School"></label>
+        <label>Most families (optional) <input name="maxUses" type="number" min="1" inputmode="numeric" placeholder="no limit"></label>
+        <label>Stops after days (optional) <input name="days" type="number" min="1" inputmode="numeric" placeholder="never"></label>
+        <div class="row"><button type="submit" class="primary">Make code</button></div>
+        <p class="msg wide" id="codeMsg"></p>
+      </form>
+      <div class="charts"><div id="cSources" class="wide"></div></div>
+      <div id="codes" class="codes"></div>
+    </section>
     <section class="card"><h2>Growth</h2><div class="charts"><div id="cGrowth"></div><div id="cSignups"></div><div id="cFunnel" class="wide"></div></div></section>
     <section class="card"><h2>Activity</h2><div class="charts"><div id="cDau"></div><div id="cAnswers"></div><div id="cMinutes"></div><div id="cPerKid"></div><div id="cHours" class="wide"></div></div></section>
     <section class="card"><h2>Games</h2><div class="charts"><div id="cShare"></div><div id="cFav"></div><div id="cModes" class="wide"></div><div id="cReach"></div><div id="cPlanets"></div></div></section>
@@ -36,4 +49,5 @@
 </main>
 <script src="/assets/site.js"></script>
 <script src="/assets/charts.js"></script>
+<script src="/assets/qrcode.js"></script>
 <script src="/assets/admin.js"></script>

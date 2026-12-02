@@ -120,3 +120,11 @@ main.wide { max-width: 1180px; }
 .filters button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .loading { opacity: .5; transition: opacity .15s; }
 .stack > *, .charts > *, #stats > * { min-width: 0; }
+/* Admin sign-up codes: a QR beside its numbers. */
+.codes { display: grid; gap: 14px; }
+.code { display: grid; grid-template-columns: 170px 1fr; gap: 16px; padding: 14px; border: 2px solid var(--line); border-radius: 16px; background: #fff; align-items: start; }
+.code > * { min-width: 0; } .code.off .qr { opacity: .35; }
+.code .qr svg { display: block; width: 100%; height: auto; border: 2px solid var(--ink); border-radius: 10px; }
+.code .who { font-size: 20px; } .code details summary { font-weight: 700; cursor: pointer; }
+.settings .msg.wide { grid-column: 1 / -1; min-height: 0; }
+@media (max-width: 560px) { .code { grid-template-columns: 1fr; } .code .qr { max-width: 220px; } }

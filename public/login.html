@@ -40,7 +40,7 @@
       <label>Email <input id="upEmail" name="email" type="email" autocomplete="username" required></label>
       <label>Password <input id="upPassword" name="password" type="password" autocomplete="new-password" required minlength="8"></label>
       <label>Invite code <input id="upInvite" name="invite" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"></label>
-      <p class="muted">Password needs at least 8 characters. New families need an invite code from a family that already plays.</p>
+      <p class="muted">Password needs at least 8 characters. New families need an invite code.</p>
       <button type="submit" class="primary">Create family</button>
       <p class="msg" id="upMsg"></p>
     </form>
@@ -61,6 +61,11 @@ $('forgotBtn').onclick = () => { $('forgot').hidden = false; $('fEmail').value =
 onSubmit($('forgot'), $('fMsg'), body => api('auth/forgot', { method: 'POST', body }), 'If that email has an account, a reset link is on its way.');
 // An invite link opens straight on the sign-up form with the code filled in.
 const invite = new URLSearchParams(location.search).get('invite');
-if (invite) { show(true); $('upInvite').value = invite; }
+if (invite) {
+  show(true); $('upInvite').value = invite;
+  // Tell them now if the code has run out, before they fill in the whole form.
+  api('auth/code', { method: 'POST', body: { code: invite } })
+    .then(r => { if (!r.ok) $('upMsg').textContent = 'This sign-up code is no longer active. Ask whoever shared it for a new one.'; }).catch(() => {});
+}
 api('me').then(me => { if (me.kind === 'parent') done(); }).catch(() => {});
 </script>

@@ -43,6 +43,10 @@ const ROUTES = [
   ['GET', 'cron/weekly', cron.weekly],
   ['GET', 'speech', speech.speak],
   ['GET', 'admin/stats', admin.stats],
+  ['GET', 'admin/codes', admin.codes],
+  ['POST', 'admin/codes', admin.addCode],
+  ['PATCH', 'admin/codes/:code', admin.updateCode],
+  ['POST', 'auth/code', auth.checkCode],
 ];
 
 function match(method, path) {
