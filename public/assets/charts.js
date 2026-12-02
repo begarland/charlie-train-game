@@ -3,8 +3,8 @@
 const Charts = (() => {
   const NS = 'http://www.w3.org/2000/svg';
   // One colour per game, in a fixed order checked for colour-blind separation. Colour follows the game, never its rank.
-  const GAME = { train: '#257de0', rockets: '#f47230', ships: '#00b894', trucks: '#f2a600' };
-  const GAME_NAMES = { train: 'Word Trains', rockets: 'Math Rockets', ships: 'Puzzle Ships', trucks: 'Physics Trucks' };
+  const GAME = { train: '#257de0', rockets: '#f47230', ships: '#00b894', trucks: '#f2a600', planes: '#ee7fac', cars: '#008a17' };
+  const GAME_NAMES = { train: 'Word Trains', rockets: 'Math Rockets', ships: 'Puzzle Ships', trucks: 'Physics Trucks', planes: 'Map Planes', cars: 'Kindness Cars' };
   const BLUE = '#257de0';
   const RAMP = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];   // light to dark: more is darker
   const GRID = '#e9e2d2', AXIS = '#5d6079';

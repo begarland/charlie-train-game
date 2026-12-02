@@ -1,6 +1,6 @@
 // Admin page: one request, then every tile, chart and table is drawn from that same slice.
 const C = Charts, tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-const GAMES = Object.keys(C.GAME), ICON = { train: '🚂', rockets: '🚀', ships: '⛵', trucks: '🚚' };
+const GAMES = Object.keys(C.GAME), ICON = { train: '🚂', rockets: '🚀', ships: '⛵', trucks: '🚚', planes: '✈️', cars: '🚗' };
 let range = 30;
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 const hrs = sec => sec >= 3600 ? (sec / 3600).toFixed(1) + ' h' : Math.round(sec / 60) + ' min';

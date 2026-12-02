@@ -19,8 +19,8 @@
   padding: max(3vh, 12px) max(16px, env(safe-area-inset-right, 0px)) max(2vh, 10px) max(16px, env(safe-area-inset-left, 0px));
   background: linear-gradient(var(--sky-top), var(--sky-low)); }
 #hub h1 { margin: 0; font-size: clamp(26px, 6vh, 60px); line-height: 1.05; text-wrap: balance; }
-/* Four doors, two by two: trains and rockets on top, ships and trucks below. */
-#doors { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: clamp(10px, 2.4vmin, 28px); min-height: 0; max-width: 1180px; width: 100%; margin: 0 auto; }
+/* Six doors, one for each world. */
+#doors { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; gap: clamp(10px, 2.4vmin, 28px); min-height: 0; max-width: 1180px; width: 100%; margin: 0 auto; }
 .door .pic { font-size: clamp(44px, min(17vh, 17vw), 150px); line-height: 1; }
 .door { font-size: clamp(17px, min(4.6vh, 4.6vw), 40px); }
 .door { display: grid; place-content: center; justify-items: center; gap: .8vh; min-height: 0; padding: 12px; text-decoration: none;
@@ -29,6 +29,12 @@
 .door:active { translate: 0 6px; box-shadow: 0 4px 0 var(--ink); }
 .door.ships { background: linear-gradient(#bfe8fb 58%, #4aa3df 58%); }
 .door.trucks { background: linear-gradient(#ffe9b8 66%, #c99a5b 66%); }
+.door.planes { background: linear-gradient(#6ec3f0, #dff4fb); }
+.door.cars { background: linear-gradient(#c8f0d8 64%, #8a8fa3 64%); }
+/* Six worlds: three rows of two when the screen is tall, two rows of three when it is wide. */
+.door .pic { font-size: clamp(34px, min(11vh, 15vw), 130px); }
+.door { font-size: clamp(15px, min(3.4vh, 4.4vw), 36px); border-radius: 26px; }
+@media (min-aspect-ratio: 1/1) { #doors { grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; } .door .pic { font-size: clamp(40px, min(17vh, 10vw), 140px); } }
 .door small { font-size: .45em; font-weight: 500; }
 .door.train { background: linear-gradient(#bfe8fb 62%, #7cc36a 62%); }
 .door.rockets { color: #fff; background:
@@ -60,6 +66,8 @@
     <a class="door rockets" id="toRockets" href="/rockets/"><span class="pic">🚀</span>Math Rockets<small>counting, adding and taking away</small></a>
     <a class="door ships" id="toShips" href="/ships/"><span class="pic">⛵</span>Puzzle Ships<small>reading and thinking puzzles</small></a>
     <a class="door trucks" id="toTrucks" href="/trucks/"><span class="pic">🚚</span>Physics Trucks<small>ramps, cranes and bridges</small></a>
+    <a class="door planes" id="toPlanes" href="/planes/"><span class="pic">✈️</span>Map Planes<small>places, maps and clocks</small></a>
+    <a class="door cars" id="toCars" href="/cars/"><span class="pic">🚗</span>Kindness Cars<small>feelings, turns and helping</small></a>
   </div>
   <div id="msg" role="status"><span class="chug" aria-hidden="true">🚂</span><p id="msgText">Getting the games ready…</p></div>
   <footer>
@@ -118,6 +126,8 @@ try {
     $('toRockets').href = withQuery('/rockets/');
     $('toShips').href = withQuery('/ships/');
     $('toTrucks').href = withQuery('/trucks/');
+    $('toPlanes').href = withQuery('/planes/');
+    $('toCars').href = withQuery('/cars/');
     $('exit').hidden = !data.canExit;
     $('parentsLink').hidden = data.canExit;
     $('msg').hidden = true;

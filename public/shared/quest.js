@@ -218,6 +218,7 @@ async function arrive(my, saved) {
 function renderHome() {
   $('title').textContent = document.title = `${G.kid.name}'s ${cfg.title}`;
   $('homeArt').innerHTML = cfg.styles ? lookArt() : cfg.homeArt();
+  cfg.onHome?.(progress);
   if (cfg.styles) {   // progress toward the next look he has not earned yet
     const all = looks(), next = all.findIndex((l, n) => !lookOpen(n)), have = progress.answers || 0;
     $('nextUnlock').hidden = next < 0;

@@ -153,7 +153,7 @@ function todayNote(k) {
   const t = k.today, min = Math.round((k.played_sec || 0) / 60);
   if (!t || !t.answers) return min ? `Today: ${min} minute${min === 1 ? '' : 's'} of play, no answers saved yet.` : 'Has not played today.';
   const list = items => items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items.at(-1);
-  const WORLD = { train: 'Word Trains', rockets: 'Math Rockets', ships: 'Puzzle Ships', trucks: 'Physics Trucks' };
+  const WORLD = { train: 'Word Trains', rockets: 'Math Rockets', ships: 'Puzzle Ships', trucks: 'Physics Trucks', planes: 'Map Planes', cars: 'Kindness Cars' };
   const parts = [`<b>Today:</b> ${min ? `${min} minute${min === 1 ? '' : 's'}, ` : ''}${t.answers} answer${t.answers === 1 ? '' : 's'}, ${Math.round(100 * t.right / t.answers)}% right first try in ${list(t.worlds.map(w => WORLD[w]))}.`];
   if (t.better.length) parts.push(`Got better at ${list(t.better.map(esc))}.`);
   if (t.earned.length) parts.push(`🎉 Earned the ${list(t.earned.map(esc))}.`);
@@ -188,6 +188,8 @@ function renderKids() {
         <button type="button" role="tab" data-tab="rockets" aria-selected="${tab === 'rockets'}">🚀 Math Rockets</button>
         <button type="button" role="tab" data-tab="ships" aria-selected="${tab === 'ships'}">⛵ Puzzle Ships</button>
         <button type="button" role="tab" data-tab="trucks" aria-selected="${tab === 'trucks'}">🚚 Physics Trucks</button>
+        <button type="button" role="tab" data-tab="planes" aria-selected="${tab === 'planes'}">✈️ Map Planes</button>
+        <button type="button" role="tab" data-tab="cars" aria-selected="${tab === 'cars'}">🚗 Kindness Cars</button>
       </div>
       <div class="panel" data-panel="train"${tab === 'train' ? '' : ' hidden'}>
         <div class="row"><span class="grow muted">${k.words} words made · ${k.stars} trains finished</span>
@@ -228,6 +230,18 @@ function renderKids() {
         <div class="settings"><label class="check wide"><input type="checkbox" data-setting="explainTrucks"${k.explain_trucks ? ' checked' : ''}> Explain why after each right answer</label></div>
         ${unlockEditor(k, 'truckTiers', 'Truck unlocks', state.rigs, k.truck_tiers || state.defaultTiers, 'Physics Trucks puzzles')}
       </div>
+      <div class="panel" data-panel="planes"${tab === 'planes' ? '' : ' hidden'}>
+        <div class="row"><span class="grow muted">${k.plane_answers} puzzles solved · ${k.plane_flights} flights done</span>
+          <button class="primary small" data-act="stats" data-game="planes">See progress</button></div>
+        ${questLevels(k, 'planes', 'sky level', state.skies, state.planeGames)}
+        ${unlockEditor(k, 'planeTiers', 'Plane unlocks', state.jets, k.plane_tiers || state.defaultTiers, 'Map Planes puzzles')}
+      </div>
+      <div class="panel" data-panel="cars"${tab === 'cars' ? '' : ' hidden'}>
+        <div class="row"><span class="grow muted">${k.car_answers} puzzles solved · ${k.car_drives} drives done</span>
+          <button class="primary small" data-act="stats" data-game="cars">See progress</button></div>
+        ${questLevels(k, 'cars', 'road', state.roads, state.carGames)}
+        ${unlockEditor(k, 'carTiers', 'Car unlocks', state.autos, k.car_tiers || state.defaultTiers, 'Kindness Cars puzzles')}
+      </div>
 
       <div class="row danger-row">
         <button class="small danger" data-act="clear">Clear progress</button>
@@ -264,7 +278,7 @@ $('kids').addEventListener('click', async e => {
     try {
       await api('kids/' + id, { method: 'PATCH', body: { [field]: tiers } });
       if (!tiers) editor.querySelectorAll('[data-tier]').forEach((i, n) => { i.value = defaults[n]; });
-      kid[{ unlockTiers: 'unlock_tiers', rocketTiers: 'rocket_tiers', boatTiers: 'boat_tiers', truckTiers: 'truck_tiers' }[field]] = tiers;
+      kid[{ unlockTiers: 'unlock_tiers', rocketTiers: 'rocket_tiers', boatTiers: 'boat_tiers', truckTiers: 'truck_tiers', planeTiers: 'plane_tiers', carTiers: 'car_tiers' }[field]] = tiers;
       msg.className = 'msg ok'; msg.textContent = 'Saved';
     } catch (err) { msg.className = 'msg'; msg.textContent = err.message; }
     return;
@@ -294,7 +308,7 @@ $('kids').addEventListener('change', async e => {
   const quest = e.target.dataset?.quest;
   if (quest && e.target.value !== '') {
     const id = e.target.closest('[data-kid]').dataset.kid, level = Number(e.target.value), game = e.target.dataset.game;
-    await api('kids/' + id, { method: 'PATCH', body: game ? { questLevel: { quest, game, level } } : { [quest === 'ships' ? 'shipLevel' : 'truckLevel']: level } });
+    await api('kids/' + id, { method: 'PATCH', body: game ? { questLevel: { quest, game, level } } : { [{ ships: 'shipLevel', trucks: 'truckLevel', planes: 'planeLevel', cars: 'carLevel' }[quest]]: level } });
     if (!game) await load();
     return;
   }
@@ -322,7 +336,7 @@ async function showStats(id, game = 'train') {
   const pct = (right, total) => total ? Math.round(100 * right / total) + '%' : '–';
   // Two cells: the percentage right first try, then the count behind it.
   const firstTry = (right, total) => `<td class="num"><b>${pct(right, total)}</b></td><td class="num">${right}</td>`;
-  const NAMES = { train: '🚂 Word Trains', rockets: '🚀 Math Rockets', ships: '⛵ Puzzle Ships', trucks: '🚚 Physics Trucks' };
+  const NAMES = { train: '🚂 Word Trains', rockets: '🚀 Math Rockets', ships: '⛵ Puzzle Ships', trucks: '🚚 Physics Trucks', planes: '✈️ Map Planes', cars: '🚗 Kindness Cars' };
   $('statsH').textContent = `${s.kid.avatar} ${s.kid.name}: ${game === 'all' ? 'all progress' : NAMES[game] + ' progress'}`;
   const r = s.rockets;
   const rocketHtml = (!r.answered ? `<p class="muted">No Math Rockets answers yet.</p>` : `
@@ -378,7 +392,9 @@ async function showStats(id, game = 'train') {
     </table></div>`;
   const shipHtml = questHtml(s.ships, { title: 'Puzzle Ships', trips: 'Voyages', furthest: 'Furthest sea', level: 'Sea', heard: true });
   const truckHtml = questHtml(s.trucks, { title: 'Physics Trucks', trips: 'Jobs done', furthest: 'Furthest site', level: 'Site' });
-  const parts = { train: trainHtml, rockets: rocketHtml, ships: shipHtml, trucks: truckHtml };
+  const planeHtml = questHtml(s.planes, { title: 'Map Planes', trips: 'Flights done', furthest: 'Furthest sky', level: 'Sky' });
+  const carHtml = questHtml(s.cars, { title: 'Kindness Cars', trips: 'Drives done', furthest: 'Furthest road', level: 'Road' });
+  const parts = { train: trainHtml, rockets: rocketHtml, ships: shipHtml, trucks: truckHtml, planes: planeHtml, cars: carHtml };
   // "View all progress" stacks the four games, each under its own heading.
   // An approximate school-grade guide: bragging rights, with its limits spelled out.
   const L = s.level, lvl = (title, g) => `<div class="tile"><b class="grade">${g ? esc(g.name) : '–'}</b><span>${title}</span>
@@ -423,7 +439,7 @@ function renderTrends(box, s, game) {
     return { ...r, a, b, change: r.now_n >= 5 && r.before_n >= 5 ? a - b : null };
   }).sort((x, y) => (y.change ?? -999) - (x.change ?? -999) || y.now_n - x.now_n);
   const better = skills.filter(r => r.change >= 5).slice(0, 3), worse = skills.filter(r => r.change != null && r.change <= -5).slice(-3).reverse();
-  const icon = { train: '🚂', rockets: '🚀', ships: '⛵', trucks: '🚚' };
+  const icon = { train: '🚂', rockets: '🚀', ships: '⛵', trucks: '🚚', planes: '✈️', cars: '🚗' };
   const list = rows => rows.map(r => `${icon[r.game]} ${esc(r.name)} (${r.b}% → ${r.a}%)`).join(', ');
   const headline = (better.length ? `<p><b>Getting better:</b> ${list(better)}</p>` : '') + (worse.length ? `<p><b>Could use practice:</b> ${list(worse)}</p>` : '');
   const cell = (p, n) => `<td class="num">${p == null ? '–' : `<b>${p}%</b> <span class="muted">of ${n}</span>`}</td>`;
