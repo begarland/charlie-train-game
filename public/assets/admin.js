@@ -325,8 +325,8 @@ $('codes').addEventListener('change', e => { if (e.target.dataset?.field === 'ac
 const money = (n, cur) => n ? new Intl.NumberFormat(undefined, { style: 'currency', currency: cur || 'USD' }).format(n) : '–';
 function renderShop(s) {
   const yes = ok => ok ? '✅' : '❌';
-  $('shopStatus').innerHTML = `Store ${s.domain ? esc(s.domain) : 'not set'} ${yes(s.domain)} · Storefront token ${yes(s.storefront)} · Webhook secret ${yes(s.webhook)}<br>
-    In Shopify, send <b>Order payment</b> and <b>Order cancellation</b> webhooks (JSON) to <code>${esc(s.webhookUrl)}</code>`;
+  $('shopStatus').innerHTML = `Store ${s.domain ? esc(s.domain) : 'not set'} ${yes(s.domain)} · Storefront token ${yes(s.storefront)} · Webhook secret ${yes(s.webhook)}`;
+  $('shopHookUrl').textContent = s.webhookUrl;
   if (document.activeElement?.form !== $('shopForm')) { $('shopForm').offers.value = s.offers; $('shopForm').manageUrl.value = s.manageUrl; }
   document.querySelector('[data-show=shop]').textContent = s.unmatched.length ? 'Shop ⚠️' : 'Shop';   // a payment nobody matched needs a look
   const at = iso => new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });

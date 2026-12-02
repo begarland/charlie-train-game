@@ -51,10 +51,14 @@
       <h2>Shop</h2>
       <p class="muted">Paying for every game in the Dash G store: what is for sale, and every message the shop has sent.</p>
         <p class="muted" id="shopStatus"></p>
+        <details class="unlocks"><summary>Setup notes</summary>
+        <p class="muted">Only needed when setting the shop up again or changing what is for sale.</p>
+        <p class="muted">In Shopify, <b>Order payment</b> and <b>Order cancellation</b> webhooks (JSON) go to <code id="shopHookUrl"></code></p>
         <p class="muted">One offer per line: <b>name | variant id | selling plan id | days</b>. Each offer must be its own product variant.
-          Leave the selling plan empty for a one-time purchase, and days empty for "for good". Example:<br>
-          <code>$5 a month | 44123456789 | 690123456 | 30</code><br><code>Lifetime | 44123456790 | | </code><br>
-          The name is what parents see on the button, so put the price in it. You can also unlock a family by hand in the Families table, or give them a full-access code to type in.</p>
+            Leave the selling plan empty for a one-time purchase, and days empty for "for good". Example:<br>
+            <code>$5 a month | 44123456789 | 690123456 | 30</code><br><code>Lifetime | 44123456790 | | </code><br>
+            The name is what parents see on the button, so put the price in it. You can also unlock a family by hand in the Families table, or give them a full-access code to type in.</p>
+      </details>
         <form id="shopForm" class="settings">
           <label class="wide">Offers <textarea name="offers" rows="3" spellcheck="false"></textarea></label>
           <label class="wide">"Manage or cancel" link (optional) <input name="manageUrl" type="url" placeholder="https://your-store/account" maxlength="500"></label>
