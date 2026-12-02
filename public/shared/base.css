@@ -117,3 +117,9 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .gate h1 { margin: 0; font-size: clamp(28px, 6vh, 56px); line-height: 1.1; }
 .gate p { margin: 0; font-size: clamp(18px, 3.4vh, 28px); font-weight: 500; }
 .gate a { color: #fff; font-size: 16px; font-weight: 500; margin-top: 3vh; }
+/* On a phone the "Trial: not saved" tag is too wide to sit beside the corner buttons: it covered the question.
+   There it becomes a small "Trial" badge tucked under them. */
+@media (max-width: 640px) {
+  #trialTag { position: absolute; top: 100%; right: 0; margin-top: 4px; min-width: 0; height: auto; padding: 1px 8px; font-size: 0; border-width: 2px; box-shadow: none; }
+  #trialTag::before { content: "Trial"; font-size: 12px; line-height: 1.5; }
+}

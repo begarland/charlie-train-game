@@ -145,3 +145,8 @@ body { background: #ffe9b8; }
   #menu .row.across .menu-btn { min-width: 0; flex: 0 0 calc(33.3% - 8px); font-size: min(2vh, 3.3vw); }
   #menu .row.across .menu-btn span { font-size: min(4vh, 8.5vw); }
 }
+/* On a phone the game's name gets its own line under the buttons, so it never sits on top of them. */
+@media (max-width: 640px) {
+  #app { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  #gameName { position: static; grid-row: 4; justify-self: center; text-align: center; }
+}
