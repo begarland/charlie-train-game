@@ -206,10 +206,11 @@ function draw(d) {
     : ({ code: 'by code', admin: 'by hand', signup: 'at sign-up' }[f.full_via] || '');
   const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'never';
   $('families').innerHTML = `<table><tr><th>Family</th><th>Came from</th><th class="num">Joined</th><th class="num">Parents</th><th class="num">Kids</th><th class="num">Own trains</th>
-    <th class="num">Answers</th><th class="num">Days played</th><th class="num">Play time</th><th class="num">Last played</th><th class="num">Time limits</th><th>Games</th></tr>
+    <th class="num">Answers</th><th class="num">Days played</th><th class="num">Play time</th><th class="num">Last played</th><th class="num">Time limits</th><th>Games</th><th></th></tr>
     ${d.families.map(f => `<tr><td>${esc(f.name)}</td><td>${esc(f.source || '–')}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.parents}</td><td class="num">${f.kids}</td><td class="num">${f.trains}</td>
       <td class="num">${C.num(f.answers)}</td><td class="num">${f.days_played}</td><td class="num">${hrs(f.seconds)}</td><td class="num">${when(f.last_played)}</td><td class="num">${f.gated ? f.gated + ' kid' + (f.gated === 1 ? '' : 's') : '–'}</td>
-      <td>${f.plan === 'limited' ? '🔒 some' : 'all'}${f.plan === 'full' ? ` <span class="muted">${how(f)}</span>` : ''} <button class="small" data-family="${f.id}" data-plan="${f.plan === 'limited' ? 'full' : 'limited'}">${f.plan === 'limited' ? 'Give all' : 'Limit'}</button></td></tr>`).join('')}</table>
+      <td>${f.plan === 'limited' ? '🔒 some' : 'all'}${f.plan === 'full' ? ` <span class="muted">${how(f)}</span>` : ''} <button class="small" data-family="${f.id}" data-plan="${f.plan === 'limited' ? 'full' : 'limited'}">${f.plan === 'limited' ? 'Give all' : 'Limit'}</button></td>
+      <td><button class="small danger" data-remove="${f.id}" data-name="${esc(f.name)}" data-kids="${f.kids}" data-parents="${f.parents}">Remove</button></td></tr>`).join('')}</table>
     <p class="muted">Answers, days and play time are for the last ${span}.</p>`;
 
   // ---- site ----
@@ -341,6 +342,13 @@ onSubmit($('shopForm'), $('shopMsg'), async body => { const r = await api('admin
 onSubmit($('addCode'), $('codeMsg'), async body => { delete body.game; if (body.access === 'limited') body.freeGames = pickedGames($('codeGames')); await api('admin/codes', { method: 'POST', body }); $('codeGames').hidden = true; $('addCode').reset(); await loadCodes(); }, 'Made. It is the first one below.');
 
 $('families').addEventListener('click', async e => {
+  const gone = e.target.dataset?.remove;
+  if (gone) {
+    const t = e.target.dataset;
+    if (!confirm(`Remove the family "${t.name}" for good?\n\nThis deletes its ${t.parents} parent sign-in(s), ${t.kids} kid(s) and all of their progress. It cannot be undone.`)) return;
+    try { await api('admin/families/' + gone, { method: 'DELETE' }); load(); loadCodes(); } catch (err) { alert(err.message); }
+    return;
+  }
   const id = e.target.dataset?.family; if (!id) return;
   if (e.target.dataset.plan === 'limited' && !confirm('Lock most games for this family? They keep only the free games.')) return;
   await api('admin/families/' + id, { method: 'PATCH', body: { plan: e.target.dataset.plan } }); load(); loadCodes();
