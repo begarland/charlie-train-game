@@ -100,3 +100,24 @@
 @media (prefers-reduced-motion: reduce) { .confetti { animation: none; } .freighter, .chart .boat { transition-duration: .01s; } }
 .flag { display: inline-block; flex: none; }
 #gameName { top: auto; bottom: max(1.5vh, 8px); }
+#top #levels { gap: 6px; }
+#top #levels button { padding: 1px 10px; font-size: clamp(12px, 2.1vh, 16px); border-width: 2px; }
+#levels .goal { font-size: clamp(12px, 2.1vh, 16px); background: rgba(255, 255, 255, .7); border-radius: 99px; padding: 1px 10px; }
+.menu-btn small { font-size: .72em; font-weight: 500; opacity: .8; }
+/* Home screen tiles: every game in one row across, with "All games" centred on its own row beneath.
+   On a phone held upright there is no room for one row, so the tiles wrap and "All games" stays beneath. */
+#menu .row.across { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(6px, 1vw, 12px); width: min(96vw, 1180px); max-width: none; }
+#menu .row.across .menu-btn { min-width: 0; padding: 5px 4px; line-height: 1.1; align-content: start; }
+@media (max-width: 700px) {
+  #menu .row.across { display: flex; flex-wrap: wrap; justify-content: center; width: auto; }
+  #menu .row.across .menu-btn { min-width: clamp(84px, 26vw, 120px); }
+}
+/* An upright phone: smaller heading and picture, three tiles to a row, so everything down to "All games" fits. */
+@media (max-width: 700px) {
+  #start { gap: 1vh; }
+  #start h1 { font-size: min(6vh, 8vw); }
+  #go { font-size: min(4.6vh, 7vw); white-space: nowrap; }
+  #homeArt { width: 11vh; }
+  #menu .row.across .menu-btn { min-width: 0; flex: 0 0 calc(33.3% - 8px); font-size: min(2vh, 3.3vw); }
+  #menu .row.across .menu-btn span { font-size: min(4vh, 8.5vw); }
+}

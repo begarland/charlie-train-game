@@ -36,6 +36,18 @@ async function load() {
   renderKids(); renderTrains(); renderParents(); renderAvatars();
 }
 
+// Each game in a puzzle section has its own level. One row per game, plus a way to set them all at once.
+function questLevels(k, quest, word, levels, games) {
+  const mine = k.quest_levels[quest];
+  const options = at => levels.map((l, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
+  return `<details class="unlocks" open><summary>Each game's ${word}</summary>
+    <p class="muted">Every game unlocks its own ${word}s as ${esc(k.name)} finishes it. You can also set them here.</p>
+    <div class="settings">${Object.entries(games).map(([id, name]) => `<label>${esc(name)}
+      <select data-quest="${quest}" data-game="${id}" aria-label="${esc(name)} ${word} for ${esc(k.name)}">${options(mine[id])}</select></label>`).join('')}
+      <label>Set every game to
+        <select data-quest="${quest}" data-game="" aria-label="Set every game's ${word}"><option value="">choose…</option>${options(-1)}</select></label></div>
+  </details>`;
+}
 // A fold-out list of numbers: how much each engine (or rocket) after the first one costs.
 function unlockEditor(k, field, title, items, tiers, unit) {
   return `<details class="unlocks" data-field="${field}"><summary>${title}</summary>
@@ -98,19 +110,16 @@ function renderKids() {
       </div>
 
       <div class="panel" data-panel="ships"${tab === 'ships' ? '' : ' hidden'}>
-        <div class="row"><span class="grow muted">${k.ship_answers} puzzles solved · ${k.ship_voyages} voyages · in the ${esc(state.seas[Math.min(k.ship_level, state.seas.length - 1)].name)}</span>
+        <div class="row"><span class="grow muted">${k.ship_answers} puzzles solved · ${k.ship_voyages} voyages</span>
           <button class="primary small" data-act="stats" data-game="ships">See progress</button></div>
-        <div class="settings">${pickList(k, 'shipLevel', 'ship_level', 'Sea (difficulty)',
-          Object.fromEntries(state.seas.map((p, i) => [i, `${p.name}: ${p.skill}`])), 'wide')}
-          ${pickList(k, 'shipRead', 'ship_read', 'Reading the sentences aloud', { tap: 'only when tapped (so they read first)', always: 'always read aloud' }, 'wide')}</div>
+        ${questLevels(k, 'ships', 'sea', state.seas, state.shipGames)}
+        <div class="settings">${pickList(k, 'shipRead', 'ship_read', 'Reading the sentences aloud', { tap: 'only when tapped (so they read first)', always: 'always read aloud' }, 'wide')}</div>
       </div>
-
       <div class="panel" data-panel="trucks"${tab === 'trucks' ? '' : ' hidden'}>
-        <div class="row"><span class="grow muted">${k.truck_answers} puzzles solved · ${k.truck_jobs} jobs done · at the ${esc(state.sites[Math.min(k.truck_level, state.sites.length - 1)].name)}</span>
+        <div class="row"><span class="grow muted">${k.truck_answers} puzzles solved · ${k.truck_jobs} jobs done</span>
           <button class="primary small" data-act="stats" data-game="trucks">See progress</button></div>
-        <div class="settings">${pickList(k, 'truckLevel', 'truck_level', 'Site (difficulty)',
-          Object.fromEntries(state.sites.map((p, i) => [i, `${p.name}: ${p.skill}`])), 'wide')}
-          <label class="check wide"><input type="checkbox" data-setting="explainTrucks"${k.explain_trucks ? ' checked' : ''}> Explain why after each right answer</label></div>
+        ${questLevels(k, 'trucks', 'site', state.sites, state.truckGames)}
+        <div class="settings"><label class="check wide"><input type="checkbox" data-setting="explainTrucks"${k.explain_trucks ? ' checked' : ''}> Explain why after each right answer</label></div>
       </div>
 
       <div class="row danger-row">
@@ -166,6 +175,14 @@ $('kids').addEventListener('click', async e => {
   }
 });
 $('kids').addEventListener('change', async e => {
+  // A puzzle game's level, or "set every game to".
+  const quest = e.target.dataset?.quest;
+  if (quest && e.target.value !== '') {
+    const id = e.target.closest('[data-kid]').dataset.kid, level = Number(e.target.value), game = e.target.dataset.game;
+    await api('kids/' + id, { method: 'PATCH', body: game ? { questLevel: { quest, game, level } } : { [quest === 'ships' ? 'shipLevel' : 'truckLevel']: level } });
+    if (!game) await load();
+    return;
+  }
   const field = e.target.dataset?.setting; if (!field) return;
   const id = e.target.closest('[data-kid]').dataset.kid;
   const value = e.target.type === 'checkbox' ? e.target.checked : ['rocketLevel', 'shopLevel', 'shipLevel', 'truckLevel'].includes(field) ? Number(e.target.value) : e.target.value;
@@ -229,11 +246,11 @@ async function showStats(id, game = 'train') {
       <div class="tile"><b>${esc(d.level)}</b><span>${words.furthest}</span></div>
     </div>
     <div class="scroll"><table>
-      <tr><th>Game</th><th class="num">Solved</th><th class="num">Right first try</th>${words.heard ? '<th class="num">Asked to hear it</th>' : ''}</tr>
-      ${d.games.map(g => `<tr><td>${esc(g.name)}</td><td class="num">${g.answered}</td><td class="num">${g.first_try}</td>${words.heard ? `<td class="num">${g.heard}</td>` : ''}</tr>`).join('')}
+      <tr><th>Game</th><th>${words.level}</th><th class="num">Solved</th><th class="num">Right first try</th>${words.heard ? '<th class="num">Asked to hear it</th>' : ''}</tr>
+      ${d.games.map(g => `<tr><td>${esc(g.name)}</td><td>${esc(g.level)}</td><td class="num">${g.answered}</td><td class="num">${g.first_try}</td>${words.heard ? `<td class="num">${g.heard}</td>` : ''}</tr>`).join('')}
     </table></div>`;
-  const shipHtml = questHtml(s.ships, { title: 'Puzzle Ships', trips: 'Voyages', furthest: 'Furthest sea', heard: true });
-  const truckHtml = questHtml(s.trucks, { title: 'Physics Trucks', trips: 'Jobs done', furthest: 'Furthest site' });
+  const shipHtml = questHtml(s.ships, { title: 'Puzzle Ships', trips: 'Voyages', furthest: 'Furthest sea', level: 'Sea', heard: true });
+  const truckHtml = questHtml(s.trucks, { title: 'Physics Trucks', trips: 'Jobs done', furthest: 'Furthest site', level: 'Site' });
   $('stats').innerHTML = { rockets: rocketHtml, ships: shipHtml, trucks: truckHtml }[game] || trainHtml;
   $('statsCard').hidden = false;
   $('statsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });

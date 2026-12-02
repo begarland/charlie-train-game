@@ -14,14 +14,15 @@ import { loadKid, createReporter, withQuery } from './session.js';
 
 let cfg = null;
 const G = { kid: null, trial: false };
-let progress = { level: 0, voyages: 0, voyagesHere: 0, voyagesToUnlock: 2, read: 'tap', explain: true };
+let progress = { level: 0, levels: {}, here: {}, voyages: 0, voyagesToUnlock: 2, read: 'tap', explain: true };
 let level = 0, trip = 0, playing = false, game = null;
 let run = 0, pending = null, noteText = '', heard = false, solution = [];
 const reporter = createReporter();
 
 export const stage = $('stage');
 export const alive = my => my === run;
-const reached = () => G.trial ? cfg.levels.length - 1 : Math.min(progress.level, cfg.levels.length - 1);
+// Each game has its own level. A parent's trial can open every level.
+const reached = kind => G.trial ? cfg.levels.length - 1 : Math.min(progress.levels?.[kind] ?? progress.level ?? 0, cfg.levels.length - 1);
 
 // Waits for a tap on anything matching the selector. Resolves with the element, or null if play stopped.
 export function tap(selector) {
@@ -87,12 +88,31 @@ function toast(text) {
 }
 const gameLabel = () => `${cfg.games[game].name} · ${cfg.levels[level]}`;
 
-async function playGame(kind) {
+// The row of levels for the game being played: tap an unlocked one to switch to it.
+function renderLevels() {
+  const box = $('levels');
+  box.textContent = '';
+  cfg.levels.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.disabled = i > reached(game);
+    b.textContent = (b.disabled ? '🔒 ' : cfg.levelIcon + ' ') + name;
+    b.setAttribute('aria-pressed', i === level);
+    b.addEventListener('click', () => { if (i !== level) playGame(game, i); });
+    box.append(b);
+  });
+  if (!G.trial && level === reached(game) && level < cfg.levels.length - 1) {
+    const goal = document.createElement('span');
+    goal.className = 'goal'; goal.textContent = `⭐ ${Math.min(progress.here?.[game] || 0, progress.voyagesToUnlock)} / ${progress.voyagesToUnlock}`;
+    box.append(goal);
+  }
+}
+async function playGame(kind, at = reached(kind)) {
   const my = ++run;
   if (pending) pending.resolve(null);
-  playing = true; game = kind;
+  playing = true; game = kind; level = Math.min(at, reached(kind));
   $('start').hidden = true; $('home').hidden = false;
   $('gameName').textContent = gameLabel();
+  renderLevels();
   trip = 0; renderRoute();
   while (alive(my)) {
     const q = cfg.games[kind].make(level);
@@ -127,10 +147,12 @@ async function arrive(my, saved) {
   sfx.toot(); confetti($('app'), cfg.arrival.confetti);
   await say(cfg.arrival.text);
   if (!alive(my)) return;
-  const result = await saved, before = reached();
+  const result = await saved, before = reached(game);
   if (result?.[cfg.id]) progress = result[cfg.id]; else if (!G.trial) progress.voyages++;
-  if (reached() > before) {
-    level = reached();
+  renderLevels();
+  if (reached(game) > before) {   // this game's next level just opened: carry on there
+    level = reached(game);
+    renderLevels();
     toast(`🎉 ${cfg.arrival.unlocked}: ${cfg.levels[level]}!`); say(`${cfg.arrival.unlocked}! ${cfg.levels[level]}.`);
     $('gameName').textContent = gameLabel();
   }
@@ -142,15 +164,11 @@ function renderHome() {
   $('title').textContent = document.title = `${G.kid.name}'s ${cfg.title}`;
   $('homeArt').innerHTML = cfg.homeArt();
   $('tally').textContent = progress.voyages ? cfg.tally(progress.voyages) : '';
-  const box = $('levels');
-  box.textContent = '';
-  cfg.levels.forEach((name, i) => {
-    const b = document.createElement('button');
-    b.disabled = i > reached();
-    b.textContent = (b.disabled ? '🔒 ' : cfg.levelIcon + ' ') + name;
-    b.setAttribute('aria-pressed', i === level);
-    b.addEventListener('click', () => { level = i; renderHome(); });
-    box.append(b);
+  // Each game's tile shows the level that game has reached.
+  document.querySelectorAll('[data-game]').forEach(tile => {
+    let tag = tile.querySelector('small');
+    if (!tag) { tag = document.createElement('small'); tile.append(tag); }
+    tag.textContent = `${cfg.levelIcon} ${cfg.levels[reached(tile.dataset.game)]}`;
   });
 }
 function goHome() {
@@ -179,7 +197,7 @@ export async function startQuest(config) {
   lockGestures();
   // Lets an automated check see what the game is waiting for and how to solve the puzzle on screen.
   window['__' + cfg.id] = {
-    get state() { return { playing, game, level, sea: level, trip, reached: progress.level, voyages: progress.voyages, waiting: pending?.selector || null, solution, note: noteText, heard }; },
+    get state() { return { playing, game, level, sea: level, trip, reached: game ? reached(game) : progress.level, levels: progress.levels, voyages: progress.voyages, waiting: pending?.selector || null, solution, note: noteText, heard }; },
   };
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 
@@ -190,7 +208,6 @@ export async function startQuest(config) {
   Object.assign(G, { kid: data.kid, trial: data.trial });
   useCloudVoice(data.cloudVoice);
   if (data[cfg.id]) progress = { ...progress, ...data[cfg.id] };
-  level = Math.min(progress.level, cfg.levels.length - 1);   // a parent's trial may open any level, but starts where the kid is
   $('trialTag').hidden = !G.trial;
   $('exit').hidden = !data.canExit;
   $('games').href = withQuery('/');
