@@ -1,10 +1,14 @@
-# Word Trains and Math Rockets
+# Word Trains, Math Rockets and Puzzle Ships
 
-Two touch-screen learning games that share one set of family accounts.
+Three touch-screen learning games that share one set of family accounts.
 
 - **Word Trains** (`/train/`): a train's cars spell a word; the child swaps, builds, finds and traces letters, words and sentences.
 - **Math Rockets** (`/rockets/`): count aliens, feed them snacks, add and take away. Every right answer adds rocket fuel;
   five answers and the rocket blasts off. Each planet is a harder skill.
+
+- **Puzzle Ships** (`/ships/`): reading-comprehension and logic puzzles at sea: follow the captain's written orders, find the
+  ship that matches a description, read a message in a bottle, load cargo without sinking, plot a course with arrows,
+  continue a flag pattern, and work out who rides which boat from clues. Five right answers finish a voyage; each sea is harder.
 
 After signing in, a kid lands on `/`, which asks which game to play.
 
@@ -27,6 +31,7 @@ public/
     base.css         page basics, buttons, tracing board, answer buttons
   train/             Word Trains: index.html, main.js, train.css
   rockets/           Math Rockets: index.html, main.js, rockets.css
+  ships/             Puzzle Ships: index.html, main.js, ships.css
   sounds/            letter-sound clips (a.mp3 … z.mp3, sh, ch, th)
   sw.js              offline support for the installed app
   login.html, reset.html, ticket.html, parents.html (+ assets/)
@@ -36,6 +41,7 @@ lib/schema.js        Postgres tables; raise SCHEMA_VERSION when it changes
 lib/trains.js        starter trains and the rules for parent-made trains
 lib/engines.js       the engines a kid can earn and their default unlock tiers
 lib/rockets.js       Math Rockets planets (one skill each) and unlock rule
+lib/ships.js         Puzzle Ships seas (difficulty levels) and game names
 ```
 
 ### Adding another game

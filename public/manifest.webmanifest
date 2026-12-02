@@ -1,7 +1,7 @@
 {
-  "name": "Game Station: Word Trains and Math Rockets",
+  "name": "Game Station: Word Trains, Math Rockets and Puzzle Ships",
   "short_name": "Game Station",
-  "description": "Word Trains and Math Rockets: games for learning letters, words and numbers.",
+  "description": "Word Trains, Math Rockets and Puzzle Ships: games for letters, numbers, reading and logic.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

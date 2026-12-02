@@ -695,7 +695,13 @@ function openPlanets() {
   });
   $('planets').hidden = false;
 }
-$('go').addEventListener('click', () => { audio(); say(' '); play(lastReached()); });
+// "Blast off!" picks one of the math games at random; "Planet trip" is the planet ladder itself.
+$('go').addEventListener('click', () => {
+  audio(); say(' ');
+  const choice = pick(['trip', ...Object.keys(GAMES)]);
+  if (choice === 'trip') play(lastReached()); else playGame(choice);
+});
+$('flight').addEventListener('click', () => { audio(); say(' '); play(lastReached()); });
 $('openPlanets').addEventListener('click', () => { audio(); openPlanets(); });
 
 // The number board: a hundred chart. Tap any number to hear it and see it as tens and ones.

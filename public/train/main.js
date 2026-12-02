@@ -825,6 +825,8 @@ $('abcGrid').addEventListener('click', e => {
   speakCar(b.dataset.label, abcHow);
 });
 document.querySelectorAll('[data-abc]').forEach(t => t.addEventListener('click', () => { abcHow = t.dataset.abc; openAbc(); }));
+// "All aboard!" picks one of the word games at random (not the free-play yard).
+$('go').addEventListener('click', () => { audio(); say(' '); PLAY[pick(['swap', 'build', 'missing', 'depot'])](); });
 document.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => {
   audio(); say(' ');
   PLAY[b.dataset.play]();
