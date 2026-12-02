@@ -493,7 +493,9 @@ async function askQuestion(my, q) {
   $('choices').hidden = true;
   sfx.win();
   // Let the whole sentence finish ("Thank you for seven space coins!") before the next question starts talking.
-  const cheered = say(q.cheer || `Yes! ${NUMBER_WORDS[q.answer] || q.answer}`);
+  const why = G.kid.explainRockets !== false && explain(q);
+  if (why) $('ask').innerHTML = why;   // keep the reason on the sign while it is read out
+  const cheered = say(why ? `That's right! ${why}` : q.cheer || `Yes! ${NUMBER_WORDS[q.answer] || q.answer}`);
   if (q.after) await q.after();
   await cheered;
   return wrong;
@@ -505,6 +507,41 @@ const tallySum = () => tally.reduce((sum, v) => sum + v, 0);
 function renderTally() {
   $('tally').innerHTML = tallyOf.tallyHtml(tally);
   $('total').textContent = '= ' + (tallyOf.totalText ? tallyOf.totalText(tallySum()) : tallySum());
+}
+
+// The reason behind a right answer, said after it when explanations are on ("3 and 4 make 7.").
+// It is worked out from the question's label, so every game gets one without each builder repeating it.
+const countUp = n => Array.from({ length: n }, (_, i) => i + 1).join(', ');
+const things = (n, thing) => `${n} ${thing}${n === 1 ? '' : 's'}`;
+function tensAndOnes(n) {
+  const tens = Math.floor(n / 10), ones = n % 10;
+  return [tens ? things(tens, 'ten') : '', ones ? things(ones, 'one') : ''].filter(Boolean).join(' and ') || 'nothing';
+}
+function explain(q) {
+  const label = q.label; let m;
+  if ((m = label.match(/^eyes (\d+)$/))) return `${countUp(+m[1])}. The alien has ${things(+m[1], 'eye')}.`;
+  if ((m = label.match(/^(aliens|snacks) (\d+)$/))) return `${countUp(+m[2])}. There ${m[2] === '1' ? 'is' : 'are'} ${things(+m[2], m[1].slice(0, -1))}.`;
+  if ((m = label.match(/^feed (\d+)$/))) return `${countUp(+m[1])}. That is ${things(+m[1], 'snack')}.`;
+  if ((m = label.match(/^(\d+) ([<>]) (\d+)$/))) {
+    const [big, small] = [Math.max(+m[1], +m[3]), Math.min(+m[1], +m[3])];
+    return `One alien has ${things(big, 'eye')}. The other has ${small}. ${m[2] === '>' ? `${big} is more than ${small}` : `${small} is less than ${big}`}.`;
+  }
+  if ((m = label.match(/^tens (\d+)$/))) return `Count in tens: ${Array.from({ length: m[1] / 10 }, (_, i) => (i + 1) * 10).join(', ')}. There are ${m[1]} blocks.`;
+  if ((m = label.match(/^(find|build) (\d+)$/))) return +m[2] >= 10 ? `${m[2]} is ${tensAndOnes(+m[2])}.` : `That is ${m[2]}.`;
+  if ((m = label.match(/^(-?\d+) by (-?\d+)$/))) return `It goes ${+m[2] > 0 ? 'up' : 'down'} by ${Math.abs(m[2])} each time. Next comes ${q.answer}.`;
+  if (label.startsWith('pics')) return 'The pattern repeats, again and again.';
+  if ((m = label.match(/^change (\d+)-(\d+)$/))) return SHOPS[shopLevel].dollars ? null : `${m[1]} take away ${m[2]} leaves ${m[1] - m[2]}.`;
+  if ((m = label.match(/^(\d+)([+-])(\d+)$/))) {
+    const a = +m[1], b = +m[3], plus = m[2] === '+', result = plus ? a + b : a - b;
+    if (q.mode === 'line') {   // list the hops on the number line
+      const step = a % 10 === 0 && b % 10 === 0 && b >= 10 ? 10 : 1;
+      const hops = Array.from({ length: b / step }, (_, i) => a + (plus ? 1 : -1) * (i + 1) * step);
+      return `From ${a}, hop ${plus ? 'on' : 'back'}: ${hops.join(', ')}. You land on ${result}.`;
+    }
+    const tens = a % 10 === 0 && b % 10 === 0 ? ` ${things(a / 10, 'ten')} ${plus ? 'and' : 'take away'} ${things(b / 10, 'ten')} ${plus ? 'make' : 'leaves'} ${things(result / 10, 'ten')}.` : '';
+    return (plus ? `${a} and ${b} make ${result}.` : `${a} take away ${b} leaves ${result}.`) + tens;
+  }
+  return null;   // paying in the shop keeps its thank-you, and traced words need no reason
 }
 
 // Feeding: tap a snack on the tray to put it on the plate, tap it on the plate to take it back.

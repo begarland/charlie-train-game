@@ -19,7 +19,7 @@
   padding: max(3vh, 12px) max(16px, env(safe-area-inset-right, 0px)) max(2vh, 10px) max(16px, env(safe-area-inset-left, 0px));
   background: linear-gradient(var(--sky-top), var(--sky-low)); }
 #hub h1 { margin: 0; font-size: clamp(26px, 6vh, 60px); line-height: 1.05; text-wrap: balance; }
-#doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(12px, 3vw, 32px); min-height: 0; max-width: 1240px; width: 100%; margin: 0 auto; }
+#doors { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(12px, 3vw, 32px); min-height: 0; max-width: 1400px; width: 100%; margin: 0 auto; }
 .door { display: grid; place-content: center; justify-items: center; gap: 1.5vh; min-height: 0; padding: 12px; text-decoration: none;
   border: 6px solid var(--ink); border-radius: 32px; box-shadow: 0 10px 0 var(--ink); color: var(--ink);
   font-size: clamp(22px, 5vh, 46px); font-weight: 700; line-height: 1.05; }
@@ -27,6 +27,10 @@
 .door .pic { font-size: clamp(56px, min(20vh, 15vw), 170px); line-height: 1; }
 .door { font-size: clamp(20px, min(5vh, 3.6vw), 44px); }
 .door.ships { background: linear-gradient(#bfe8fb 58%, #4aa3df 58%); }
+.door.trucks { background: linear-gradient(#ffe9b8 66%, #c99a5b 66%); }
+.door .pic { font-size: clamp(48px, min(18vh, 11vw), 150px); }
+.door { font-size: clamp(17px, min(4.4vh, 2.7vw), 38px); }
+@media (max-aspect-ratio: 5/4) { #doors { grid-template-columns: 1fr 1fr; } .door .pic { font-size: clamp(48px, 13vh, 130px); } .door { font-size: clamp(18px, 3.4vh, 34px); } }
 .door small { font-size: .45em; font-weight: 500; }
 .door.train { background: linear-gradient(#bfe8fb 62%, #7cc36a 62%); }
 .door.rockets { color: #fff; background:
@@ -49,6 +53,7 @@
     <a class="door train" id="toTrain" href="/train/"><span class="pic">🚂</span>Word Trains<small>letters, words and sentences</small></a>
     <a class="door rockets" id="toRockets" href="/rockets/"><span class="pic">🚀</span>Math Rockets<small>counting, adding and taking away</small></a>
     <a class="door ships" id="toShips" href="/ships/"><span class="pic">⛵</span>Puzzle Ships<small>reading and thinking puzzles</small></a>
+    <a class="door trucks" id="toTrucks" href="/trucks/"><span class="pic">🚚</span>Physics Trucks<small>ramps, cranes and bridges</small></a>
   </div>
   <p id="msg">Getting the games ready…</p>
   <footer>
@@ -95,6 +100,7 @@ try {
     $('toTrain').href = withQuery('/train/');
     $('toRockets').href = withQuery('/rockets/');
     $('toShips').href = withQuery('/ships/');
+    $('toTrucks').href = withQuery('/trucks/');
     $('exit').hidden = !data.canExit;
     $('parentsLink').hidden = data.canExit;
     $('msg').hidden = true;

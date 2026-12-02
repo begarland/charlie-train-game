@@ -73,3 +73,5 @@ td.num, th.num { text-align: right; }
 select { text-overflow: ellipsis; }
 .kid .tabs button { flex: 1 1 0; padding: 9px 6px; font-size: 15px; white-space: nowrap; }
 .settings { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.settings label.check.wide { grid-column: 1 / -1; }
+.kid .tabs button { flex: 1 1 40%; }

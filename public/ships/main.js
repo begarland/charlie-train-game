@@ -4,15 +4,11 @@
 // Five right answers finish a voyage ("Land ho!"). Each sea (see lib/ships.js) makes every game harder.
 //
 // A puzzle is a plain object:
-//   { label, text, reading, say, stage, controls, solution, run(my) }
-// run() plays the puzzle and resolves with the number of wrong tries (or null if play stopped).
-// solution is the list of things to tap, in order, to solve it (used by the automated checks).
-import { $, wait, shuffle, pick, rand, wiggle, confetti, lockGestures } from '/shared/core.js';
-import { audio, sfx, say, hush, useCloudVoice } from '/shared/audio.js';
-import { loadKid, createReporter, withQuery } from '/shared/session.js';
+// The engine (notes, voyages, levels, saving) is shared with the other puzzle sections: see /shared/quest.js.
+import { $, wait, shuffle, pick, rand, wiggle } from '/shared/core.js';
+import { sfx, say } from '/shared/audio.js';
+import { startQuest, stage, tap, alive, miss, pickPuzzle } from '/shared/quest.js';
 
-const VOYAGE = 5;   // right answers to reach land
-const SEAS = ['Harbor', 'Bay', 'Open sea', 'Deep ocean'];
 const COLORS = { red: '#e2483d', blue: '#3d7bea', green: '#2fb573', yellow: '#ffc94a' };
 const COLOR_NAMES = Object.keys(COLORS);
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
@@ -34,50 +30,6 @@ const freighterSvg = () => `<svg viewBox="0 0 200 90" aria-hidden="true">
   <rect x="140" y="2" width="12" height="14" fill="#e2483d" stroke="#2b2d42" stroke-width="3"/>
   <path d="M6 48 H194 L176 86 H26 Z" fill="#3f4566" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
   <path d="M6 48 H194" stroke="#e2483d" stroke-width="7"/></svg>`;
-
-// ---------- state ----------
-const G = { kid: null, trial: false };
-let ships = { level: 0, voyages: 0, voyagesHere: 0, voyagesToUnlock: 2, read: 'tap' };
-let sea = 0, trip = 0, playing = false, game = null;
-let run = 0, pending = null, noteText = '', heard = false, solution = [];
-const app = $('app'), stage = $('stage');
-const alive = my => my === run;
-const reporter = createReporter();
-const seaReached = () => G.trial ? SEAS.length - 1 : Math.min(ships.level, SEAS.length - 1);
-
-// Waits for a tap on anything matching the selector. Resolves with the element, or null if play stopped.
-function tap(selector) {
-  return new Promise(resolve => { pending = { selector, resolve(v) { pending = null; resolve(v); } }; });
-}
-app.addEventListener('click', e => {
-  if (!pending) return;
-  const el = e.target.closest(pending.selector);
-  if (el && !el.disabled) { audio(); pending.resolve(el); }
-});
-
-function setNote(text) {
-  const note = $('note');
-  note.textContent = text;
-  note.classList.toggle('long', text.length > 46);
-  note.classList.remove('pop'); void note.offsetWidth; note.classList.add('pop');
-  noteText = text;
-}
-$('note').addEventListener('click', () => { audio(); if (noteText) { heard = true; say(noteText); } });
-
-function renderRoute() {
-  $('route').innerHTML = '⛵' + Array.from({ length: VOYAGE }, (_, i) => `<i class="${i < trip ? 'done' : ''}"></i>`).join('') + '🏝️';
-}
-function toast(text) {
-  const el = $('toast');
-  el.textContent = text; el.hidden = false;
-  setTimeout(() => { el.hidden = true; }, 4000);
-}
-// A wrong try on a reading puzzle: nudge to read again; after two, read it aloud for them.
-async function miss(q, wrong, el = stage) {
-  sfx.boop(); wiggle(el);
-  if (q.reading && wrong >= 2) { heard = true; await say(q.text); }
-  else say(q.reading ? 'Not quite. Read it again.' : 'Not quite. Try again.');
-}
 
 // ---------- reading: Captain's orders ----------
 // "Load two big red boxes." Tap the right boxes, then set sail.
@@ -109,21 +61,6 @@ function makeOrders(L) {
         await miss(q, ++wrong);
       }
     } };
-  return q;
-}
-
-// A puzzle where exactly one thing on the stage is right: tap it.
-function pickPuzzle(q, answer) {
-  q.solution = [`[data-pick="${answer}"]`];
-  q.run = async my => {
-    for (let wrong = 0; ;) {
-      const el = await tap('[data-pick]');
-      if (!alive(my) || !el) return null;
-      if (el.dataset.pick === String(answer)) { if (q.found) q.found(el); return wrong; }
-      await miss(q, ++wrong, el);
-      if (wrong >= 3) stage.querySelector(`[data-pick="${answer}"]`)?.classList.add('right');
-    }
-  };
   return q;
 }
 
@@ -349,108 +286,13 @@ const GAMES = {
   who: { name: 'Who goes where?', make: makeWho },
 };
 
-// ---------- the voyage ----------
-async function playGame(kind) {
-  const my = ++run;
-  if (pending) pending.resolve(null);
-  playing = true; game = kind;
-  $('start').hidden = true; $('home').hidden = false;
-  $('gameName').textContent = `${GAMES[kind].name} · ${SEAS[sea]}`;
-  trip = 0; renderRoute();
-  while (alive(my)) {
-    const q = GAMES[kind].make(sea);
-    heard = false;
-    stage.innerHTML = q.stage;
-    $('controls').innerHTML = q.controls || '';
-    setNote(q.text);
-    solution = q.solution;
-    // Reading puzzles only get a short prompt, unless the parent asked for everything to be read aloud.
-    say(q.reading && ships.read !== 'always' ? q.say : q.reading ? `${q.text}` : q.say);
-    const wrong = await q.run(my);
-    if (wrong === null || !alive(my)) return;
-    solution = [];
-    trip++;
-    const landed = trip >= VOYAGE;
-    const saved = G.trial ? Promise.resolve(null)
-      : reporter.send({ kid: G.kid.id, game: 'ships', activity: kind, sea, from: q.label, wrongTaps: wrong, heard, landed });
-    renderRoute(); sfx.win();
-    await say(pick(['Aye aye!', 'Well done, sailor!', 'Yes! Good thinking.', 'Shipshape!']));
-    await wait(500);
-    if (!alive(my)) return;
-    if (landed) { await landHo(my, saved); if (!alive(my)) return; }
-  }
-}
-async function landHo(my, saved) {
-  stage.innerHTML = '<div style="font-size:calc(var(--u) * 1.6);line-height:1">🏝️💎</div>';
-  $('controls').innerHTML = '';
-  setNote('Land ho! You found the treasure!');
-  sfx.toot(); confetti(app, ['💎', '⭐', '⛵', '🏝️', '🐚']);
-  await say('Land ho! You found the treasure!');
-  if (!alive(my)) return;
-  const result = await saved, before = seaReached();
-  if (result?.ships) ships = result.ships; else if (!G.trial) ships.voyages++;
-  if (seaReached() > before) {   // a new sea opens: sail on into it
-    sea = seaReached();
-    toast(`🎉 New sea: ${SEAS[sea]}!`); say(`New sea! The ${SEAS[sea]}.`);
-    $('gameName').textContent = `${GAMES[game].name} · ${SEAS[sea]}`;
-  }
-  await wait(1800);
-  trip = 0; renderRoute();
-}
-
-// ---------- home screen ----------
-function renderHome() {
-  $('title').textContent = document.title = G.kid.name + "'s Puzzle Ships";
-  $('homeShip').innerHTML = shipSvg({ hull: 'red', sails: 2, flag: 'yellow' });
-  $('treasure').textContent = ships.voyages ? `🏝️ ${ships.voyages} voyage${ships.voyages === 1 ? '' : 's'}` : '';
-  const box = $('seas');
-  box.textContent = '';
-  SEAS.forEach((name, i) => {
-    const b = document.createElement('button');
-    b.disabled = i > seaReached();
-    b.textContent = (b.disabled ? '🔒 ' : '🌊 ') + name;
-    b.setAttribute('aria-pressed', i === sea);
-    b.addEventListener('click', () => { sea = i; renderHome(); });
-    box.append(b);
-  });
-}
-function goHome() {
-  run++;
-  if (pending) pending.resolve(null);
-  playing = false; solution = [];
-  hush();
-  stage.textContent = ''; $('controls').textContent = '';
-  $('home').hidden = true;
-  renderHome();
-  $('start').hidden = false;
-}
-// "Set sail!" picks one of the games at random.
-$('go').addEventListener('click', () => { audio(); say(' '); playGame(pick(Object.keys(GAMES))); });
-document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { audio(); say(' '); playGame(b.dataset.game); }));
-$('home').addEventListener('click', goHome);
-lockGestures();
-
-async function boot() {
-  let data;
-  try { data = await loadKid(); }
-  catch { $('startMsg').textContent = 'The ship cannot reach the harbor. Check the internet, then reload.'; return; }
-  if (!data) return;
-  Object.assign(G, { kid: data.kid, trial: data.trial });
-  useCloudVoice(data.cloudVoice);
-  if (data.ships) ships = { ...ships, ...data.ships };
-  sea = Math.min(ships.level, SEAS.length - 1);   // a parent's trial may open any sea, but starts where the kid is
-  $('trialTag').hidden = !G.trial;
-  $('exit').hidden = !data.canExit;
-  $('games').href = withQuery('/');
-  renderHome();
-  $('startMsg').hidden = true;
-  $('menu').hidden = false;
-  reporter.flush().catch(() => {});
-}
-boot();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
-
-// Lets an automated check see what the game is waiting for and how to solve the puzzle on screen.
-window.__ships = {
-  get state() { return { playing, game, sea, trip, level: ships.level, voyages: ships.voyages, waiting: pending?.selector || null, solution, note: noteText, heard }; },
-};
+startQuest({
+  id: 'ships', title: 'Puzzle Ships', games: GAMES,
+  levels: ['Harbor', 'Bay', 'Open sea', 'Deep ocean'], levelIcon: '🌊',
+  steps: 5, route: ['⛵', '🏝️'],
+  cheers: ['Aye aye!', 'Well done, sailor!', 'Yes! Good thinking.', 'Shipshape!'],
+  arrival: { art: '🏝️💎', text: 'Land ho! You found the treasure!', confetti: ['💎', '⭐', '⛵', '🏝️', '🐚'], unlocked: 'New sea' },
+  homeArt: () => shipSvg({ hull: 'red', sails: 2, flag: 'yellow' }),
+  tally: n => `🏝️ ${n} voyage${n === 1 ? '' : 's'}`,
+  offline: 'The ship cannot reach the harbor. Check the internet, then reload.',
+});

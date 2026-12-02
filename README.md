@@ -1,6 +1,6 @@
-# Word Trains, Math Rockets and Puzzle Ships
+# Word Trains, Math Rockets, Puzzle Ships and Physics Trucks
 
-Three touch-screen learning games that share one set of family accounts.
+Four touch-screen learning games that share one set of family accounts.
 
 - **Word Trains** (`/train/`): a train's cars spell a word; the child swaps, builds, finds and traces letters, words and sentences.
 - **Math Rockets** (`/rockets/`): count aliens, feed them snacks, add and take away. Every right answer adds rocket fuel;
@@ -9,6 +9,9 @@ Three touch-screen learning games that share one set of family accounts.
 - **Puzzle Ships** (`/ships/`): reading-comprehension and logic puzzles at sea: follow the captain's written orders, find the
   ship that matches a description, read a message in a bottle, load cargo without sinking, plot a course with arrows,
   continue a flag pattern, and work out who rides which boat from clues. Five right answers finish a voyage; each sea is harder.
+- **Physics Trucks** (`/trucks/`): "what will happen?" puzzles on a building site: ramps (slope and friction), a crane
+  (pulleys), a wrecking ball (pendulums), a seesaw beam (levers), a bulldozer (pushes and momentum), bridges and a magnet
+  crane. He guesses, watches what really happens, and hears why. Five right answers finish a job; each site is harder.
 
 After signing in, a kid lands on `/`, which asks which game to play.
 
@@ -27,11 +30,13 @@ public/
     audio.js         sound effects, speech, letter-sound clips
     session.js       who is playing; saving answers, with an offline queue
     trace.js         the letter-tracing board
+    quest.js         the engine behind Puzzle Ships and Physics Trucks: notes, trips, levels, saving
     letters.js       letter shapes as pen strokes, capitals and small letters
     base.css         page basics, buttons, tracing board, answer buttons
   train/             Word Trains: index.html, main.js, train.css
   rockets/           Math Rockets: index.html, main.js, rockets.css
   ships/             Puzzle Ships: index.html, main.js, ships.css
+  trucks/            Physics Trucks: index.html, main.js, trucks.css
   sounds/            letter-sound clips (a.mp3 … z.mp3, sh, ch, th)
   sw.js              offline support for the installed app
   login.html, reset.html, ticket.html, parents.html (+ assets/)
@@ -42,12 +47,17 @@ lib/trains.js        starter trains and the rules for parent-made trains
 lib/engines.js       the engines a kid can earn and their default unlock tiers
 lib/rockets.js       Math Rockets planets (one skill each) and unlock rule
 lib/ships.js         Puzzle Ships seas (difficulty levels) and game names
+lib/trucks.js        Physics Trucks sites (difficulty levels) and game names
 ```
 
 ### Adding another game
 
-Make a folder beside `train/` and `rockets/`, build on the modules in `shared/`, send answers through
-`createReporter()` with your own `game` name, and add a door to `public/index.html`.
+For a puzzle section like Puzzle Ships or Physics Trucks: make a folder with a page and a `main.js` that calls
+`startQuest()` from `shared/quest.js` with its games; add an entry to `QUESTS` in `lib/routes/game.js` and a level
+column in `lib/schema.js`; add a door to `public/index.html` and a tab in `public/assets/parents.js`.
+
+For a different kind of game, build on the other modules in `shared/` and send answers through `createReporter()`
+with your own `game` name.
 
 ## Running it
 

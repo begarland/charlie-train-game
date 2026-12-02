@@ -2,8 +2,8 @@
 // fetched fresh when online and served from the saved copy when not. API calls are never cached here.
 const CACHE = 'word-train-dev';   // the build step swaps "dev" for the commit, so every deploy gets a fresh cache
 const SOUNDS = [...'abcdefghijklmnopqrstuvwxyz', 'sh', 'ch', 'th'].map(s => `/sounds/${s}.mp3`);
-const SHARED = ['core.js', 'audio.js', 'session.js', 'trace.js', 'letters.js', 'words.js', 'version-tag.js', 'base.css'].map(f => '/shared/' + f);
-const CORE = ['/', '/train/', '/train/main.js', '/train/train.css', '/rockets/', '/rockets/main.js', '/rockets/rockets.css', '/ships/', '/ships/main.js', '/ships/ships.css',
+const SHARED = ['core.js', 'audio.js', 'session.js', 'trace.js', 'letters.js', 'words.js', 'version-tag.js', 'quest.js', 'base.css'].map(f => '/shared/' + f);
+const CORE = ['/', '/train/', '/train/main.js', '/train/train.css', '/rockets/', '/rockets/main.js', '/rockets/rockets.css', '/ships/', '/ships/main.js', '/ships/ships.css', '/trucks/', '/trucks/main.js', '/trucks/trucks.css',
   ...SHARED, '/version.js', '/manifest.webmanifest', '/icons/icon-192.png?v=2', ...SOUNDS];
 
 self.addEventListener('install', event => {
@@ -33,6 +33,6 @@ self.addEventListener('fetch', event => {
       return res;
     }).catch(async () =>
       (await caches.match(req, { ignoreSearch: req.mode === 'navigate' })) ||
-      (req.mode === 'navigate' ? await caches.match(url.pathname.startsWith('/train') ? '/train/' : url.pathname.startsWith('/rockets') ? '/rockets/' : url.pathname.startsWith('/ships') ? '/ships/' : '/') : undefined) || Response.error())
+      (req.mode === 'navigate' ? await caches.match(url.pathname.startsWith('/train') ? '/train/' : url.pathname.startsWith('/rockets') ? '/rockets/' : url.pathname.startsWith('/ships') ? '/ships/' : url.pathname.startsWith('/trucks') ? '/trucks/' : '/') : undefined) || Response.error())
   );
 });

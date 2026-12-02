@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Game Station">
+<meta name="theme-color" content="#ffd98a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png?v=2">
+<link rel="icon" href="/icons/icon-192.png?v=2">
+<title>Physics Trucks</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap">
+<link rel="stylesheet" href="/shared/base.css">
+<link rel="stylesheet" href="/trucks/trucks.css">
+
+<div id="app">
+  <div id="gameName"></div>
+  <div class="corner right">
+    <span class="chip" id="trialTag" hidden>Trial: not saved</span>
+    <button class="chip" id="home" aria-label="Home" hidden>🏠</button>
+  </div>
+  <div id="top">
+    <button id="note" aria-label="Tap to hear it read aloud"></button>
+    <div id="route" aria-label="How far along the job"></div>
+  </div>
+  <div id="stage"></div>
+  <div id="controls"></div>
+  <div id="toast" hidden></div>
+
+  <div id="start">
+    <div id="homeArt"></div>
+    <h1 id="title">Physics Trucks</h1>
+    <div id="tally"></div>
+    <p id="startMsg">Starting the engines…</p>
+    <div id="menu" hidden>
+      <button id="go">🚧 Start work!</button>
+      <div id="levels" role="group" aria-label="Which site"></div>
+      <div class="row">
+        <button class="menu-btn" data-game="ramps"><span>🛝</span>Ramps</button>
+        <button class="menu-btn" data-game="crane"><span>🏗️</span>Crane</button>
+        <button class="menu-btn" data-game="ball"><span>⚫</span>Wrecking ball</button>
+        <button class="menu-btn" data-game="seesaw"><span>⚖️</span>Seesaw beam</button>
+        <button class="menu-btn" data-game="dozer"><span>🚜</span>Bulldozer</button>
+        <button class="menu-btn" data-game="bridge"><span>🌉</span>Bridge</button>
+        <button class="menu-btn" data-game="magnet"><span>🧲</span>Magnet crane</button>
+        <a class="menu-btn extra" id="games" href="/"><span>🎮</span>All games</a>
+      </div>
+    </div>
+    <a id="exit" href="/parents.html" hidden>← Back to the parent page</a>
+  </div>
+</div>
+
+<script type="module" src="/trucks/main.js"></script>

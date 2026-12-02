@@ -1,0 +1,201 @@
+// The engine behind the puzzle sections (Puzzle Ships, Physics Trucks): a note to read on top, a puzzle
+// in the middle, buttons below. Five right answers finish a trip; each level makes every game harder.
+//
+// A section calls startQuest(config) with its games. A game's make(level) returns a puzzle:
+//   { label, text, reading, say, why, stage, controls, solution, run(my) }
+//   text      shown on the note. reading: true means it is NOT read aloud unless the note is tapped.
+//   say       what the voice says when the puzzle appears.
+//   why       optional reason, said after a right answer when explanations are on.
+//   run(my)   plays the puzzle; resolves with the number of wrong tries, or null if play stopped.
+//   solution  the things to tap, in order, to solve it (used by the automated checks).
+import { $, wait, pick, wiggle, confetti, lockGestures } from './core.js';
+import { audio, sfx, say, hush, useCloudVoice } from './audio.js';
+import { loadKid, createReporter, withQuery } from './session.js';
+
+let cfg = null;
+const G = { kid: null, trial: false };
+let progress = { level: 0, voyages: 0, voyagesHere: 0, voyagesToUnlock: 2, read: 'tap', explain: true };
+let level = 0, trip = 0, playing = false, game = null;
+let run = 0, pending = null, noteText = '', heard = false, solution = [];
+const reporter = createReporter();
+
+export const stage = $('stage');
+export const alive = my => my === run;
+const reached = () => G.trial ? cfg.levels.length - 1 : Math.min(progress.level, cfg.levels.length - 1);
+
+// Waits for a tap on anything matching the selector. Resolves with the element, or null if play stopped.
+export function tap(selector) {
+  return new Promise(resolve => { pending = { selector, resolve(v) { pending = null; resolve(v); } }; });
+}
+// A wrong try: nudge to look again; on a reading puzzle, after two misses read it aloud for them.
+export async function miss(q, wrong, el = stage) {
+  sfx.boop(); wiggle(el);
+  if (q.reading && wrong >= 2) { heard = true; await say(q.text); }
+  else say(q.reading ? 'Not quite. Read it again.' : 'Not quite. Try again.');
+}
+// A puzzle where exactly one thing on screen is right: tap it.
+export function pickPuzzle(q, answer) {
+  q.solution = [`[data-pick="${answer}"]`];
+  q.run = async my => {
+    for (let wrong = 0; ;) {
+      const el = await tap('[data-pick]');
+      if (!alive(my) || !el) return null;
+      if (el.dataset.pick === String(answer)) { if (q.found) await q.found(el); return wrong; }
+      await miss(q, ++wrong, el);
+      if (wrong >= 3) document.querySelector(`[data-pick="${answer}"]`)?.classList.add('right');
+    }
+  };
+  return q;
+}
+// A "what will happen?" puzzle: tap a guess, watch what really happens, and try again if the guess was wrong.
+// show(my, guess) plays the real outcome; reset() puts the scene back.
+export function predictPuzzle(q, answer, { show, reset }) {
+  q.solution = [`[data-pick="${answer}"]`];
+  q.run = async my => {
+    for (let wrong = 0; ;) {
+      const el = await tap('[data-pick]');
+      if (!alive(my) || !el) return null;
+      const right = el.dataset.pick === String(answer);
+      el.classList.add('chosen');
+      if (!right) { wrong++; sfx.boop(); say("Let's watch and see."); } else sfx.tick(6);
+      await show(my, el.dataset.pick);
+      if (!alive(my)) return null;
+      if (right) return wrong;
+      await say('Not quite. Now you have seen it, try again.');
+      if (!alive(my)) return null;
+      el.classList.remove('chosen');
+      await reset();
+    }
+  };
+  return q;
+}
+
+export function setNote(text) {
+  const note = $('note');
+  note.textContent = text;
+  note.classList.toggle('long', text.length > 46);
+  note.classList.remove('pop'); void note.offsetWidth; note.classList.add('pop');
+  noteText = text;
+}
+function renderRoute() {
+  $('route').innerHTML = cfg.route[0] + Array.from({ length: cfg.steps }, (_, i) => `<i class="${i < trip ? 'done' : ''}"></i>`).join('') + cfg.route[1];
+}
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text; el.hidden = false;
+  setTimeout(() => { el.hidden = true; }, 4000);
+}
+const gameLabel = () => `${cfg.games[game].name} · ${cfg.levels[level]}`;
+
+async function playGame(kind) {
+  const my = ++run;
+  if (pending) pending.resolve(null);
+  playing = true; game = kind;
+  $('start').hidden = true; $('home').hidden = false;
+  $('gameName').textContent = gameLabel();
+  trip = 0; renderRoute();
+  while (alive(my)) {
+    const q = cfg.games[kind].make(level);
+    heard = false;
+    stage.innerHTML = q.stage;
+    $('controls').innerHTML = q.controls || '';
+    setNote(q.text);
+    solution = q.solution;
+    // Reading puzzles only get a short prompt, unless the parent asked for everything to be read aloud.
+    say(q.reading && progress.read === 'always' ? q.text : q.say);
+    const wrong = await q.run(my);
+    if (wrong === null || !alive(my)) return;
+    solution = [];
+    trip++;
+    const landed = trip >= cfg.steps;
+    const saved = G.trial ? Promise.resolve(null)
+      : reporter.send({ kid: G.kid.id, game: cfg.id, activity: kind, level, from: q.label, wrongTaps: wrong, heard, landed });
+    renderRoute(); sfx.win();
+    const why = q.why && progress.explain !== false ? q.why : null;
+    if (why) setNote(why);
+    await say(why ? `That's right! ${why}` : pick(cfg.cheers));
+    await wait(why ? 900 : 500);
+    if (!alive(my)) return;
+    if (landed) { await arrive(my, saved); if (!alive(my)) return; }
+  }
+}
+// The trip is done: celebrate, count it, and move up a level if that opened one.
+async function arrive(my, saved) {
+  stage.innerHTML = `<div style="font-size:calc(var(--u) * 1.6);line-height:1">${cfg.arrival.art}</div>`;
+  $('controls').innerHTML = '';
+  setNote(cfg.arrival.text);
+  sfx.toot(); confetti($('app'), cfg.arrival.confetti);
+  await say(cfg.arrival.text);
+  if (!alive(my)) return;
+  const result = await saved, before = reached();
+  if (result?.[cfg.id]) progress = result[cfg.id]; else if (!G.trial) progress.voyages++;
+  if (reached() > before) {
+    level = reached();
+    toast(`🎉 ${cfg.arrival.unlocked}: ${cfg.levels[level]}!`); say(`${cfg.arrival.unlocked}! ${cfg.levels[level]}.`);
+    $('gameName').textContent = gameLabel();
+  }
+  await wait(1800);
+  trip = 0; renderRoute();
+}
+
+function renderHome() {
+  $('title').textContent = document.title = `${G.kid.name}'s ${cfg.title}`;
+  $('homeArt').innerHTML = cfg.homeArt();
+  $('tally').textContent = progress.voyages ? cfg.tally(progress.voyages) : '';
+  const box = $('levels');
+  box.textContent = '';
+  cfg.levels.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.disabled = i > reached();
+    b.textContent = (b.disabled ? '🔒 ' : cfg.levelIcon + ' ') + name;
+    b.setAttribute('aria-pressed', i === level);
+    b.addEventListener('click', () => { level = i; renderHome(); });
+    box.append(b);
+  });
+}
+function goHome() {
+  run++;
+  if (pending) pending.resolve(null);
+  playing = false; solution = [];
+  hush();
+  stage.textContent = ''; $('controls').textContent = '';
+  $('home').hidden = true;
+  renderHome();
+  $('start').hidden = false;
+}
+
+export async function startQuest(config) {
+  cfg = config;
+  $('app').addEventListener('click', e => {
+    if (!pending) return;
+    const el = e.target.closest(pending.selector);
+    if (el && !el.disabled) { audio(); pending.resolve(el); }
+  });
+  $('note').addEventListener('click', () => { audio(); if (noteText) { heard = true; say(noteText); } });
+  // The big button picks one of the games at random.
+  $('go').addEventListener('click', () => { audio(); say(' '); playGame(pick(Object.keys(cfg.games))); });
+  document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { audio(); say(' '); playGame(b.dataset.game); }));
+  $('home').addEventListener('click', goHome);
+  lockGestures();
+  // Lets an automated check see what the game is waiting for and how to solve the puzzle on screen.
+  window['__' + cfg.id] = {
+    get state() { return { playing, game, level, sea: level, trip, reached: progress.level, voyages: progress.voyages, waiting: pending?.selector || null, solution, note: noteText, heard }; },
+  };
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+  let data;
+  try { data = await loadKid(); }
+  catch { $('startMsg').textContent = cfg.offline; return; }
+  if (!data) return;
+  Object.assign(G, { kid: data.kid, trial: data.trial });
+  useCloudVoice(data.cloudVoice);
+  if (data[cfg.id]) progress = { ...progress, ...data[cfg.id] };
+  level = Math.min(progress.level, cfg.levels.length - 1);   // a parent's trial may open any level, but starts where the kid is
+  $('trialTag').hidden = !G.trial;
+  $('exit').hidden = !data.canExit;
+  $('games').href = withQuery('/');
+  renderHome();
+  $('startMsg').hidden = true;
+  $('menu').hidden = false;
+  reporter.flush().catch(() => {});
+}

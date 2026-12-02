@@ -344,6 +344,7 @@ async function mathBreak(my, step, made, total) {
   box.hidden = true;
   report({ mode: 'math', from: step.text, to: step.text, letter: '', wrongTaps });
   sfx.win();
+  if (G.kid.explainTrain === false) { await say('Yes! ' + answer.toLowerCase()); await wait(500); return; }
   // Say why, and keep it on the sign while it is read out.
   setQuestion(q.pic || '✅', q.why);
   await say(`That's right! ${q.why}`);
