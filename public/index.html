@@ -98,6 +98,9 @@ $('voiceList').onchange = () => { setVoice($('voiceList').value); say('All aboar
 $('testVoice').onclick = () => say('All aboard! Can you find the cat? Three plus four. How many in all?');
 if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', () => { if (!$('voice').hidden) fillVoices(); });
 
+// While loading, the picture takes turns through the four worlds.
+const WORLDS = ['🚂', '🚀', '⛵', '🚚']; let turn = 0;
+const cycle = setInterval(() => { document.querySelector('#msg .chug').textContent = WORLDS[++turn % WORLDS.length]; }, 1100);
 try {
   const data = await loadKid();
   if (data) {
@@ -111,10 +114,12 @@ try {
     $('parentsLink').hidden = data.canExit;
     $('msg').hidden = true;
     $('hub').classList.remove('loading');
+    clearInterval(cycle);
     $('doors').hidden = false;
   }
 } catch {
   $('msgText').textContent = 'Cannot reach the games. Check the internet, then reload.';
+  clearInterval(cycle);
   $('msg').classList.add('stuck'); $('hub').classList.add('stuck');
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});

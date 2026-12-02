@@ -186,3 +186,8 @@
   .modes.across button { min-width: 0; flex: 0 0 calc(33.3% - 8px); font-size: min(2vh, 3.3vw); }
   .modes.across button span { font-size: min(4vh, 8.5vw); }
 }
+/* On a phone the word sign shares the top row with the corner buttons: centre it in the room left of them. */
+@media (max-width: 640px) {
+  #sign { left: calc((100% - var(--corner, 122px)) / 2 + 4px); max-width: calc(100% - var(--corner, 122px) - 20px); }
+  #sign .word.question { max-width: calc(100vw - var(--corner, 122px) - 20px - var(--u) * .9); }
+}

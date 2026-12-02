@@ -266,3 +266,12 @@ a.menu-btn { text-decoration: none; box-sizing: border-box; font-weight: 700; }
   #menu .row.across .menu-btn { min-width: 0; flex: 0 0 calc(33.3% - 8px); font-size: min(2vh, 3.3vw); }
   #menu .row.across .menu-btn span { font-size: min(4vh, 8.5vw); }
 }
+/* On a phone the question box needs the whole top row, so the game's name moves into the left column, just above the rocket. */
+@media (max-width: 640px) {
+  #planetName { top: auto; bottom: calc(15% + var(--u) * 1.9); max-width: calc(var(--u) * 1.5); white-space: normal; text-align: center;
+    line-height: 1.15; font-size: 13px; padding: 3px 8px; border-radius: 12px; }
+}
+/* Space shop on a phone: the coin buttons fill the left column, so the question box starts to the right of them. */
+@media (max-width: 640px) {
+  #levelTabs:not([hidden]) ~ #ask { left: calc(max(16px, env(safe-area-inset-left, 0px)) + var(--u) * 1.55); right: calc(max(16px, env(safe-area-inset-right, 0px)) + 64px); margin: 0; max-width: none; width: auto; }
+}
