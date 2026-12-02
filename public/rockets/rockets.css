@@ -275,3 +275,15 @@ a.menu-btn { text-decoration: none; box-sizing: border-box; font-weight: 700; }
 @media (max-width: 640px) {
   #levelTabs:not([hidden]) ~ #ask { left: calc(max(16px, env(safe-area-inset-left, 0px)) + var(--u) * 1.55); right: calc(max(16px, env(safe-area-inset-right, 0px)) + 64px); margin: 0; max-width: none; width: auto; }
 }
+/* On a phone a long sum such as "$20.00 − $15.80 Change?" does not fit on one line: let the words drop below the
+   sum, and shrink the sum a little, so nothing spills out of the box. */
+@media (max-width: 640px) {
+  #ask { flex-wrap: wrap; row-gap: 0; max-width: calc(100vw - 150px); }
+  #ask .big { font-size: 1.3em; }
+  #levelTabs:not([hidden]) ~ #ask .big { font-size: 1.15em; }
+}
+/* The smallest phones: keep the shop question clear of the coins, and let a long sum break onto two lines. */
+@media (max-width: 360px) {
+  #levelTabs:not([hidden]) ~ #ask { left: 112px; }
+  #levelTabs:not([hidden]) ~ #ask .big { white-space: normal; font-size: 1.05em; }
+}
