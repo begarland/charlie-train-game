@@ -265,24 +265,39 @@ function noteHint(used) {
 const MATH_EVERY = { some: 3, lots: 2 };
 const OTHER_WORDS = ['I', 'GO', 'TRAIN', 'ROCKET', 'BANANA', 'ELEPHANT'];
 let sinceMath = 0;
+// Each question carries a "why": a short explanation said (and shown) after the right answer.
+const plural = (n, thing) => `${n} ${thing}${n === 1 ? '' : 's'}`;
 function mathQuestions(step, made, total) {
   const word = step.text, letters = word.replace(/ /g, '').length, spoken = word.toLowerCase();
   const qs = [];
-  if (kind === 'sentence') qs.push({ ask: 'How many words?', say: 'How many words are on the train?', answer: step.cars.length });
-  else if (step.cars.length !== letters) qs.push({ ask: 'How many cars?', say: 'How many cars are on the train?', answer: step.cars.length });
-  else qs.push({ ask: 'How many letters?', say: `How many letters are in ${spoken}?`, answer: letters });
+  if (kind === 'sentence') {
+    qs.push({ ask: 'How many words?', say: 'How many words are on the train?', answer: step.cars.length,
+      why: `There are ${plural(step.cars.length, 'word')}: ${step.cars.join(', ').toLowerCase()}.` });
+  } else if (step.cars.length !== letters) {
+    const pairs = step.cars.filter(c => c.length === 2).map(c => c.split('').join(' and ').toLowerCase());
+    qs.push({ ask: 'How many cars?', say: 'How many cars are on the train?', answer: step.cars.length,
+      why: `There are ${plural(step.cars.length, 'car')}. ${pairs.join(', and ')} ride together in one car.` });
+  } else {
+    qs.push({ ask: 'How many letters?', say: `How many letters are in ${spoken}?`, answer: letters,
+      why: `${spoken} has ${plural(letters, 'letter')}: ${[...word].join(', ').toLowerCase()}.` });
+  }
   if (kind === 'word') {
-    qs.push({ ask: 'How many vowels? A E I O U', say: `How many vowels are in ${spoken}? The vowels are A, E, I, O, U.`,
-      answer: [...word].filter(ch => 'AEIOU'.includes(ch)).length });
+    const vowels = [...word].filter(ch => 'AEIOU'.includes(ch));
+    qs.push({ ask: 'How many vowels? A E I O U', say: `How many vowels are in ${spoken}? The vowels are A, E, I, O, U.`, answer: vowels.length,
+      why: vowels.length ? `${spoken} has ${plural(vowels.length, 'vowel')}: ${vowels.join(', ').toLowerCase()}.` : `${spoken} has no vowels.` });
     const other = pick(OTHER_WORDS.filter(w => w.length !== letters));
-    qs.push({ ask: 'Which word is longer?', say: `Which word is longer: ${spoken}, or ${other.toLowerCase()}?`,
-      answer: other.length > letters ? other : word, choices: shuffle([word, other]) });
+    const [longer, shorter] = other.length > letters ? [other, word] : [word, other];
+    qs.push({ ask: 'Which has more letters?', say: `Which has more letters: ${spoken}, or ${other.toLowerCase()}?`,
+      answer: longer, choices: shuffle([word, other]),
+      why: `${longer.toLowerCase()} has ${plural(longer.length, 'letter')}. ${shorter.toLowerCase()} has ${shorter.length}. ${shorter.length} is less than ${longer.length}.` });
   }
   if (total - made >= 1 && total <= 10)
     qs.push({ ask: `You made ${made}. The train needs ${total}. How many more?`,
-      say: `You made ${made}. The train needs ${total}. How many more?`, answer: total - made });
+      say: `You made ${made}. The train needs ${total}. How many more?`, answer: total - made,
+      why: `${made} and ${total - made} more makes ${total}.` });
   const n = 1 + Math.floor(Math.random() * 5);
-  qs.push({ pic: step.emoji.repeat(n), ask: 'How many?', say: 'How many pictures can you count?', answer: n });
+  qs.push({ pic: step.emoji.repeat(n), ask: 'How many?', say: 'How many pictures can you count?', answer: n,
+    why: `${Array.from({ length: n }, (_, i) => i + 1).join(', ')}. There ${n === 1 ? 'is' : 'are'} ${n}.` });
   return qs;
 }
 function numberChoices(answer) {
@@ -329,8 +344,10 @@ async function mathBreak(my, step, made, total) {
   box.hidden = true;
   report({ mode: 'math', from: step.text, to: step.text, letter: '', wrongTaps });
   sfx.win();
-  say('Yes! ' + answer.toLowerCase());
-  await wait(1600);
+  // Say why, and keep it on the sign while it is read out.
+  setQuestion(q.pic || '✅', q.why);
+  await say(`That's right! ${q.why}`);
+  await wait(900);
 }
 
 // ---------- game: build the train ----------
