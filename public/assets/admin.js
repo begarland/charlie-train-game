@@ -171,7 +171,7 @@ async function loadCodes() {
   const when = iso => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'not yet';
   C.bars($('cSources'), { title: 'Where families came from', sub: 'Sign-ups by code, all time.',
     rows: [...d.codes.map(c => ({ label: c.label, value: c.uses, note: c.scans ? `${Math.round(100 * c.uses / c.scans)}% of ${c.scans} opens` : 'no opens yet' })),
-      { label: 'Invited by a family', value: d.other.invited, color: '#f47230' }, { label: 'No code (first family)', value: d.other.direct, color: '#00b894' }] });
+      { label: 'Invited by a family', value: d.other.invited, color: '#f47230' }, { label: 'No code', value: d.other.direct, color: '#00b894' }] });
   $('codes').innerHTML = d.codes.map(c => {
     const state = !c.active ? 'Paused' : !c.live ? (c.max_uses != null && c.uses >= c.max_uses ? 'Full' : 'Ended') : 'Working';
     return `<div class="code ${c.live ? '' : 'off'}" data-code="${esc(c.code)}">
@@ -188,7 +188,7 @@ async function loadCodes() {
           <button class="small ${c.active ? 'danger' : ''}" data-do="toggle">${c.active ? 'Pause' : 'Switch back on'}</button></div>
         <p class="muted">Made ${when(c.created_at)}${c.expires_at ? `, ${new Date(c.expires_at) > new Date() ? 'stops' : 'stopped'} ${when(c.expires_at)}` : ''}.</p>
         ${c.families.length ? `<details><summary>${c.families.length} famil${c.families.length === 1 ? 'y' : 'ies'} signed up</summary><div class="scroll"><table>
-          <tr><th>Family</th><th>Came from</th><th class="num">Joined</th><th class="num">Kids</th><th class="num">Answers</th><th class="num">Last played</th></tr>
+          <tr><th>Family</th><th class="num">Joined</th><th class="num">Kids</th><th class="num">Answers</th><th class="num">Last played</th></tr>
           ${c.families.map(f => `<tr><td>${esc(f.name)}</td><td class="num">${C.short(f.joined)}</td><td class="num">${f.kids}</td><td class="num">${C.num(f.answers)}</td><td class="num">${f.last_played ? when(f.last_played) : 'never'}</td></tr>`).join('')}
         </table></div></details>` : '<p class="muted">Nobody has signed up with this one yet.</p>'}
       </div></div>`;
