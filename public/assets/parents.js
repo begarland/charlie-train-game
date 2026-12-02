@@ -20,9 +20,9 @@ const carsOf = (text, kind) => kind === 'sentence' ? text.split(' ') : text.matc
 const SETTINGS = [
   ['letterCase', 'letter_case', 'Letters', { upper: 'CAPITALS', lower: 'small letters', both: 'a mix of both' }],
   ['speak', 'speak', 'Voice says', { names: 'letter names', sounds: 'letter sounds', both: 'names and sounds' }],
-  ['traceLevel', 'trace_level', 'Tracing', { easy: 'easy', medium: 'medium', strict: 'strict', auto: 'auto: gets stricter' }],
-  ['math', 'math', 'Bonus rounds (all games)', { off: 'off', some: 'every 3rd question', lots: 'every 2nd question' }],
-  ['hints', 'hints', 'Hints', { adaptive: 'slow if overused', quick: 'always quick' }],
+  ['traceLevel', 'trace_level', 'Tracing', { easy: 'easy', medium: 'medium', strict: 'strict', auto: 'auto (stricter later)' }],
+  ['math', 'math', 'Bonus rounds (all games)', { off: 'off', some: 'every 3rd turn', lots: 'every 2nd turn' }],
+  ['hints', 'hints', 'Hints', { adaptive: 'slow if spammed', quick: 'always quick' }],
 ];
 
 async function load() {

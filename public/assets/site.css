@@ -81,3 +81,9 @@ select { text-overflow: ellipsis; }
 .game-head { font-size: 20px; padding-top: 10px; border-top: 2px solid var(--line); }
 .game-head:first-child { border-top: 0; padding-top: 0; }
 .tile span { line-height: 1.25; display: block; }
+/* iPhone Safari gives time boxes their own width and ignores the grid: make them obey their column. */
+.settings > label, .cols > * { min-width: 0; }
+input[type="time"], input[type="date"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%;
+  box-sizing: border-box; min-height: 46px; text-align: left; }
+input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+select { min-width: 0; max-width: 100%; }
