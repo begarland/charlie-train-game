@@ -72,20 +72,33 @@ export const planeArt = p => `<svg viewBox="0 0 160 100" aria-hidden="true">
   ${[58, 76, 94].map(x => `<circle cx="${x}" cy="48" r="5" style="fill:${p.light}" stroke="#2b2d42" stroke-width="2.5"/>`).join('')}
   <path d="M62 58 L40 92 H62 L98 58 Z" style="fill:${p.dark}" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
   <path d="M16 54 H40" style="stroke:${p.accent}" stroke-width="5" stroke-linecap="round"/></svg>`;
-// mood (optional) gives the car a face on its windscreen: happy, sad, angry, scared, proud, surprised.
+// A car seen from the front, so its face is easy to read: eyes in the windscreen, the mouth on the grille.
+// mood: happy (the usual face), sad, angry, scared, proud, surprised.
+const INK = '#2b2d42';
+const eye = (x, { r = 11, look = [0, 2], pupil = 5 } = {}) => `<ellipse cx="${x}" cy="45" rx="${r}" ry="${r + 2}" fill="#fff" stroke="${INK}" stroke-width="2.5"/>
+  <circle cx="${x + look[0]}" cy="${45 + look[1]}" r="${pupil}" fill="${INK}"/><circle cx="${x + look[0] + 1.8}" cy="${45 + look[1] - 2}" r="${pupil * .34}" fill="#fff"/>`;
+const eyes = o => eye(64, o) + eye(96, o);
+const line = d => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+const blush = '<ellipse cx="44" cy="82" rx="7" ry="4" fill="#ff8fa3" opacity=".7"/><ellipse cx="116" cy="82" rx="7" ry="4" fill="#ff8fa3" opacity=".7"/>';
 const FACES = {
-  happy: '<path d="M96 40 q8 8 16 0" fill="none" stroke="#2b2d42" stroke-width="3" stroke-linecap="round"/>',
-  proud: '<path d="M94 38 q10 12 20 0 z" fill="#fff" stroke="#2b2d42" stroke-width="3" stroke-linejoin="round"/>',
-  sad: '<path d="M96 45 q8 -8 16 0" fill="none" stroke="#2b2d42" stroke-width="3" stroke-linecap="round"/><path d="M92 36 q-3 6 0 8 q3 -2 0 -8" fill="#7fd1ff"/>',
-  angry: '<path d="M96 44 h16" stroke="#2b2d42" stroke-width="3" stroke-linecap="round"/><path d="M90 22 l10 5 M118 22 l-10 5" stroke="#2b2d42" stroke-width="3" stroke-linecap="round"/>',
-  scared: '<ellipse cx="104" cy="43" rx="5" ry="4" fill="#2b2d42"/><path d="M90 23 l8 -3 M118 23 l-8 -3" stroke="#2b2d42" stroke-width="3" stroke-linecap="round"/>',
-  surprised: '<circle cx="104" cy="43" r="4.5" fill="#fff" stroke="#2b2d42" stroke-width="3"/>',
+  happy: eyes() + line('M66 80 Q80 93 94 80') + blush,
+  sad: eyes({ look: [0, 5] }) + line('M52 30 L72 25 M108 30 L88 25') + line('M68 90 Q80 80 92 90')
+    + '<path d="M105 60 q-5 9 0 12 q5 -3 0 -12 Z" fill="#6ec6ff" stroke="#2b2d42" stroke-width="1.5"/>',
+  angry: eyes({ r: 10, pupil: 5.5 }) + `<path d="M50 30 L76 30 L76 40 Z M110 30 L84 30 L84 40 Z" fill="#eaf6ff"/>` + line('M51 30 L75 39 M109 30 L85 39')
+    + line('M66 89 Q80 81 94 89') + '<path d="M118 22 l6 -5 m-1 9 l8 -2" stroke="#e2483d" stroke-width="3" stroke-linecap="round"/>',
+  scared: eyes({ r: 12, pupil: 3.2, look: [0, 0] }) + line('M53 26 Q62 20 71 24 M107 26 Q98 20 89 24')
+    + `<path d="M66 86 q3.5 -5 7 0 t7 0 t7 0 t7 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`
+    + '<path d="M124 30 q-4 8 0 10 q4 -2 0 -10 Z" fill="#6ec6ff" stroke="#2b2d42" stroke-width="1.5"/>',
+  proud: line('M54 47 Q64 36 74 47 M86 47 Q96 36 106 47') + `<path d="M64 79 Q80 97 96 79 Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` + blush
+    + '<path d="M128 14 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5 Z" fill="#ffd23f" stroke="#2b2d42" stroke-width="1.5" stroke-linejoin="round"/>',
+  surprised: eyes({ r: 12.5, pupil: 4, look: [0, 0] }) + line('M54 25 Q63 19 72 24 M106 25 Q97 19 88 24') + `<ellipse cx="80" cy="86" rx="6.5" ry="7.5" fill="#7a2e3b" stroke="${INK}" stroke-width="3"/>`,
 };
-export const carArt = (p, mood = null) => `<svg viewBox="0 0 160 100" aria-hidden="true">
-  <path d="M40 46 L56 18 H112 L130 46 Z" style="fill:${mood ? '#eaf6ff' : p.light}" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
-  ${mood ? `<circle cx="96" cy="31" r="${mood === 'scared' || mood === 'surprised' ? 5 : 4}" fill="#fff" stroke="#2b2d42" stroke-width="2.5"/><circle cx="112" cy="31" r="${mood === 'scared' || mood === 'surprised' ? 5 : 4}" fill="#fff" stroke="#2b2d42" stroke-width="2.5"/>
-     <circle cx="97" cy="32" r="1.8" fill="#2b2d42"/><circle cx="113" cy="32" r="1.8" fill="#2b2d42"/>${FACES[mood] || FACES.happy}` : `<path d="M84 18 V46" stroke="#2b2d42" stroke-width="3"/>`}
-  <path d="M8 62 C8 50 18 46 30 46 H134 C148 46 154 54 154 64 V72 H8 Z" style="fill:${p.main}" stroke="#2b2d42" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M12 60 H150" style="stroke:${p.dark}" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="148" cy="56" r="4" style="fill:${p.accent}" stroke="#2b2d42" stroke-width="2"/>
-  ${[42, 120].map(x => `<circle cx="${x}" cy="76" r="15" fill="#4b4f66" stroke="#2b2d42" stroke-width="4"/><circle cx="${x}" cy="76" r="5" style="fill:${p.accent}" stroke="#2b2d42" stroke-width="2"/>`).join('')}</svg>`;
+export const carArt = (p, mood = null) => `<svg viewBox="0 0 160 122" aria-hidden="true">
+  ${[20, 114].map(x => `<rect x="${x}" y="88" width="26" height="30" rx="8" fill="#4b4f66" stroke="${INK}" stroke-width="4"/>`).join('')}
+  <ellipse cx="25" cy="54" rx="9" ry="6.5" style="fill:${p.dark}" stroke="${INK}" stroke-width="3.5"/><ellipse cx="135" cy="54" rx="9" ry="6.5" style="fill:${p.dark}" stroke="${INK}" stroke-width="3.5"/>
+  <path d="M30 66 C32 30 46 10 80 10 C114 10 128 30 130 66 Z" style="fill:${p.main}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M41 62 C43 36 54 21 80 21 C106 21 117 36 119 62 Z" fill="#eaf6ff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="8" y="60" width="144" height="46" rx="20" style="fill:${p.main}" stroke="${INK}" stroke-width="4"/>
+  <path d="M14 96 H146" style="stroke:${p.dark}" stroke-width="7" stroke-linecap="round"/>
+  ${[27, 133].map(x => `<circle cx="${x}" cy="77" r="9.5" fill="#fff6c4" stroke="${INK}" stroke-width="3.5"/><circle cx="${x}" cy="77" r="4" style="fill:${p.accent}"/>`).join('')}
+  ${FACES[mood] || FACES.happy}</svg>`;
