@@ -28,7 +28,7 @@ const SETTINGS = [
 async function load() {
   const now = new Date();
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  try { state = await api('family?day=' + day); state.day = day; }
+  try { state = await api(`family?day=${day}&tz=${encodeURIComponent(tz)}`); state.day = day; }
   catch (err) { return location.replace('/login.html'); }
   const me = state.parents.find(p => p.id === state.me);
   $('familyName').textContent = '🚂 ' + state.family.name;
@@ -109,6 +109,17 @@ const pickList = (k, field, column, label, options, cls = '') => `<label class="
 const setting = (k, field) => pickList(k, ...SETTINGS.find(s => s[0] === field));
 const openTab = {};   // which game's tab is showing for each kid, kept across re-renders
 
+// Today in a sentence or two: how long, how much, how well, what got better and what was earned.
+function todayNote(k) {
+  const t = k.today, min = Math.round((k.played_sec || 0) / 60);
+  if (!t || !t.answers) return min ? `Today: ${min} minute${min === 1 ? '' : 's'} of play, no answers saved yet.` : 'Has not played today.';
+  const list = items => items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items.at(-1);
+  const WORLD = { train: 'Word Trains', rockets: 'Math Rockets', ships: 'Puzzle Ships', trucks: 'Physics Trucks' };
+  const parts = [`<b>Today:</b> ${min ? `${min} minute${min === 1 ? '' : 's'}, ` : ''}${t.answers} answer${t.answers === 1 ? '' : 's'}, ${Math.round(100 * t.right / t.answers)}% right first try in ${list(t.worlds.map(w => WORLD[w]))}.`];
+  if (t.better.length) parts.push(`Got better at ${list(t.better.map(esc))}.`);
+  if (t.earned.length) parts.push(`🎉 Earned the ${list(t.earned.map(esc))}.`);
+  return parts.join(' ');
+}
 // One card per kid: what both games share on top, then a tab for each game with its own progress and settings.
 function renderKids() {
   $('kids').innerHTML = state.kids.length ? state.kids.map(k => {
@@ -119,7 +130,8 @@ function renderKids() {
       <div class="row">
         <span class="avatar">${esc(k.avatar)}</span>
         <div class="grow"><div class="who">${esc(k.name)}</div>
-          <div class="muted">Last played ${when(k.last_played)}</div></div>
+          <div class="muted">Last played ${when(k.last_played)}</div>
+          <div class="today">${todayNote(k)}</div></div>
       </div>
       <div class="row">
         <a class="btn small primary" href="/?kid=${encodeURIComponent(k.id)}">Play on this device</a>
