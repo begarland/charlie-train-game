@@ -43,7 +43,7 @@ const place = id => PLACES.find(p => p.id === id);
 // Continents that are not also a place in the list get a passport stamp of their own.
 const LANDS = [['North America', '🌎'], ['South America', '🌎'], ['Europe', '🌍'], ['Africa', '🌍'], ['Asia', '🌏']].map(([name, pic]) => ({ id: name.toLowerCase(), name, pic }));
 // pins: places to mark (tappable when picks is true). lands: continents that can be tapped.
-function mapSvg({ pins = [], lands = false, labels = true, plane = [-150, 20] } = {}) {
+function mapSvg({ pins = [], lands = false, labels = true, plane = [-140, -8] } = {}) {
   // Name tags: try above, below, right, then left of the pin, and take the first spot that covers no other pin or tag.
   const taken = pins.map(p => { const [x, y] = xy(p.at).split(',').map(Number); return [x - 6, y - 6, x + 6, y + 6]; });
   const hits = b => taken.some(t => b[0] < t[2] && t[0] < b[2] && b[1] < t[3] && t[1] < b[3]) || b[0] < 2 || b[2] > 358 || b[1] < 6 || b[3] > 168;
