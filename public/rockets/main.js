@@ -229,7 +229,7 @@ const COINS = [1, 5, 10, 25];
 const SHOPS = [
   { name: 'Penny shop', coin: 1, wallet: [1], min: 1, max: 10, total: true },
   { name: 'Nickel shop', coin: 5, wallet: [1, 5], min: 5, max: 25, total: true },
-  { name: 'Dime shop', coin: 10, wallet: [1, 5, 10], min: 10, max: 50 },
+  { name: 'Dime shop', coin: 10, wallet: [1, 5, 10], min: 10, max: 50, total: true },
   { name: 'Quarter shop', coin: 25, wallet: COINS, min: 25, max: 100 },
   { name: 'Change shop', icon: '💱', wallet: COINS, min: 5, max: 100, change: [25, 50, 75, 100],
     intro: ['The change shop! Pay, or work out the change.', 'Welcome to the change shop. Sometimes you pay. Sometimes you work out the change.'] },

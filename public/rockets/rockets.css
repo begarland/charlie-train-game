@@ -233,3 +233,5 @@ body { background: #0d1033; }
 .shop .item { font-size: calc(var(--u) * .62); flex: none; margin-right: calc(var(--u) * .2); }
 .shop .tray { flex: 0 1 auto; padding: 4px 10px; }
 .shop .total { font-size: calc(var(--u) * .28); }
+a.menu-btn { text-decoration: none; box-sizing: border-box; font-weight: 700; }
+#start a.menu-btn { color: var(--ink); font-weight: 700; font-size: clamp(13px, 2.4vh, 18px); }
