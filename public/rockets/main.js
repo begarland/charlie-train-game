@@ -5,7 +5,6 @@ import { $, wait, shuffle, pick, rand, wiggle, confetti, lockGestures } from '/s
 import { audio, sfx, say, hush, useCloudVoice } from '/shared/audio.js';
 import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
-import { showVersion } from '/shared/version-tag.js';
 
 const FUEL_TO_LAUNCH = 5;
 const SPELL_EVERY = 4;          // every 4th turn an alien beams down a word to trace instead
@@ -751,7 +750,6 @@ async function boot() {
   reporter.flush().catch(() => {});
 }
 boot();
-showVersion($('start'), { dark: true });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 // Lets an automated check see what the game is waiting for.

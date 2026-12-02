@@ -9,7 +9,6 @@ import { audio, sfx, say, hush, useCloudVoice, playSound } from '/shared/audio.j
 import { loadKid, createReporter, withQuery } from '/shared/session.js';
 import { createTracer } from '/shared/trace.js';
 import { WORDS } from '/shared/words.js';
-import { showVersion } from '/shared/version-tag.js';
 
 // ---------- look and rewards ----------
 // Engines, in unlock order. The first is free; each of the rest unlocks at a number of words made
@@ -858,7 +857,6 @@ async function boot() {
   reporter.flush().catch(() => {});
 }
 boot();
-showVersion($('start'));
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 // Lets an automated check see what the game is waiting for.
