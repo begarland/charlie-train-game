@@ -287,3 +287,15 @@ a.menu-btn { text-decoration: none; box-sizing: border-box; font-weight: 700; }
   #levelTabs:not([hidden]) ~ #ask { left: 112px; }
   #levelTabs:not([hidden]) ~ #ask .big { white-space: normal; font-size: 1.05em; }
 }
+/* Fuel stacks: each stack is a column of fuel rods; the rack holds the stacks loaded so far. */
+.rods { display: inline-grid; gap: 2px; padding: 3px; border: 0; background: none; align-content: end; }
+.rods i { display: block; width: max(calc(var(--u) * .2), 24px); height: max(calc(var(--u) * .065), 8px); border-radius: 99px; border: 2px solid var(--ink); box-sizing: border-box;
+  background: linear-gradient(90deg, #ffc94a, #ff8a3d); }
+.rack { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: calc(var(--u) * .05); min-width: calc(var(--u) * 1.6); min-height: calc(var(--u) * .9);
+  max-width: calc(var(--u) * 4.2); padding: 8px 12px; border-radius: 18px; background: rgba(255, 255, 255, .1); }
+.rack .rods { cursor: pointer; }
+.stacks .total { font-size: calc(var(--u) * .42); color: #fff; white-space: nowrap; }
+.stacks .adder { grid-auto-flow: column; align-items: end; }
+.stacks .adder .rods i { width: max(calc(var(--u) * .14), 16px); height: max(calc(var(--u) * .045), 5px); border-width: 1.5px; }
+.stacks .adder { font-size: max(calc(var(--u) * .3), 20px); }
+.stacks .adder.dim { opacity: .35; }

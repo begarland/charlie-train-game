@@ -253,7 +253,9 @@ let shopLevel = 0;                  // the level being played now
 const shopSeen = new Set();         // levels already introduced this visit
 const shopReached = () => G.trial ? SHOPS.length - 1 : Math.min(rockets.shopLevel || 0, SHOPS.length - 1);
 // How an amount is written on a price tag, and how it is said aloud.
-const price$ = (n, shop = SHOPS[shopLevel]) => !shop.dollars ? String(n) : shop.cents || n % 100 ? '$' + (n / 100).toFixed(2) : '$' + n / 100;
+// A parent can ask for every price to be written with a decimal ($0.91) instead of as a count of coins (91).
+const decimals = () => G.kid?.shopDecimal === 'always';
+const price$ = (n, shop = SHOPS[shopLevel]) => decimals() ? '$' + (n / 100).toFixed(2) : !shop.dollars ? String(n) : shop.cents || n % 100 ? '$' + (n / 100).toFixed(2) : '$' + n / 100;
 function sayMoney(n, shop = SHOPS[shopLevel]) {
   if (!shop.dollars) return `${word(n)} space coin${n === 1 ? '' : 's'}`;
   const d = Math.floor(n / 100), c = n % 100;
@@ -262,7 +264,7 @@ function sayMoney(n, shop = SHOPS[shopLevel]) {
 // One coin or bill as a button.
 const coin = (value, attr = '', extra = '') => value >= 100
   ? `<button class="bill b${value / 100} ${extra}" ${attr}>$${value / 100}</button>`
-  : `<button class="coin c${value} ${extra}" ${attr}>${value}${SHOPS[shopLevel].dollars ? '¢' : ''}</button>`;
+  : `<button class="coin c${value} ${extra}" ${attr}>${value}${SHOPS[shopLevel].dollars || decimals() ? '¢' : ''}</button>`;
 const moneyName = v => v >= 100 ? `${v / 100} dollar bill` : `space ${COIN_NAMES[v]}`;
 function moneyChoices(answer, shop) {
   const jumps = shop.dollars ? (shop.cents ? [100, -100, 25, -25, 10, -10, 5, -5] : [100, -100, 200, -200, 500]) : [10, -10, 1, -1];
@@ -350,7 +352,32 @@ function numberBuilder() {
     } };
 }
 
+// Fuel stacks: multiplication as equal groups. "We need 15 fuel rods": load stacks that are all the same size
+// until they make the number. Five stacks of 3 and three stacks of 5 are both right.
+function fuelStacks() {
+  const L = rockets.level;
+  const pool = L <= 2 ? [2, 5, 10] : L <= 5 ? [2, 3, 4, 5, 10] : [2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const most = L <= 2 ? 5 : L <= 5 ? 6 : 10;
+  const size = pick(pool), groups = rand(2, most), target = size * groups;
+  const offered = [...shuffle(pool.filter(x => x !== size)).slice(0, 2), size].sort((x, y) => x - y);
+  let nagged = 0;
+  return { mode: 'stacks', label: `stacks ${target}`, answer: String(target),
+    ask: `<span class="big">${target}</span> fuel rods to load`,
+    say: `We need ${target} fuel rods. Load stacks that are all the same size.`,
+    cheer: `Yes! ${target} fuel rods.`, showTotal: L <= 5, cap: target + 10,
+    submit: 'Load ✓', wrongSay: v => `That is ${v}. We need ${target}.`,
+    // Equal groups only: once a stack is in, the other sizes wait until the rack is empty again.
+    canAdd: (items, v) => !items.length || items[0] === v,
+    refused: () => { if (Date.now() - nagged > 6000) { nagged = Date.now(); say('Use stacks that are all the same size. Tap a stack to take it away.'); } },
+    onTally: items => $('stage').querySelectorAll('[data-add]').forEach(b => b.classList.toggle('dim', items.length > 0 && Number(b.dataset.add) !== items[0])),
+    totalFull: items => items.length ? `${items.length} × ${items[0]} = ${items.length * items[0]}` : '= 0',
+    stage: `<div class="builder stacks"><div class="row"><div class="rack" id="tally" aria-label="Your stacks"></div><span class="total" id="total"></span></div>
+      <div class="wallet">${offered.map(n => `<button class="adder" data-add="${n}" aria-label="Add a stack of ${n}"><span class="rods">${'<i></i>'.repeat(n)}</span>+${n}</button>`).join('')}</div></div>`,
+    tallyHtml: items => items.map((v, i) => `<button class="rods" data-take="${i}" aria-label="Take away a stack of ${v}">${'<i></i>'.repeat(v)}</button>`).join('') };
+}
+
 const GAMES = {
+  stacks: { name: 'Fuel stacks', make: fuelStacks },
   shop: { name: 'Space shop', make: spaceShop },
   build: { name: 'Number builder', make: numberBuilder },
   find: { name: 'Number hunt', make: numberHunt },
@@ -513,7 +540,8 @@ let tally = [], tallyOf = null;
 const tallySum = () => tally.reduce((sum, v) => sum + v, 0);
 function renderTally() {
   $('tally').innerHTML = tallyOf.tallyHtml(tally);
-  $('total').textContent = '= ' + (tallyOf.totalText ? tallyOf.totalText(tallySum()) : tallySum());
+  $('total').textContent = tallyOf.totalFull ? tallyOf.totalFull(tally) : '= ' + (tallyOf.totalText ? tallyOf.totalText(tallySum()) : tallySum());
+  tallyOf.onTally?.(tally);
 }
 
 // The reason behind a right answer, said after it when explanations are on ("3 and 4 make 7.").
@@ -534,6 +562,7 @@ function explain(q) {
     return `One alien has ${things(big, 'eye')}. The other has ${small}. ${m[2] === '>' ? `${big} is more than ${small}` : `${small} is less than ${big}`}.`;
   }
   if ((m = label.match(/^tens (\d+)$/))) return `Count in tens: ${Array.from({ length: m[1] / 10 }, (_, i) => (i + 1) * 10).join(', ')}. There are ${m[1]} blocks.`;
+  if ((m = label.match(/^stacks (\d+)$/)) && tally.length) return `${things(tally.length, 'stack')} of ${tally[0]} make ${m[1]}. ${tally.length} times ${tally[0]} is ${m[1]}.`;
   if ((m = label.match(/^(find|build) (\d+)$/))) return +m[2] >= 10 ? `${m[2]} is ${tensAndOnes(+m[2])}.` : `That is ${m[2]}.`;
   if ((m = label.match(/^(-?\d+) by (-?\d+)$/))) return `It goes ${+m[2] > 0 ? 'up' : 'down'} by ${Math.abs(m[2])} each time. Next comes ${q.answer}.`;
   if (label.startsWith('pics')) return 'The pattern repeats, again and again.';
@@ -571,7 +600,8 @@ $('stage').addEventListener('click', e => {
   }
   if (pending?.what === 'submit') {
     const add = e.target.closest('[data-add]'), take = e.target.closest('[data-take]');
-    if (add && tally.length < 30 && tallySum() + Number(add.dataset.add) <= (tallyOf.cap || 150)) { tally.push(Number(add.dataset.add)); sfx.tick(tally.length * 2); renderTally(); }
+    if (add && tallyOf.canAdd && !tallyOf.canAdd(tally, Number(add.dataset.add))) { sfx.boop(); wiggle($('tally')); tallyOf.refused?.(); }
+    else if (add && tally.length < 30 && tallySum() + Number(add.dataset.add) <= (tallyOf.cap || 150)) { tally.push(Number(add.dataset.add)); sfx.tick(tally.length * 2); renderTally(); }
     else if (take) { tally.splice(Number(take.dataset.take), 1); sfx.tick(); renderTally(); }
     return;
   }
