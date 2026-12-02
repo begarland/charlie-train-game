@@ -17,10 +17,12 @@ const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'sev
 // ---------- drawing ----------
 // An alien with any number of eyes from 0 to 6.
 function alienSvg(eyes, color) {
+  // Up to 3 eyes sit in one row, more in two. From 7 to 10 the eyes are drawn smaller so they all fit.
   const rows = eyes <= 3 ? [eyes] : [Math.ceil(eyes / 2), Math.floor(eyes / 2)];
-  const dots = rows.flatMap((n, r) => Array.from({ length: n }, (_, i) => {
-    const x = 50 + (i - (n - 1) / 2) * 22, y = (rows.length === 1 ? 52 : 44) + r * 21;
-    return `<circle cx="${x}" cy="${y}" r="9.5" fill="#fff" stroke="#2b2d42" stroke-width="2.5"/><circle cx="${x + 1.5}" cy="${y + 1}" r="4" fill="#2b2d42"/>`;
+  const many = eyes > 6, gap = many ? 15 : 22, r = many ? 6.5 : 9.5;
+  const dots = rows.flatMap((n, row) => Array.from({ length: n }, (_, i) => {
+    const x = 50 + (i - (n - 1) / 2) * gap, y = (rows.length === 1 ? 52 : many ? 47 : 44) + row * (many ? 17 : 21);
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#2b2d42" stroke-width="2.5"/><circle cx="${x + 1}" cy="${y + 1}" r="${many ? 2.8 : 4}" fill="#2b2d42"/>`;
   })).join('');
   return `<svg viewBox="0 0 100 112" aria-hidden="true">
     <path d="M36 26 L30 8 M64 26 L70 8" stroke="#2b2d42" stroke-width="4" stroke-linecap="round"/>
@@ -158,7 +160,9 @@ const skillMax = () => SKILL_MAX[Math.min(rockets.level, SKILL_MAX.length - 1)];
 const tensOnly = () => rockets.level === 6;
 const word = n => NUMBER_WORDS[n] || String(n);
 
-// Number hunt: six aliens hold number cards. Listen for the number, then find it. Look-alikes share the screen.
+// Number hunt: six number cards. Listen for the number, then find it. Look-alikes share the screen.
+// The picture above each card always matches its number: an alien with that many eyes up to 10,
+// and bars of ten with single blocks for bigger numbers.
 function numberHunt() {
   const max = skillMax(), step = tensOnly() ? 10 : 1;
   const target = rand(1, max / step) * step;
@@ -170,14 +174,14 @@ function numberHunt() {
   return { mode: 'find', label: `find ${target}`, answer: String(target), pick: true,
     ask: 'Find the number you hear', say: `Find ${word(target)}.`, cheer: `Yes! ${word(target)}`,
     reveal: `Find <span class="big">${target}</span>`,
-    stage: `<div class="cards">${cards.map((n, i) => `<button class="card" data-pick="${n}">${alienSvg(rand(1, 3), ALIEN_COLORS[i % ALIEN_COLORS.length])}<span>${n}</span></button>`).join('')}</div>` };
+    stage: `<div class="cards">${cards.map((n, i) => `<button class="card" data-pick="${n}">${n <= 10 ? alienSvg(n, ALIEN_COLORS[i % ALIEN_COLORS.length]) : `<div class="mini">${blocks(n, ALIEN_COLORS[i % ALIEN_COLORS.length])}</div>`}<span>${n}</span></button>`).join('')}</div>` };
 }
 
 // Space hops: the rocket sits on a number line. Hop forward (or back) and tap where it lands.
 function spaceHops() {
   const max = skillMax(), tens = max > 20;
   const step = tens ? 10 : 1, top = tens ? 100 : max <= 10 ? 10 : 20;
-  const back = rockets.level >= 4 && Math.random() < .4;
+  const back = Math.random() < .5;   // half the turns hop backwards, which is taking away
   const hops = rand(1, tens ? 3 : top === 10 ? 3 : 5);
   const start = (back ? rand(hops, top / step) : rand(0, top / step - hops)) * step;
   const land = start + (back ? -1 : 1) * hops * step;
@@ -749,7 +753,7 @@ function openNumbers() {
     b.className = 'num'; b.textContent = n; b.dataset.n = n;
     grid.append(b);
   }
-  $('numberShow').innerHTML = '<span class="hint">Tap a number to hear it</span>';
+  $('numberShow').innerHTML = '<span class="hint">Tap a number to hear it and see its tens and ones</span>';
   grid.querySelector('.on')?.classList.remove('on');
   $('numbers').hidden = false;
 }
@@ -760,7 +764,7 @@ $('numberGrid').addEventListener('click', e => {
   $('numberGrid').querySelector('.on')?.classList.remove('on');
   b.classList.add('on');
   const parts = [tens ? `${tens} ten${tens === 1 ? '' : 's'}` : '', ones ? `${ones} one${ones === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
-  $('numberShow').innerHTML = `<b>${n}</b>${blocks(n, '#7be08f')}<span class="hint">${parts}</span>`;
+  $('numberShow').innerHTML = `<b>${n}</b>${blocks(n, '#7be08f')}<span class="hint">${parts}</span>${tens && ones ? `<span class="sum">${tens * 10} + ${ones}</span>` : ''}`;
   say(String(n));
 });
 $('openNumbers').addEventListener('click', () => { audio(); openNumbers(); });

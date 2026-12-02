@@ -116,10 +116,10 @@ body { background: #0d1033; }
 .cards { display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u) * .14) calc(var(--u) * .22); }
 .card { display: grid; justify-items: center; gap: 2px; padding: 6px 10px; border-radius: 18px; }
 .card svg { width: calc(var(--u) * .6); height: auto; display: block; overflow: visible; }
-.card span { min-width: 2.2em; padding: 0 .3em; font-size: min(calc(var(--u) * .36), 8vh); line-height: 1.25; text-align: center;
+.card > span { min-width: 2.2em; padding: 0 .3em; font-size: min(calc(var(--u) * .36), 8vh); line-height: 1.25; text-align: center;
   background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--ink); }
 .card.wiggle { animation: wiggle .4s; }
-.card.right span { box-shadow: 0 0 0 6px var(--gold); }
+.card.right > span { box-shadow: 0 0 0 6px var(--gold); }
 .line { position: relative; width: 100%; display: flex; align-items: flex-end; padding-top: calc(var(--u) * .7); }
 .tick { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 4px; padding: calc(var(--u) * .1) 0; color: #fff;
   font-size: min(calc(var(--u) * 2.6 / var(--ticks)), calc(var(--u) * .3)); border-top: 5px solid #fff; }
@@ -166,13 +166,25 @@ body { background: #0d1033; }
 .blocks.big .ten { width: calc(var(--u) * .12); height: calc(var(--u) * 1.2); }
 .blocks.big .one { width: calc(var(--u) * .12); height: calc(var(--u) * .12); }
 
-/* the hundred chart */
-#numbers .board { width: min(94vw, 620px, max(74vh, 420px)); grid-template-rows: auto auto minmax(0, 1fr); }
-#numberShow { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 76px; --u: 62px; }
-#numberShow b { font-size: 46px; line-height: 1; min-width: 1.6em; text-align: center; }
-#numberShow .hint { font-weight: 500; font-size: 15px; }
-#numberGrid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; overflow-y: auto; touch-action: pan-y; }
-#numberGrid .num { aspect-ratio: 1; min-width: 0; font-size: clamp(13px, 3.2vw, 22px); font-weight: 700; color: var(--ink); background: #fff;
+/* the numbers view: a hundred chart on one side, the tapped number as tens and ones on the other */
+#numbers { position: absolute; inset: 0; z-index: 7; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  gap: 1.5vh 3vw; box-sizing: border-box; padding: max(1.5vh, 8px) max(16px, env(safe-area-inset-right, 0px)) max(2vh, 10px) max(16px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(#0d1033, #2a1b5e 70%, #4a2a7a); color: #fff; }
+.numbers-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; font-size: clamp(18px, 3.6vh, 30px); }
+#numberGrid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; align-self: center; width: min(54vw, calc(100vh - 110px)); }
+#numberShow { --u: min(26vh, 20vw); display: grid; justify-items: center; align-content: center; gap: 1.5vh; min-width: 0; }
+#numberShow b { font-size: min(24vh, 18vw); line-height: 1; }
+#numberShow .blocks { min-height: calc(var(--u) * 1); }
+#numberShow .hint { font-weight: 700; font-size: clamp(18px, 4.4vh, 40px); text-align: center; }
+#numberShow .sum { font-size: clamp(18px, 4vh, 36px); background: rgba(255, 255, 255, .14); border-radius: 99px; padding: 0 .7em; }
+@media (max-aspect-ratio: 1/1) {
+  #numbers { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr); }
+  #numberGrid { width: min(100%, 52vh); justify-self: center; grid-row: 3; align-self: start; }
+  #numberShow { --u: min(13vh, 24vw); grid-row: 2; grid-auto-flow: column; justify-content: center; align-items: center; gap: 4vw; }
+  #numberShow b { font-size: min(12vh, 22vw); }
+  #numberShow .hint { font-size: clamp(15px, 2.6vh, 24px); }
+}
+#numberGrid .num { aspect-ratio: 1; min-width: 0; font-size: clamp(12px, min(2.6vw, 3.4vh), 26px); font-weight: 700; color: var(--ink); background: #fff;
   border: 2px solid var(--ink); border-radius: 8px; }
 #numberGrid .num:nth-child(10n) { background: #fff3c9; }
 #numberGrid .num.on { background: var(--gold); box-shadow: 0 0 0 3px var(--ink); }
@@ -235,3 +247,5 @@ body { background: #0d1033; }
 .shop .total { font-size: calc(var(--u) * .28); }
 a.menu-btn { text-decoration: none; box-sizing: border-box; font-weight: 700; }
 #start a.menu-btn { color: var(--ink); font-weight: 700; font-size: clamp(13px, 2.4vh, 18px); }
+.card .mini { zoom: .5; display: grid; place-items: end center; min-height: calc(var(--u) * 1.1); }
+.card svg { height: calc(var(--u) * .67); width: auto; }
