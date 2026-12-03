@@ -146,7 +146,7 @@ function makeClock(L) {
   const city = pick(PLACES).name, text = `Your flight to ${city} leaves at ${digital(h, m)}. Which clock shows it?`;
   const clocks = shuffle([key(h, m), ...wrong]).map(k => { const [a, b] = k.split(':').map(Number); return `<button class="card clock" data-pick="${k}" aria-label="A clock">${clockSvg(a, b)}</button>`; }).join('');
   return pickPuzzle({ label: `clock ${digital(h, m)}`, text, say: `Your flight to ${city} leaves at ${spoken(h, m)}. Which clock shows it?`,
-    why: `The short hand shows the hour: ${h}. The long hand shows the minutes: ${m === 0 ? 'on the 12, so it is exactly o\'clock' : m}.`,
+    why: `The short hand shows the hour: ${h}. The long hand shows the minutes: ${m === 0 ? `on the 12, so it is exactly ${h} o'clock` : m}.`,
     stage: `<div class="board"><span>✈️ ${city.replace('the ', '')}</span><b>${digital(h, m)}</b></div><div class="clocks">${clocks}</div>` }, key(h, m));
 }
 
