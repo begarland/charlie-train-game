@@ -169,6 +169,12 @@ function draw(d) {
   C.bars($('cReadGrade'), { title: 'Reading: about what grade', max: G.kids, rows: gradeRows(G.reading) });
   C.bars($('cAges'), { title: 'Ages', sub: 'Kids with a birth year.', rows: Object.entries(G.ages).sort((x, y) => x[0] - y[0]).map(([age, n]) => ({ label: `${age} years`, value: n })), empty: 'No parent has given a birth year yet.' });
 
+  // ---- popular looks ----
+  const WORLDS = { train: 'Engines (Word Trains)', rockets: 'Rockets (Math Rockets)', ships: 'Boats (Puzzle Ships)', trucks: 'Trucks (Physics Trucks)', planes: 'Planes (Map Planes)', cars: 'Cars (Kindness Cars)' };
+  $('lookCharts').innerHTML = d.looks.map(l => `<div id="cLooks-${l.world}"></div>`).join('');
+  for (const l of d.looks) C.bars($('cLooks-' + l.world), { title: WORLDS[l.world], sub: `${l.players} ${l.players === 1 ? 'kid has' : 'kids have'} played here.`, max: Math.max(l.players, 1), color: C.GAME[l.world],
+    rows: [...l.rows].sort((x, y) => y.now - x.now || y.picks - x.picks).map(r => ({ label: r.name, value: r.now, note: r.picks ? `picked ${r.picks}×` : '', color: C.GAME[l.world] })), empty: 'Nobody has played this world yet.' });
+
   // ---- devices and versions ----
   const D = d.devices, dt = D.totals, share = n => `${pct(n, dt.devices)}%`;
   $('devTiles').innerHTML = tile(dt.devices, `Devices, last ${span}`) + tile(dt.today, 'Devices today') + tile(dt.kid, 'Kid devices (login link)') + tile(dt.parent, 'Parent devices') +
