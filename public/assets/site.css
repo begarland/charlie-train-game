@@ -155,3 +155,6 @@ fieldset.games input { width: auto; }
 .steps li.done .tick { background: none; }
 .steps p { margin-top: 2px; }
 .tile b.grade { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+/* Nothing inside a chart may push its box wider than the screen: a wide table scrolls sideways inside the box instead. */
+.viz > *, .viz-table, .viz-table > * { min-width: 0; max-width: 100%; }
+.viz-table .scroll { -webkit-overflow-scrolling: touch; } .viz-table th, .viz-table td { white-space: nowrap; }

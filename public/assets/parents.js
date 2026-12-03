@@ -462,7 +462,7 @@ function renderTrends(box, s, game) {
   const d30 = C.lastDays(30);
   C.columns($('tAns'), { title: 'Answers each day, last 30 days', xName: 'Day', x: d30.map(C.short),
     series: games.map(g => ({ name: C.GAME_NAMES[g], color: C.GAME[g], values: d30.map(d => t.days.find(r => r.day === d && r.game === g)?.answered || 0) })) });
-  C.columns($('tMin'), { title: 'Minutes played each day, last 30 days', sub: 'All four games together.', xName: 'Day', x: d30.map(C.short), fmt: v => String(Math.round(v)),
+  C.columns($('tMin'), { title: 'Minutes played each day, last 30 days', sub: 'All the worlds together.', xName: 'Day', x: d30.map(C.short), fmt: v => String(Math.round(v)),
     series: [{ name: 'Minutes', color: C.BLUE, values: d30.map(d => Math.round(mins(d))) }], empty: 'No play time counted in the last 30 days.' });
   if (games.includes('train')) C.line($('tTrace'), { title: 'Time to trace a letter, week by week', sub: 'Lower is better: the average seconds per letter in Word Trains.', xName: 'Week of',
     fmt: v => v.toFixed(1) + ' s', x: weeks.map(C.short), empty: 'No letters traced in the last 12 weeks.',
