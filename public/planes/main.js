@@ -219,6 +219,7 @@ $('openPassport').addEventListener('click', openPassport);
 $('closePassport').addEventListener('click', () => { $('passport').hidden = true; });
 
 startQuest({
+  hearOptions: true,
   id: 'planes', title: 'Map Planes',
   games: {
     fly: { name: 'Fly to the place', make: makeFly },

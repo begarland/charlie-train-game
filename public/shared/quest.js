@@ -158,6 +158,7 @@ async function playGame(kind, at = reached(kind)) {
     heard = false;
     stage.innerHTML = q.stage;
     $('controls').innerHTML = q.controls || '';
+    if (cfg.hearOptions) hearable();
     setNote(q.text);
     solution = q.solution;
     // Reading puzzles only get a short prompt, unless the parent asked for everything to be read aloud.
@@ -244,6 +245,15 @@ function goHome() {
   $('start').hidden = false;
 }
 
+// What to say for an answer button: its words, without the pictures.
+const spoken = el => (el?.textContent || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim();
+// Give every answer with words a speaker button of its own.
+function hearable() {
+  document.querySelectorAll('#controls .opt').forEach(b => { if (!/\p{L}/u.test(spoken(b))) return;
+    const wrap = document.createElement('span'); wrap.className = 'hear-wrap'; b.replaceWith(wrap);
+    const ear = document.createElement('button'); ear.type = 'button'; ear.className = 'hear'; ear.dataset.hear = ''; ear.textContent = '🔊'; ear.setAttribute('aria-label', 'Hear: ' + spoken(b));
+    wrap.append(b, ear); });
+}
 export async function startQuest(config) {
   cfg = config;
   $('app').addEventListener('click', e => {
@@ -251,7 +261,11 @@ export async function startQuest(config) {
     const el = e.target.closest(pending.selector);
     if (el && !el.disabled) { audio(); pending.resolve(el); }
   });
-  $('note').addEventListener('click', () => { audio(); if (noteText) { heard = true; say(noteText); } });
+  // Tapping the question reads it, and then the answers to choose from.
+  $('note').addEventListener('click', () => { audio(); if (noteText) { heard = true; say([noteText, ...(cfg.hearOptions ? [...document.querySelectorAll('#controls .opt')].map(spoken).filter(Boolean) : [])].join(' ... ')); } });
+  // A small speaker beside each answer reads that answer without choosing it.
+  $('controls').addEventListener('click', e => { const b = e.target.closest('[data-hear]'); if (!b) return;
+    e.stopPropagation(); audio(); say(spoken(b.previousElementSibling)); });
   // The big button picks one of the games at random.
   $('go').addEventListener('click', () => { audio(); say(' '); playGame(pick(freeOf(Object.keys(cfg.games)))); });
   document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { audio(); say(' '); playGame(b.dataset.game); }));

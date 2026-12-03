@@ -196,3 +196,10 @@ body { background: #8fd3f4; }
 .stamp { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 3px dashed var(--guide, #cfd6dd); border-radius: 50%; aspect-ratio: 1; align-content: center; font-size: 13px; text-align: center; opacity: .55; }
 .stamp span { font-size: 30px; line-height: 1; } .stamp.got { opacity: 1; border-style: solid; border-color: var(--engine); background: #fff3c9; rotate: -4deg; }
 #note { background-image: none; padding-top: calc(var(--u) * .1); }
+
+/* a speaker joined to the side of each answer, to hear it before choosing */
+.hear-wrap { display: inline-flex; align-items: stretch; max-width: 100%; }
+.hear-wrap .opt { border-top-right-radius: 0; border-bottom-right-radius: 0; max-width: min(calc(92vw - var(--u) * .6), calc(var(--u) * 5)); }
+.hear { flex: none; width: max(44px, calc(var(--u) * .55)); padding: 0; font-size: clamp(16px, calc(var(--u) * .26), 28px); color: var(--ink); background: #ffe9a8;
+  border: calc(var(--u) * .035) solid var(--ink); border-left: 0; border-radius: 0 calc(var(--u) * .14) calc(var(--u) * .14) 0; box-shadow: 0 calc(var(--u) * .04) 0 var(--ink); cursor: pointer; }
+.hear:active { background: #ffd23f; }

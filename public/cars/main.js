@@ -184,6 +184,7 @@ function makeHelpers(L) {
 }
 
 startQuest({
+  hearOptions: true,
   id: 'cars', title: 'Kindness Cars',
   games: {
     feel: { name: 'How does the car feel?', make: makeFeel },
