@@ -126,3 +126,17 @@
   #app { grid-template-rows: auto minmax(0, 1fr) auto auto; }
   #gameName { position: static; grid-row: 4; justify-self: center; text-align: center; }
 }
+
+/* Turn the wheel: pictures on round cards, turned by some angle */
+.turns { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * .16); flex-wrap: wrap; }
+.turncard { position: relative; display: grid; place-items: center; width: min(calc(var(--u) * 1.25), 21vw, 19vh); aspect-ratio: 1; padding: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .8); border: 3px solid var(--ink); font-size: min(calc(var(--u) * .72), 12vw, 11vh); line-height: 1; color: var(--ink); flex: none; }
+.turncard.start { border-style: dashed; } .turncard.start small { position: absolute; top: 100%; left: 0; right: 0; margin-top: 2px; font-size: 13px; font-weight: 700; text-align: center; }
+.turncard.ask { background: rgba(255, 255, 255, .4); font-weight: 800; }
+.turned { display: inline-block; }
+.turn-arrow { font-size: min(calc(var(--u) * .6), 9vh); font-weight: 800; color: var(--ink); }
+button.turncard { cursor: pointer; box-shadow: 0 calc(var(--u) * .04) 0 var(--ink); }
+.turncard.wiggle { animation: wiggle .4s; } .turncard.right { outline: 5px solid var(--gold); outline-offset: 4px; }
+.opt { min-height: min(calc(var(--u) * .62), 13vh); padding: 6px calc(var(--u) * .24); font-size: clamp(16px, calc(var(--u) * .3), 30px); font-weight: 700; color: var(--ink); background: #fff;
+  border: calc(var(--u) * .035) solid var(--ink); border-radius: calc(var(--u) * .14); box-shadow: 0 calc(var(--u) * .04) 0 var(--ink); }
+.opt.wiggle { animation: wiggle .4s; } .opt.right { outline: 5px solid var(--gold); outline-offset: 3px; }

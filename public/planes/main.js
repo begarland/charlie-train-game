@@ -183,6 +183,35 @@ function makeWeather(L) {
     controls: opts(shuffle([right, ...wrongs]).map(w => [w, w])) }, right);
 }
 
+// ---------- flight calendar: the months of the year ----------
+// What comes next and before, which number month, counting on (round the end of the year), and how many days.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+// The year as a grid. mark: months to light up. names: full, short or none (just the numbers).
+const yearGrid = (mark = [], names = 'full') => `<div class="year">${MONTHS.map((m, i) =>
+  `<span class="month${mark.includes(i) ? ' on' : ''}"><small>${i + 1}</small>${names === 'full' ? m : names === 'short' ? m.slice(0, 3) : ''}</span>`).join('')}</div>`;
+function makeMonths(L) {
+  const i = rand(0, 11), m = MONTHS[i], near = (right, n = 2) => shuffle([right, ...shuffle(MONTHS.filter(x => x !== right)).slice(0, n)]);
+  const ask = (label, text, right, list, why, stageHtml) => pickPuzzle({ label: `months ${label}`, text, say: text, why, stage: stageHtml, controls: opts(list.map(x => [x, x])) }, right);
+  const kinds = [['after', 'first'], ['after', 'before', 'first', 'last'], ['before', 'number', 'which', 'add'], ['add', 'back', 'days', 'short', 'number']][L];
+  const kind = pick(kinds), grid = L === 0 ? yearGrid([i]) : L === 1 ? yearGrid([i], 'short') : L === 2 ? yearGrid([], 'none') : `<div class="bigpic">🎫</div>`;
+  if (kind === 'after') { const r = MONTHS[(i + 1) % 12];
+    return ask(`after ${m}`, `Which month comes after ${m}?`, r, near(r), `${r} comes after ${m}.${i === 11 ? ' After December the year starts again.' : ''}`, grid); }
+  if (kind === 'before') { const r = MONTHS[(i + 11) % 12];
+    return ask(`before ${m}`, `Which month comes before ${m}?`, r, near(r), `${r} comes before ${m}.`, grid); }
+  if (kind === 'first') return ask('first', 'Which month is the first month of the year?', 'January', near('January'), 'January is the first month. The year starts on January the first.', L === 0 ? yearGrid([0]) : yearGrid([], 'short'));
+  if (kind === 'last') return ask('last', 'Which month is the last month of the year?', 'December', near('December'), 'December is the last month. There are twelve months in a year.', yearGrid([], 'short'));
+  if (kind === 'number') { const r = String(i + 1), wrong = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(n => n !== i + 1 && Math.abs(n - i - 1) <= 3)).slice(0, 2).map(String);
+    return ask(`number ${m}`, `What number month is ${m}?`, r, shuffle([r, ...wrong]).sort((a, b) => a - b), `${m} is the ${NTH[i]} month of the year.`, grid); }
+  if (kind === 'which') return ask(`which ${i + 1}`, `Which month is the ${NTH[i]} month of the year?`, m, near(m), `${m} is the ${NTH[i]} month of the year.`, grid);
+  if (kind === 'add' || kind === 'back') { const n = rand(2, L === 3 ? 5 : 3), fwd = kind === 'add', r = MONTHS[(i + (fwd ? n : 12 - n)) % 12];
+    const text = fwd ? `Your flight is in ${m}. You fly home ${n} months later. Which month is that?` : `You land in ${m}. You bought the ticket ${n} months before. Which month was that?`;
+    return ask(`${kind} ${m} ${n}`, text, r, near(r, L === 3 ? 3 : 2), `Count ${fwd ? 'on' : 'back'} ${n} from ${m}: ${Array.from({ length: n }, (_, k) => MONTHS[(i + (fwd ? k + 1 : 12 - k - 1)) % 12]).join(', ')}.`, grid); }
+  if (kind === 'short') return ask(`short ${m}`, `The ticket says ${m.slice(0, 3).toUpperCase()}. Which month is that?`, m, near(m, 3), `${m.slice(0, 3)} is short for ${m}.`, `<div class="board"><span>✈️ ${m.slice(0, 3).toUpperCase()} ${rand(1, 28)}</span></div>`);
+  const r = String(DAYS[i]);   // how many days
+  return ask(`days ${m}`, `How many days are in ${m}?`, r, ['28', '30', '31'], i === 1 ? 'February has 28 days. In a leap year it has 29.' : `${m} has ${r} days.`, grid);
+}
+
 // ---------- pilot checklist: do the steps in order ----------
 const CHECKS = [['🚪', 'Close the door'], ['💺', 'Seatbelts on'], ['💡', 'Lights on'], ['⛽', 'Check the fuel'], ['🎧', 'Call the tower'], ['🧭', 'Check the compass'], ['🛞', 'Check the wheels'], ['🪽', 'Flaps down']];
 function makeChecklist(L) {
@@ -228,6 +257,7 @@ startQuest({
     clock: { name: 'Departure board', make: makeClock },
     weather: { name: 'Weather check', make: makeWeather },
     checklist: { name: 'Pilot checklist', make: makeChecklist },
+    months: { name: 'Flight calendar', make: makeMonths },
   },
   levels: ['Runway', 'Clouds', 'Jet stream', 'Around the world'], levelIcon: '☁️',
   steps: 5, route: ['✈️', '🛬'],

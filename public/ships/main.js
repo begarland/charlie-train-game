@@ -222,6 +222,49 @@ function makeFlags(L) {
     controls: choices.map(c => `<button class="flagbtn" data-pick="${c}" aria-label="${c} flag"><span class="flag" style="--c:${COLORS[c]}"></span></button>`).join('') }, seq[shown]);
 }
 
+// ---------- turning: Turn the wheel ----------
+// "Turn the boat 90° to the right. Which one shows it?" Quarter and half turns first, then left turns, three-quarter
+// and full turns, working out how far something turned, and at the top two turns in a row and 45° steps.
+const TURNERS = [['boat', '⛵'], ['fish', '🐟'], ['flag', '🚩'], ['key', '🔑'], ['whale', '🐳'], ['duck', '🦆']];
+const turned = (pic, deg, extra = '') => `<span class="turned" style="rotate:${deg}deg${extra}">${pic}</span>`;
+const norm = d => ((d % 360) + 360) % 360;
+const TURN_NAME = { 90: 'a quarter turn', 180: 'a half turn', 270: 'a three-quarter turn', 360: 'a full turn' };
+function makeTurn(L) {
+  const [name, pic] = pick(TURNERS);
+  const card = (id, deg, extra) => `<button class="turncard" data-pick="${id}" aria-label="Choice">${turned(pic, deg, extra)}</button>`;
+  const start = `<span class="turncard start">${turned(pic, 0)}<small>Start</small></span>`;
+  // How far did it turn? (from the third sea)
+  if (L >= 2 && Math.random() < .4) {
+    const deg = pick(L === 3 ? [45, 90, 135, 180, 270] : [90, 180, 270]), text = `The ${name} turned to the right. How far did it turn?`;
+    const choices = L === 3 ? shuffle([deg, ...shuffle([45, 90, 135, 180, 270].filter(d => d !== deg)).slice(0, 3)]).sort((a, b) => a - b) : [90, 180, 270];
+    return pickPuzzle({ label: `turn how ${deg}`, text, say: text, why: `It turned ${deg} degrees${TURN_NAME[deg] ? `. That is ${TURN_NAME[deg]}` : deg === 45 ? '. That is half of a quarter turn' : ''}.`,
+      stage: `<div class="turns">${start}<span class="turn-arrow">↻</span><span class="turncard">${turned(pic, deg)}</span></div>`,
+      controls: choices.map(d => `<button class="opt" data-pick="${d}">${d}°</button>`).join('') }, deg);
+  }
+  // Which picture shows the turn?
+  const side = d => d > 0 ? 'right' : 'left', arrow = d => d > 0 ? '↻' : '↺';
+  let steps, all = [0, 90, 180, 270];
+  if (L === 0) steps = [pick([90, 180])];
+  else if (L === 1) steps = [pick([90, -90, 180])];
+  else if (L === 2) steps = [pick([270, -270, 360, -90, 180])];
+  else if (Math.random() < .5) steps = [pick([90, -90, 180]), pick([90, -90, 180, 270])];   // two turns, one after the other
+  else { steps = [pick([45, -45, 135, -135, 225])]; all = [0, 45, 90, 135, 180, 225, 270, 315]; }
+  const end = norm(steps.reduce((a, b) => a + b, 0));
+  const words = steps.map(d => `${Math.abs(d)}° to the ${side(d)}`).join(', then '), spoken = steps.map(d => `${Math.abs(d)} degrees to the ${side(d)}`).join(', then ');
+  const text = `Turn the ${name} ${words}. Which one shows it?`;
+  const others = shuffle(all.filter(d => d !== end)).slice(0, L === 0 ? 2 : 3);
+  // At the top, one wrong choice is the right turn but flipped over like in a mirror.
+  const choices = shuffle([[end, end, ''], ...others.map((d, i) => L === 3 && i === 0 && steps.length === 1 ? ['flip', end, '; scale: -1 1'] : [d, d, ''])]);
+  const one = steps.length === 1 ? Math.abs(steps[0]) : null;
+  const why = steps.length > 1 ? `${steps.map(d => `${Math.abs(d)} to the ${side(d)}`).join(' and then ')} ends up ${end === 0 ? 'back where it started' : `the same as ${end} degrees to the right`}.`
+    : one === 360 ? 'A full turn is 360 degrees. It ends up back where it started.' : one === 180 ? 'A half turn is 180 degrees. It ends up upside down.'
+    : one === 90 ? 'A quarter turn is 90 degrees.' : one === 270 ? `A three-quarter turn is 270 degrees. It is the same as 90 degrees to the ${side(-steps[0])}.`
+    : `${one} degrees is ${one === 45 ? 'half of a quarter turn' : one === 135 ? 'a quarter turn and a half more' : 'a half turn and a bit more'}.`;
+  return pickPuzzle({ label: `turn ${steps.join(' ')}`, text, say: `Turn the ${name} ${spoken}. Which one shows it?`, why,
+    stage: `<div class="turns">${start}<span class="turn-arrow">${steps.map(arrow).join('')}</span><span class="turncard ask">?</span></div>`,
+    controls: `<div class="turns">${choices.map(([id, deg, extra]) => card(id, deg, extra)).join('')}</div>` }, end);
+}
+
 // ---------- logic and reading: Who goes where? ----------
 // "The cat is not on the red boat." Read the clues and put each animal on its boat.
 const ANIMALS = [['cat', '🐱'], ['dog', '🐶'], ['pig', '🐷'], ['fox', '🦊'], ['owl', '🦉'], ['hen', '🐔']];
@@ -285,6 +328,7 @@ const GAMES = {
   course: { name: 'Plot the course', make: makeCourse },
   flags: { name: 'Signal flags', make: makeFlags },
   who: { name: 'Who goes where?', make: makeWho },
+  turn: { name: 'Turn the wheel', make: makeTurn },
 };
 
 startQuest({
