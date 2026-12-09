@@ -140,3 +140,24 @@ button.turncard { cursor: pointer; box-shadow: 0 calc(var(--u) * .04) 0 var(--in
 .opt { min-height: min(calc(var(--u) * .62), 13vh); padding: 6px calc(var(--u) * .24); font-size: clamp(16px, calc(var(--u) * .3), 30px); font-weight: 700; color: var(--ink); background: #fff;
   border: calc(var(--u) * .035) solid var(--ink); border-radius: calc(var(--u) * .14); box-shadow: 0 calc(var(--u) * .04) 0 var(--ink); }
 .opt.wiggle { animation: wiggle .4s; } .opt.right { outline: 5px solid var(--gold); outline-offset: 3px; }
+
+/* Word search */
+.ws { display: grid; justify-items: center; gap: calc(var(--u) * .12); width: 100%; }
+.ws-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ws-word { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink);
+  font-size: clamp(14px, min(calc(var(--u) * .24), 3.4vh), 24px); font-weight: 800; letter-spacing: .06em; cursor: pointer; }
+.ws-word.done { text-decoration: line-through; opacity: .75; }
+.ws-grid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; width: min(94vw, calc(var(--u) * 5.2), 46vh); padding: 6px; background: rgba(255, 255, 255, .55);
+  border: 3px solid var(--ink); border-radius: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ws-cell { aspect-ratio: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: #fff; color: var(--ink); font-family: inherit;
+  font-size: clamp(14px, min(calc(var(--u) * 4.2 / var(--n)), calc(38vh / var(--n)), calc(76vw / var(--n))) , 44px); font-weight: 800; line-height: 1; cursor: pointer; touch-action: none; }
+.ws-cell.over { background: #dff1ff; } .ws-cell.sel { outline: 4px solid var(--ink); outline-offset: -4px; background: #dff1ff; }
+.ws-cell.hint { animation: wshint .5s 3; } .ws-cell.wiggle { animation: wiggle .4s; }
+@keyframes wshint { 50% { background: var(--gold); scale: 1.15; } }
+/* A phone held sideways: the words go beside the grid so the grid can use the full height. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ws { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 14px; }
+  .ws-words { flex-direction: column; align-items: stretch; gap: 4px; } .ws-word { font-size: 14px; padding: 1px 10px; }
+  .ws-grid { width: min(50vw, 64vh); gap: 2px; padding: 4px; }
+  .ws-cell { font-size: clamp(13px, calc(52vh / var(--n)), 30px); }
+}

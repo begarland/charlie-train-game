@@ -222,6 +222,107 @@ function makeFlags(L) {
     controls: choices.map(c => `<button class="flagbtn" data-pick="${c}" aria-label="${c} flag"><span class="flag" style="--c:${COLORS[c]}"></span></button>`).join('') }, seq[shown]);
 }
 
+// ---------- reading: Word search ----------
+// Hidden words in a grid of letters. Find one by dragging from its first letter to its last, or by tapping the first
+// letter and then the last. Small grids with words going across first; then down, then slanting, in bigger grids.
+const FIND = [
+  [['CAT', '🐱'], ['DOG', '🐶'], ['SUN', '☀️'], ['HAT', '🎩'], ['BUS', '🚌'], ['PIG', '🐷'], ['FOX', '🦊'], ['BED', '🛏️'], ['CUP', '☕'], ['BEE', '🐝'], ['CAR', '🚗'], ['MAP', '🗺️'],
+   ['JET', '✈️'], ['EGG', '🥚'], ['ANT', '🐜'], ['OWL', '🦉'], ['KEY', '🔑'], ['BOX', '📦'], ['COW', '🐮'], ['HEN', '🐔'], ['VAN', '🚐'], ['PAN', '🍳'], ['NET', '🥅']],
+  [['SHIP', '🚢'], ['FISH', '🐟'], ['BOAT', '⛵'], ['CRAB', '🦀'], ['STAR', '⭐'], ['MOON', '🌙'], ['FROG', '🐸'], ['DUCK', '🦆'], ['TREE', '🌳'], ['CAKE', '🎂'], ['BIRD', '🐦'], ['BEAR', '🐻'],
+   ['DRUM', '🥁'], ['KITE', '🪁'], ['RAIN', '🌧️'], ['WAVE', '🌊'], ['SEAL', '🦭'], ['FLAG', '🚩'], ['RING', '💍'], ['LION', '🦁']],
+  [['WHALE', '🐳'], ['SHARK', '🦈'], ['TRAIN', '🚂'], ['PLANE', '✈️'], ['TRUCK', '🚚'], ['APPLE', '🍎'], ['HORSE', '🐴'], ['TIGER', '🐯'], ['ROBOT', '🤖'], ['CLOUD', '☁️'], ['BEACH', '🏖️'],
+   ['PIZZA', '🍕'], ['SNAKE', '🐍'], ['MOUSE', '🐭'], ['HOUSE', '🏠'], ['WATER', '💧']],
+  [['ROCKET', '🚀'], ['ANCHOR', '⚓'], ['ISLAND', '🏝️'], ['PIRATE', '🏴‍☠️'], ['TURTLE', '🐢'], ['DRAGON', '🐉'], ['MONKEY', '🐵'], ['BANANA', '🍌'], ['CASTLE', '🏰'], ['SPIDER', '🕷️'], ['FLOWER', '🌸'], ['RABBIT', '🐰']],
+];
+const SEARCH = [   // per sea: grid size, how many words, which word lengths, which ways they run [down, across]
+  { n: 5, count: 3, from: [0], ways: [[0, 1]] },
+  { n: 6, count: 3, from: [0, 1], ways: [[0, 1], [1, 0]] },
+  { n: 7, count: 4, from: [1, 2], ways: [[0, 1], [1, 0], [1, 1]] },
+  { n: 8, count: 5, from: [1, 2, 3], ways: [[0, 1], [1, 0], [1, 1], [-1, 1]] },
+];
+const FOUND_COLORS = ['#ffd23f', '#8fe3b0', '#ffa8c5', '#9cc9ff', '#ffb36b', '#d3b3ff'];
+const NOT_NICE = ['ASS', 'SEX', 'FAG', 'TIT', 'CUM', 'POO', 'PEE', 'BUM', 'DIE', 'GUN', 'HELL', 'DAMN', 'CRAP', 'SHIT', 'FUCK', 'DICK', 'COCK', 'PISS', 'SLUT', 'KILL', 'DEAD', 'BUTT', 'FART', 'ANUS', 'PORN', 'TURD', 'HATE', 'UGLY', 'DUMB', 'BOOB', 'NAZI', 'RAPE', 'SUCK', 'WANK', 'TWAT', 'CUNT', 'ARSE'];
+// Every straight run of letters in the grid, in all eight directions, joined up so it can be searched.
+function runsOf(grid) {
+  const n = grid.length, out = [];
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [-1, 1]]) {
+    if (grid[r - dr]?.[c - dc] !== undefined) continue;   // only start a run at its very beginning
+    let s = ''; for (let y = r, x = c; grid[y]?.[x] !== undefined; y += dr, x += dc) s += grid[y][x];
+    out.push(s, [...s].reverse().join(''));
+  }
+  return out;
+}
+function buildSearch(L) {
+  const cfg = SEARCH[L], n = cfg.n;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const words = shuffle(cfg.from.flatMap(i => FIND[i])).filter(w => w[0].length <= n).slice(0, cfg.count);
+    const grid = Array.from({ length: n }, () => Array(n).fill('')), placed = [];
+    const ok = words.every(([word]) => {
+      for (let tries = 0; tries < 120; tries++) {
+        const [dr, dc] = pick(cfg.ways), r = rand(0, n - 1), c = rand(0, n - 1), cells = [...word].map((_, i) => [r + dr * i, c + dc * i]);
+        if (!cells.every(([y, x], i) => grid[y]?.[x] !== undefined && (grid[y][x] === '' || grid[y][x] === word[i]))) continue;
+        cells.forEach(([y, x], i) => { grid[y][x] = word[i]; }); placed.push({ word, cells }); return true;
+      }
+      return false;
+    });
+    if (!ok) continue;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (!grid[r][c]) grid[r][c] = 'ABCDEFGHIJKLMNOPRSTUVWY'[rand(0, 22)];
+    const runs = runsOf(grid), times = w => runs.reduce((sum, s) => sum + s.split(w).length - 1, 0);
+    // Each word must be there exactly once (a word that reads the same backwards would count twice), and nothing unkind by accident.
+    if (words.some(([w]) => times(w) !== 1) || NOT_NICE.some(w => times(w))) continue;
+    return { grid, placed, words };
+  }
+  return null;
+}
+function makeSearch(L) {
+  const made = buildSearch(L) || buildSearch(0), { grid, placed, words } = made, n = grid.length, pictures = L < 3;
+  const text = 'Find the hidden words.', id = ([r, c]) => `r${r}c${c}`;
+  const q = { label: `search ${words.map(w => w[0].toLowerCase()).join(' ')}`, text, say: text,
+    why: `You found ${words.map(w => w[0].toLowerCase()).join(', ')}.`,
+    solution: placed.flatMap(p => [`[data-cell="${id(p.cells[0])}"]`, `[data-cell="${id(p.cells.at(-1))}"]`]),
+    stage: `<div class="ws"><div class="ws-words" id="wsWords">${words.map(([w, pic]) => `<button class="ws-word" data-word="${w}">${pictures ? `<span>${pic}</span>` : ''}${w}</button>`).join('')}</div>
+      <div class="ws-grid" id="wsGrid" style="--n:${n}">${grid.map((row, r) => row.map((ch, c) => `<button class="ws-cell" data-cell="${id([r, c])}" data-r="${r}" data-c="${c}">${ch}</button>`).join('')).join('')}</div></div>`,
+    async run(my) {
+      const box = $('wsGrid'), cell = (r, c) => box.querySelector(`[data-cell="r${r}c${c}"]`), at = el => [Number(el.dataset.r), Number(el.dataset.c)];
+      // The cells in a straight line from one to another, or null if they do not line up.
+      const line = (a, b) => { const [ar, ac] = at(a), [br, bc] = at(b), dr = br - ar, dc = bc - ac;
+        if (dr && dc && Math.abs(dr) !== Math.abs(dc)) return null;
+        const len = Math.max(Math.abs(dr), Math.abs(dc)); return Array.from({ length: len + 1 }, (_, i) => cell(ar + Math.sign(dr) * i, ac + Math.sign(dc) * i)); };
+      const clear = () => box.querySelectorAll('.sel, .over').forEach(el => el.classList.remove('sel', 'over'));
+      let start = null, down = null;
+      // Dragging: press on the first letter, slide to the last, let go.
+      const under = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#wsGrid [data-cell]');
+      box.addEventListener('pointerdown', e => { down = e.target.closest('[data-cell]'); });
+      box.addEventListener('pointermove', e => { if (!down) return; const to = under(e); box.querySelectorAll('.over').forEach(el => el.classList.remove('over'));
+        if (to && to !== down) (line(down, to) || []).forEach(el => el.classList.add('over')); });
+      const drop = e => { const from = down, to = from && under(e); down = null; box.querySelectorAll('.over').forEach(el => el.classList.remove('over'));
+        if (from && to && to !== from) { clear(); start = from; from.classList.add('sel'); to.dispatchEvent(new MouseEvent('click', { bubbles: true })); } };
+      box.addEventListener('pointerup', drop); box.addEventListener('pointercancel', () => { down = null; });
+      $('wsWords').addEventListener('click', e => { const b = e.target.closest('[data-word]'); if (b) say(b.dataset.word.toLowerCase()); });
+      const left = new Set(placed.map(p => p.word));
+      for (let wrong = 0; ;) {
+        const el = await tap('#wsGrid [data-cell]');
+        if (!alive(my) || !el) return null;
+        if (!start) { start = el; el.classList.add('sel'); continue; }
+        if (el === start) { clear(); start = null; continue; }
+        const cells = line(start, el), spelled = cells ? cells.map(c => c.textContent).join('') : '';
+        const word = [...left].find(w => w === spelled || w === [...spelled].reverse().join(''));
+        clear(); start = null;
+        if (!word) {
+          wrong++; sfx.boop(); wiggle(el);
+          if (wrong % 3 === 0) { const hint = placed.find(p => left.has(p.word)), first = cell(...hint.cells[0]); first.classList.add('hint'); setTimeout(() => first.classList.remove('hint'), 1600); }   // show where one starts
+          continue;
+        }
+        const color = FOUND_COLORS[(placed.length - left.size) % FOUND_COLORS.length];
+        cells.forEach(c => { c.classList.add('found'); c.style.background = color; });
+        left.delete(word); sfx.tick((placed.length - left.size) * 3); say(word.toLowerCase());
+        const chip = $('wsWords').querySelector(`[data-word="${word}"]`); if (chip) { chip.classList.add('done'); chip.style.background = color; }
+        if (!left.size) { await wait(500); return Math.min(wrong, 9); }
+      }
+    } };
+  return q;
+}
+
 // ---------- turning: Turn the wheel ----------
 // "Turn the boat 90° to the right. Which one shows it?" Quarter and half turns first, then left turns, three-quarter
 // and full turns, working out how far something turned, and at the top two turns in a row and 45° steps.
@@ -329,6 +430,7 @@ const GAMES = {
   flags: { name: 'Signal flags', make: makeFlags },
   who: { name: 'Who goes where?', make: makeWho },
   turn: { name: 'Turn the wheel', make: makeTurn },
+  search: { name: 'Word search', make: makeSearch },
 };
 
 startQuest({
