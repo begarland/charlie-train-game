@@ -2,8 +2,9 @@
 // the crossroads, help a friend, be a good sport, read road signs, stay safe, and know the helper vehicles.
 // Built on the shared puzzle engine (shared/quest.js); L is the level ("road") of the game being played, 0 to 3.
 import { carArt, paint } from '/shared/paints.js';
-import { shuffle, pick } from '/shared/core.js';
-import { startQuest, pickPuzzle } from '/shared/quest.js';
+import { $, wait, shuffle, pick, rand } from '/shared/core.js';
+import { sfx } from '/shared/audio.js';
+import { startQuest, pickPuzzle, tap, alive, miss, stage } from '/shared/quest.js';
 
 const opts = list => list.map(([id, html]) => `<button class="opt" data-pick="${id}">${html}</button>`).join('');
 const COLORS = { red: 'red', blue: 'blue', green: 'jungle', yellow: 'gold', purple: 'galaxy', orange: 'fire', pink: 'glitter', white: 'ice' };
@@ -183,6 +184,63 @@ function makeHelpers(L) {
     stage: `<div class="lineup">${shuffle([[id, pic, name], ...wrong.map(h => [h[0], h[1], h[2]])]).map(([i, p, n]) => `<button class="card who" data-pick="${i}" aria-label="${n}"><span class="emo">${p}</span></button>`).join('')}</div>` }, id);
 }
 
+// ---------- car wash: do the steps in order ----------
+// A friend's car is muddy and sad. Use the right tools in the right order: the order is shown in pictures at first,
+// then only said, then said in a trickier way ("dry it last; before that, rinse"). Scrubbing means rubbing off every mud spot.
+const TOOLS = { soap: ['🧼', 'Soap', 'put on soap'], scrub: ['🧽', 'Scrub', 'scrub off the mud'], rinse: ['🚿', 'Rinse', 'rinse it'], dry: ['🌬️', 'Dry', 'dry it'], wax: ['✨', 'Wax', 'wax it'] };
+const MUD_AT = [[22, 62], [70, 58], [44, 74], [84, 72], [14, 76], [56, 40]];   // where mud can be, in % of the picture
+const cap = t => t[0].toUpperCase() + t.slice(1);
+function makeWash(L) {
+  const color = pick(['red', 'blue', 'green', 'yellow', 'purple', 'orange']);
+  let steps, text, shown = L <= 1, offered;
+  if (L === 0) { steps = ['scrub', 'rinse']; offered = steps; text = 'This car is muddy. Scrub off the mud, then rinse.'; }
+  else if (L === 1) { steps = ['soap', 'scrub', 'rinse', 'dry']; offered = steps; text = 'Wash the car. Do the steps in order.'; }
+  else {
+    const order = ['soap', 'scrub', 'rinse', 'dry', 'wax'], n = L === 2 ? 3 : 4;
+    steps = shuffle(order).slice(0, n).sort((a, b) => order.indexOf(a) - order.indexOf(b)); offered = order;
+    const say = steps.map(t => TOOLS[t][2]), skipped = order.find(t => !steps.includes(t));
+    text = L === 2 ? `${cap(say[0])}, then ${say[1]}, then ${say[2]}.`
+      : pick([`${cap(say[3])} last. Before that, ${say[2]}. But start like this: ${say[0]}, then ${say[1]}.`,
+              `Do not ${TOOLS[skipped][2]} today. ${cap(say[0])}, ${say[1]}, ${say[2]}, and then ${say[3]}.`,
+              `After you ${say[0]}, ${say[1]}. Then ${say[2]}, and ${say[3]} at the end.`]);
+  }
+  const muddy = steps.includes('scrub'), spots = muddy ? shuffle(MUD_AT).slice(0, L === 0 ? 3 : L === 1 ? 4 : 5) : [];
+  const solution = steps.flatMap(t => t === 'scrub' ? ['[data-tool="scrub"]', ...spots.map((_, i) => `[data-mud="${i}"]`)] : [`[data-tool="${t}"]`]);
+  const q = { label: `wash ${steps.join(' ')}`, text, say: text, solution,
+    why: `${steps.map(t => TOOLS[t][1]).join(', then ')}. Helping a friend get clean is kind. Look how proud the car is!`,
+    stage: `<div class="wash" id="wash">${shown ? `<ol class="wash-steps">${steps.map((t, i) => `<li data-row="${i}">${TOOLS[t][0]}</li>`).join('<li class="then">→</li>')}</ol>` : ''}
+      <div class="wash-bay${muddy ? '' : ' dusty'}" id="washBay"><div id="washCar">${car(color, 'sad')}</div>
+        ${spots.map(([x, y], i) => `<button class="mud" data-mud="${i}" style="left:${x}%;top:${y}%" aria-label="Mud spot" disabled></button>`).join('')}<div class="fx" id="washFx"></div></div></div>`,
+    controls: shuffle(offered).map(t => `<button class="tool" data-tool="${t}" aria-label="${TOOLS[t][1]}"><span>${TOOLS[t][0]}</span><small>${TOOLS[t][1]}</small></button>`).join(''),
+    async run(my) {
+      const fx = kind => { const box = $('washFx'); if (!box) return; box.className = 'fx ' + kind;
+        box.innerHTML = kind === 'dry' || kind === 'none' ? '' : Array.from({ length: kind === 'wax' ? 6 : 14 }, () => `<i style="left:${rand(4, 92)}%;top:${rand(8, 82)}%;animation-delay:${rand(0, 400)}ms">${{ soap: '🫧', rinse: '💧', wax: '✨', scrub: '' }[kind]}</i>`).join(''); };
+      let next = 0, wrong = 0;
+      while (next < steps.length) {
+        const el = await tap('[data-tool]:not(.done)');
+        if (!alive(my) || !el) return null;
+        const tool = el.dataset.tool;
+        if (tool !== steps[next]) { await miss(q, ++wrong, el); if (wrong >= 3) document.querySelector(`[data-tool="${steps[next]}"]`)?.classList.add('right'); continue; }
+        el.classList.add('done'); el.classList.remove('right'); sfx.tick(next * 3); stage.querySelector(`[data-row="${next}"]`)?.classList.add('ticked');
+        if (tool === 'scrub') {   // rub off every spot of mud
+          const mud = [...stage.querySelectorAll('.mud')]; mud.forEach(m => { m.disabled = false; }); $('washBay')?.classList.add('scrubbing');
+          for (let left = mud.length; left > 0; left--) {
+            const spot = await tap('.mud:not(.gone)');
+            if (!alive(my) || !spot) return null;
+            spot.classList.add('gone'); sfx.tick(left);
+          }
+          $('washBay')?.classList.remove('scrubbing');
+        } else fx(tool);
+        if (tool === 'rinse' || tool === 'dry') $('washBay')?.classList.remove('dusty');
+        next++;
+      }
+      const c = $('washCar'); if (c) c.innerHTML = car(color, 'proud'); $('washBay')?.classList.add('clean'); $('washBay')?.classList.remove('dusty');
+      await wait(700);
+      return wrong;
+    } };
+  return q;
+}
+
 startQuest({
   hearOptions: true,
   id: 'cars', title: 'Kindness Cars',
@@ -194,6 +252,7 @@ startQuest({
     signs: { name: 'Road signs', make: makeSigns },
     safety: { name: 'Safe and sound', make: makeSafety },
     helpers: { name: 'Helper cars', make: makeHelpers },
+    wash: { name: 'Car wash', make: makeWash },
   },
   levels: ['Driveway', 'Neighborhood', 'Town', 'Highway'], levelIcon: '🛣️',
   steps: 5, route: ['🚗', '🏁'],
